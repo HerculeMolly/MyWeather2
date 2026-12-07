@@ -197,10 +197,10 @@ canvas { width: 100%; height: 100%; display: block; }
   padding: 8px 4px 6px; flex-shrink: 0; font-size: 12px;
 }
 .bmc {
-  display: inline-flex; align-items: center; gap: 4px;
-  background: #ffdd00; color: #111; padding: 6px 12px;
-  border-radius: 20px; text-decoration: none; font-weight: 600;
-  font-size: 12px;
+  display: inline-flex; align-items: center; gap: 3px;
+  background: #ffdd00; color: #111; padding: 3px 8px;
+  border-radius: 14px; text-decoration: none; font-weight: 600;
+  font-size: 10px; opacity: 0.85;
 }
 .hm-link {
   text-align: right; text-decoration: none; color: #4da3ff;
@@ -392,6 +392,33 @@ canvas { width: 100%; height: 100%; display: block; }
     now: new Date(),
     loading: false
   };
+
+  function saveSettings() {
+    try {
+      localStorage.setItem('mw2', JSON.stringify({
+        loc1: S.loc1, loc2: S.loc2, showOverlay: S.showOverlay,
+        lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
+        tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours
+      }));
+    } catch (e) {}
+  }
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem('mw2');
+      if (!raw) return;
+      const o = JSON.parse(raw);
+      if (o.loc1) S.loc1 = o.loc1;
+      if (o.loc2) S.loc2 = o.loc2;
+      if (typeof o.showOverlay === 'boolean') S.showOverlay = o.showOverlay;
+      if (o.lang) S.lang = o.lang;
+      if (o.timeFmt) S.timeFmt = o.timeFmt;
+      if (o.speedUnit) S.speedUnit = o.speedUnit;
+      if (o.tempUnit) S.tempUnit = o.tempUnit;
+      if (Array.isArray(o.graphOrder)) S.graphOrder = o.graphOrder;
+      if (o.hours) S.hours = o.hours;
+    } catch (e) {}
+  }
+  loadSettings();
 
   const GRAPH_DEFS = {
     temp: { key: 'temp', label: {en:'Temp',fr:'Temp',de:'Temp',es:'Temp'}, unit: '°C' },
@@ -1066,7 +1093,10 @@ canvas { width: 100%; height: 100%; display: block; }
     // ----- RAIN / HUMIDITY -----
     else if (key === 'rain') {
       minV = 0; maxV = 100;
-      yAt = v => padT + (1 - (v - minV) / 100) * gH;
+      // leave extra top room so 100% sits below icon row
+      const rainTop = padT + 14;
+      const rainH = Math.max(20, gH - 14);
+      yAt = v => rainTop + (1 - (v - minV) / 100) * rainH;
       const rp = d1.rainProb.map(v => v == null ? null : Math.min(100, v));
       const hu = d1.humidity;
       fillUnder(rp, 'rgba(52,152,219,0.2)', yAt(0));
@@ -1100,7 +1130,7 @@ canvas { width: 100%; height: 100%; display: block; }
         addPill(xAt(peakI), H - 12, 'peak ' + peak.toFixed(1) + 'mm/h', '#3498db', true, 'side');
       }
       if (total > 0) {
-        // place in header/icon row, right side; collision system slides left if icon occupies corner
+        // level with icon, just below time labels, above 100% humidity line
         const p = document.createElement('div');
         p.className = 'pill sec';
         p.textContent = total.toFixed(1) + 'mm/24';
@@ -1110,11 +1140,10 @@ canvas { width: 100%; height: 100%; display: block; }
         card.appendChild(p);
         const pw = p.offsetWidth || 64;
         const ph = p.offsetHeight || 14;
-        // try right corner first, then step left until clear of icon zone
         let left = W - pw - 4;
-        const top = 2; // above graph, level with icon row
-        const iconBox = { l: midX - 28, t: 0, r: midX + 28, b: 18 };
-        for (let k = 0; k < 12; k++) {
+        const top = headerH + 1; // below times, in icon band, above graph 100% line
+        const iconBox = { l: midX - 30, t: headerH - 2, r: midX + 30, b: headerH + 18 };
+        for (let k = 0; k < 14; k++) {
           const box = { l: left, t: top, r: left + pw, b: top + ph };
           const hitIcon = !(box.r < iconBox.l || box.l > iconBox.r || box.b < iconBox.t || box.t > iconBox.b);
           let hitPill = false;
@@ -1122,7 +1151,7 @@ canvas { width: 100%; height: 100%; display: block; }
             if (!(box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b)) { hitPill = true; break; }
           }
           if (!hitIcon && !hitPill && left >= 2) break;
-          left -= 12;
+          left -= 10;
         }
         left = Math.max(2, left);
         p.style.left = left + 'px';
@@ -1431,6 +1460,7 @@ canvas { width: 100%; height: 100%; display: block; }
       }
       S.showOverlay = $('showOverlay').checked;
       updateLocLabel();
+      saveSettings();
       closeExp();
       loadWeather();
     } catch (e) {
@@ -1444,6 +1474,7 @@ canvas { width: 100%; height: 100%; display: block; }
       S.loc1 = g;
       $('loc1Input').value = '';
       updateLocLabel();
+      saveSettings();
       closeExp();
       loadWeather();
     } catch (e) {
@@ -1456,12 +1487,13 @@ canvas { width: 100%; height: 100%; display: block; }
     const t1 = $('loc1Input').value; $('loc1Input').value = $('loc2Input').value; $('loc2Input').value = t1;
     const n1 = $('nick1').value; $('nick1').value = $('nick2').value; $('nick2').value = n1;
     updateLocLabel();
+    saveSettings();
   });
 
-  $('langSel').addEventListener('change', e => { S.lang = e.target.value; applyLang(); drawAll(); });
-  $('timeFmt').addEventListener('change', e => { S.timeFmt = e.target.value; $('ts').textContent = fmtDate(S.now); drawAll(); });
-  $('speedUnit').addEventListener('change', e => { S.speedUnit = e.target.value; drawAll(); });
-  $('tempUnit').addEventListener('change', e => { S.tempUnit = e.target.value; drawAll(); });
+  $('langSel').addEventListener('change', e => { S.lang = e.target.value; applyLang(); saveSettings(); drawAll(); });
+  $('timeFmt').addEventListener('change', e => { S.timeFmt = e.target.value; $('ts').textContent = fmtDate(S.now); saveSettings(); drawAll(); });
+  $('speedUnit').addEventListener('change', e => { S.speedUnit = e.target.value; saveSettings(); drawAll(); });
+  $('tempUnit').addEventListener('change', e => { S.tempUnit = e.target.value; saveSettings(); drawAll(); });
 
   $('toggleSet').addEventListener('click', () => {
     S.showExtra = !S.showExtra;
@@ -1490,13 +1522,13 @@ canvas { width: 100%; height: 100%; display: block; }
       const i = +b.dataset.i;
       if (i === 0) return;
       [S.graphOrder[i-1], S.graphOrder[i]] = [S.graphOrder[i], S.graphOrder[i-1]];
-      renderOrderList(); drawAll();
+      renderOrderList(); saveSettings(); drawAll();
     });
     ul.querySelectorAll('.down').forEach(b => b.onclick = () => {
       const i = +b.dataset.i;
       if (i === S.graphOrder.length - 1) return;
       [S.graphOrder[i+1], S.graphOrder[i]] = [S.graphOrder[i], S.graphOrder[i+1]];
-      renderOrderList(); drawAll();
+      renderOrderList(); saveSettings(); drawAll();
     });
   }
 
@@ -1510,6 +1542,24 @@ canvas { width: 100%; height: 100%; display: block; }
   // boot – catch any startup error so we never show a blank page
   try {
     applyLang();
+    // restore form controls from saved settings
+    if ($('langSel')) $('langSel').value = S.lang;
+    if ($('timeFmt')) $('timeFmt').value = S.timeFmt;
+    if ($('speedUnit')) $('speedUnit').value = S.speedUnit;
+    if ($('tempUnit')) $('tempUnit').value = S.tempUnit;
+    if ($('showOverlay')) $('showOverlay').checked = !!S.showOverlay;
+    if (S.loc1) {
+      $('loc1Input').value = S.loc1.name || '';
+      $('nick1').value = S.loc1.nick || '';
+    }
+    if (S.loc2) {
+      $('loc2Input').value = S.loc2.name || '';
+      $('nick2').value = S.loc2.nick || '';
+    }
+    document.querySelectorAll('.time-btn').forEach(b => {
+      b.classList.toggle('active', +b.dataset.h === S.hours);
+    });
+    updateLocLabel();
     renderOrderList();
     loadWeather();
   } catch (err) {

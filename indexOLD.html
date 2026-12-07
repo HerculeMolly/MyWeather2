@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MyWeather</title>
+<link rel="icon" href="logo_summer.png" type="image/png">
+<link rel="apple-touch-icon" href="logo_summer.png">
+<link rel="apple-touch-icon" sizes="180x180" href="logo_summer.png">
+<meta name="apple-mobile-web-app-title" content="MyWeather">
+<meta name="application-name" content="MyWeather">
 <style>html,body{background:#0d0d0f;color:#f0f0f2;margin:0;}</style>
 <style>
 :root {
@@ -121,16 +126,23 @@ html, body {
   position: absolute; top: 0; left: 0; right: 0; height: 20px;
   display: flex; align-items: center; font-size: 11px;
   color: var(--muted); z-index: 5; pointer-events: none;
+  overflow: hidden;
+}
+.day-band {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  background: rgba(245,197,24,0.22); z-index: 0; pointer-events: none;
 }
 .time-labels {
+  position: relative; z-index: 1;
   display: flex; width: 100%; height: 100%;
   font-variant-numeric: tabular-nums;
 }
 .time-labels span {
   flex: 1; text-align: center; line-height: 20px;
   border-right: 1px solid transparent;
+  color: var(--muted);
 }
-.time-labels span.day { background: rgba(245,197,24,0.22); color: #f0e0a0; }
+.time-labels span.day { color: #f0e0a0; }
 .canvas-wrap {
   position: absolute; inset: 20px 0 0 0;
 }
@@ -191,10 +203,15 @@ canvas { width: 100%; height: 100%; display: block; }
   font-size: 12px;
 }
 .hm-link {
-  text-align: right; text-decoration: none; color: #5dade2;
+  text-align: right; text-decoration: none; color: #4da3ff;
   line-height: 1.25;
 }
-.hm-link span { display: block; color: var(--muted); font-size: 11px; }
+.hm-link .hm-name {
+  color: #4da3ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.hm-link span.hm-sub { display: block; color: var(--muted); font-size: 11px; text-decoration: none; }
 /* Error / loading */
 .overlay-msg {
   position: absolute; inset: 0; background: rgba(13,13,15,0.92);
@@ -262,8 +279,8 @@ canvas { width: 100%; height: 100%; display: block; }
     <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
-        Hercule Molly
-        <span style="display:block;color:var(--muted);font-size:11px;">Quality woodcraft</span>
+        <span class="hm-name">Hercule Molly</span>
+        <span class="hm-sub">Quality woodcraft</span>
       </span>
       <img class="footer-logo" src="logo.png" alt="Hercule Molly" onerror="this.style.display='none'">
     </a>
@@ -689,7 +706,7 @@ canvas { width: 100%; height: 100%; display: block; }
     card.className = 'graph-card';
     card.id = 'g-' + id;
     card.innerHTML = `
-      <div class="graph-header"><div class="time-labels" id="tl-${id}"></div></div>
+      <div class="graph-header"><div class="day-bands" id="db-${id}"></div><div class="time-labels" id="tl-${id}"></div></div>
       <div class="canvas-wrap"><canvas id="c-${id}"></canvas></div>
       <div class="icon-unit" id="iu-${id}"></div>
       <div class="dir-arrows" id="da-${id}"></div>
@@ -752,6 +769,37 @@ canvas { width: 100%; height: 100%; display: block; }
     const xAtTime = ms => padL + ((ms - tStart) / tSpan) * gW;
     const xAt = i => xAtTime(d1.times[i].getTime());
 
+    // continuous daylight bands on HEADER (same coords as graph body)
+    const db = $('db-' + key);
+    if (db) {
+      db.innerHTML = '';
+      const addBand = (a, b) => {
+        const x0 = ((a - tStart) / tSpan) * 100;
+        const x1 = ((b - tStart) / tSpan) * 100;
+        if (x1 <= 0 || x0 >= 100) return;
+        const d = document.createElement('div');
+        d.className = 'day-band';
+        d.style.left = Math.max(0, x0) + '%';
+        d.style.width = (Math.min(100, x1) - Math.max(0, x0)) + '%';
+        db.appendChild(d);
+      };
+      if (d1.sun && d1.sun.length) {
+        for (const s of d1.sun) {
+          addBand(s.rise.getTime(), s.set.getTime());
+        }
+      } else if (d1.isDay) {
+        let runStart = null;
+        for (let i = 0; i < n; i++) {
+          if (d1.isDay[i] && runStart == null) runStart = d1.times[i].getTime();
+          if ((!d1.isDay[i] || i === n - 1) && runStart != null) {
+            const endMs = d1.isDay[i] ? d1.times[i].getTime() : d1.times[Math.max(0, i - 1)].getTime();
+            addBand(runStart, endMs);
+            runStart = null;
+          }
+        }
+      }
+    }
+
     // time labels at equal time intervals (same scale as graph)
     const tl = $('tl-' + key);
     tl.innerHTML = '';
@@ -763,14 +811,12 @@ canvas { width: 100%; height: 100%; display: block; }
       const sp = document.createElement('span');
       sp.textContent = fmtTime(d, S.timeFmt);
       sp.style.flex = '1';
-      // day? use real sun windows when available
       let day = false;
       if (d1.sun && d1.sun.length) {
         for (const s of d1.sun) {
           if (ms >= s.rise.getTime() && ms <= s.set.getTime()) { day = true; break; }
         }
       } else if (d1.isDay) {
-        // nearest sample
         let best = 0, bd = 1e15;
         for (let j = 0; j < n; j++) {
           const dd = Math.abs(d1.times[j].getTime() - ms);
@@ -1046,15 +1092,43 @@ canvas { width: 100%; height: 100%; display: block; }
       if (hiH >= 0) addPill(xAt(hiHi), yAt(hiH), Math.round(hiH), '#1abc9c');
       if (loH <= 100 && loH !== hiH) addPill(xAt(loHi), yAt(loH), Math.round(loH), '#1abc9c');
 
-      // peak mm/h and total – secondary, prefer side to avoid high/low
+      // peak mm/h stays near bottom; total mm/24 sits in icon row (above graph), slides if icon is there
       const precip = d1.precip || [];
       let peak = 0, total = 0, peakI = 0;
       precip.forEach((v, i) => { if (v != null) { if (v > peak) { peak = v; peakI = i; } total += v; } });
       if (peak > 0) {
-        addPill(xAt(peakI), yAt(Math.min(90, 20)), 'peak ' + peak.toFixed(1) + 'mm/h', '#3498db', true, 'side');
+        addPill(xAt(peakI), H - 12, 'peak ' + peak.toFixed(1) + 'mm/h', '#3498db', true, 'side');
       }
       if (total > 0) {
-        addPill(W - 40, 8, total.toFixed(1) + 'mm/24', '#3498db', true, 'side');
+        // place in header/icon row, right side; collision system slides left if icon occupies corner
+        const p = document.createElement('div');
+        p.className = 'pill sec';
+        p.textContent = total.toFixed(1) + 'mm/24';
+        p.style.borderColor = '#3498db';
+        p.style.color = '#3498db';
+        p.style.visibility = 'hidden';
+        card.appendChild(p);
+        const pw = p.offsetWidth || 64;
+        const ph = p.offsetHeight || 14;
+        // try right corner first, then step left until clear of icon zone
+        let left = W - pw - 4;
+        const top = 2; // above graph, level with icon row
+        const iconBox = { l: midX - 28, t: 0, r: midX + 28, b: 18 };
+        for (let k = 0; k < 12; k++) {
+          const box = { l: left, t: top, r: left + pw, b: top + ph };
+          const hitIcon = !(box.r < iconBox.l || box.l > iconBox.r || box.b < iconBox.t || box.t > iconBox.b);
+          let hitPill = false;
+          for (const o of placed) {
+            if (!(box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b)) { hitPill = true; break; }
+          }
+          if (!hitIcon && !hitPill && left >= 2) break;
+          left -= 12;
+        }
+        left = Math.max(2, left);
+        p.style.left = left + 'px';
+        p.style.top = top + 'px';
+        p.style.visibility = 'visible';
+        placed.push({ l: left, t: top, r: left + pw, b: top + ph });
       }
 
       if (d2) {
@@ -1139,16 +1213,15 @@ canvas { width: 100%; height: 100%; display: block; }
       maxV = S.speedUnit === 'mph' ? 20 : 32;
       yAt = val => padT + (1 - (val - minV) / (maxV - minV || 1)) * gH;
 
-      // orange zone from 0 up to 3 km (danger band)
+      // amber/orange early-warning band 0–3 km, red under 1 km
       const thr3 = S.speedUnit === 'mph' ? 1.86 : 3;
       const thr1 = S.speedUnit === 'mph' ? 0.62 : 1;
       const y3 = yAt(thr3);
-      ctx.fillStyle = 'rgba(230,126,34,0.16)';
-      ctx.fillRect(padL, y3, gW, padT + gH - y3);
-      // stronger red under 1 km
+      ctx.fillStyle = 'rgba(243,156,18,0.28)'; // stronger amber
+      ctx.fillRect(padL, y3, gW, H - y3);
       const y1 = yAt(thr1);
-      ctx.fillStyle = 'rgba(231,76,60,0.18)';
-      ctx.fillRect(padL, y1, gW, padT + gH - y1);
+      ctx.fillStyle = 'rgba(231,76,60,0.28)';
+      ctx.fillRect(padL, y1, gW, H - y1);
 
       fillUnder(v.map(x => x == null ? null : Math.min(x, maxV)), 'rgba(46,204,113,0.15)', yAt(0));
       line(v.map(x => x == null ? null : Math.min(x, maxV)), '#2ecc71', 2);
