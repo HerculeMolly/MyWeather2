@@ -186,6 +186,20 @@ canvas { width: 100%; height: 100%; display: block; }
 .expander button.action { background: var(--accent); color: #111; font-weight: 600; border: none; }
 .expander .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .expander .row input[type=checkbox] { width: 22px; height: 22px; }
+.search-results {
+  list-style: none; margin: 0 0 8px; padding: 0;
+  max-height: 160px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: #1a1a1e;
+}
+.search-results:empty { display: none; }
+.search-results li {
+  padding: 10px 12px; border-bottom: 1px solid var(--border);
+  cursor: pointer; font-size: 14px;
+}
+.search-results li:last-child { border-bottom: none; }
+.search-results li:active, .search-results li:hover { background: #2a2a32; }
+.search-results li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .close-exp {
   position: absolute; top: 10px; right: 12px;
   width: 36px; height: 36px; border-radius: 50%;
@@ -291,10 +305,12 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="close-exp">✕</button>
     <h3 id="t-loc">Locations</h3>
     <label id="t-loc1">First location</label>
-    <input type="text" id="loc1Input" placeholder="Town, postcode or lat,lon">
+    <input type="text" id="loc1Input" placeholder="Town, road, postcode or lat,lon" autocomplete="off">
+    <ul class="search-results" id="loc1Results"></ul>
     <input type="text" id="nick1" placeholder="Nickname (optional)">
     <label id="t-loc2">Second location</label>
-    <input type="text" id="loc2Input" placeholder="Town, postcode or lat,lon">
+    <input type="text" id="loc2Input" placeholder="Town, road, postcode or lat,lon" autocomplete="off">
+    <ul class="search-results" id="loc2Results"></ul>
     <input type="text" id="nick2" placeholder="Nickname (optional)">
     <div class="row">
       <input type="checkbox" id="showOverlay">
@@ -485,18 +501,44 @@ canvas { width: 100%; height: 100%; display: block; }
   }
   function hideMsg() { msgEl.classList.add('hidden'); }
 
+  function locTZ() {
+    return (S.loc1 && S.loc1.timezone) || (S.data1 && S.data1.timezone) || undefined;
+  }
+  function partsInTZ(d, tz) {
+    try {
+      const fmt = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz || undefined,
+        hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: '2-digit',
+        hour12: false
+      });
+      const o = {};
+      for (const p of fmt.formatToParts(d)) if (p.type !== 'literal') o[p.type] = p.value;
+      return o;
+    } catch (_) {
+      return {
+        hour: String(d.getHours()).padStart(2,'0'),
+        minute: String(d.getMinutes()).padStart(2,'0'),
+        day: String(d.getDate()).padStart(2,'0'),
+        month: String(d.getMonth()+1).padStart(2,'0'),
+        year: String(d.getFullYear()).slice(2)
+      };
+    }
+  }
   function fmtTime(d, fmt) {
-    let h = d.getHours(), m = d.getMinutes();
+    const p = partsInTZ(d, locTZ());
+    let h = +p.hour, m = p.minute;
     if (fmt === '12') {
       const am = h < 12;
       h = h % 12 || 12;
-      return `${h}${m ? ':'+String(m).padStart(2,'0') : ''}${am?'a':'p'}`;
+      return `${h}${m !== '00' ? ':'+m : ''}${am?'a':'p'}`;
     }
-    return String(h).padStart(2,'0') + String(m).padStart(2,'0');
+    return String(h).padStart(2,'0') + m;
   }
   function fmtDate(d) {
     const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-    return `${fmtTime(d,S.timeFmt)} ${String(d.getDate()).padStart(2,'0')}-${months[d.getMonth()]}-${String(d.getFullYear()).slice(2)}`;
+    const p = partsInTZ(d, locTZ());
+    const mon = months[Math.max(0, (+p.month || 1) - 1)];
+    return `${fmtTime(d,S.timeFmt)} ${p.day}-${mon}-${p.year}`;
   }
 
   function cToF(c) { return c * 9/5 + 32; }
@@ -541,29 +583,85 @@ canvas { width: 100%; height: 100%; display: block; }
     $('locLabel').textContent = s;
   }
 
-  async function geocode(q) {
-    if (!q || !q.trim()) return null;
+  function formatPlace(p) {
+    const bits = [p.name];
+    if (p.admin1) bits.push(p.admin1);
+    if (p.country) bits.push(p.country);
+    return bits.join(', ');
+  }
+
+  async function geocodeSearch(q, count) {
+    if (!q || !q.trim()) return [];
     const raw = q.trim();
     const m = raw.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
-    if (m) return { lat: +m[1], lon: +m[2], name: raw };
-    // try full string first, then last token (town) if street address fails
+    if (m) return [{ lat: +m[1], lon: +m[2], name: raw, label: raw }];
     const tries = [raw];
     const parts = raw.split(/[\s,]+/).filter(Boolean);
-    if (parts.length > 1) tries.push(parts[parts.length - 1]);
-    if (parts.length > 2) tries.push(parts.slice(-2).join(' '));
+    // also try without first word (street) so "Newlands Road Whittlesey" → "Whittlesey"
+    if (parts.length > 1) tries.push(parts.slice(1).join(' '));
+    if (parts.length > 2) tries.push(parts[parts.length - 1]);
+    const seen = new Set();
+    const out = [];
     for (const term of tries) {
       try {
-        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=1&language=${S.lang}`;
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=${count || 6}&language=${S.lang}`;
         const r = await fetch(url, { signal: fetchTimeout(8000) });
         if (!r.ok) continue;
         const j = await r.json();
-        if (j.results && j.results.length) {
-          const p = j.results[0];
-          return { lat: p.latitude, lon: p.longitude, name: p.name + (p.admin1 ? ', '+p.admin1 : '') };
+        if (!j.results) continue;
+        for (const p of j.results) {
+          const key = p.latitude.toFixed(3) + ',' + p.longitude.toFixed(3);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push({
+            lat: p.latitude,
+            lon: p.longitude,
+            name: formatPlace(p),
+            label: formatPlace(p),
+            timezone: p.timezone || null
+          });
         }
+        if (out.length >= (count || 6)) break;
       } catch (_) {}
     }
-    return null;
+    return out.slice(0, count || 6);
+  }
+
+  async function geocode(q) {
+    const list = await geocodeSearch(q, 1);
+    return list[0] || null;
+  }
+
+  function bindPlaceSearch(inputId, listId, which) {
+    const input = $(inputId);
+    const list = $(listId);
+    let timer = null;
+    let pending = [];
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 2) { list.innerHTML = ''; return; }
+      timer = setTimeout(async () => {
+        const results = await geocodeSearch(q, 6);
+        pending = results;
+        list.innerHTML = '';
+        results.forEach((p, i) => {
+          const li = document.createElement('li');
+          li.innerHTML = p.label + (p.timezone ? '<small>' + p.timezone + '</small>' : '');
+          li.addEventListener('click', () => {
+            input.value = p.label;
+            list.innerHTML = '';
+            if (which === 1) {
+              S.loc1 = { lat: p.lat, lon: p.lon, name: p.label, nick: $('nick1').value.trim() || null, timezone: p.timezone };
+            } else {
+              S.loc2 = { lat: p.lat, lon: p.lon, name: p.label, nick: $('nick2').value.trim() || null, timezone: p.timezone };
+            }
+            updateLocLabel();
+          });
+          list.appendChild(li);
+        });
+      }, 280);
+    });
   }
 
   function getGps() {
@@ -642,8 +740,11 @@ canvas { width: 100%; height: 100%; display: block; }
       cloud: h.cloud_cover || Array(n).fill(null),
       isDay: h.is_day || Array(n).fill(1),
       sun,
+      timezone: j.timezone || null,
       source: 'Open-Meteo'
     };
+    // keep timezone on location for timestamp
+    if (out.timezone && S.loc1 && !S.loc1.timezone) S.loc1.timezone = out.timezone;
     return out;
   }
 
@@ -827,17 +928,40 @@ canvas { width: 100%; height: 100%; display: block; }
       }
     }
 
-    // time labels at equal time intervals (same scale as graph)
+    // time labels on clean clock marks (:00 / :30), not awkward "Now" minutes
     const tl = $('tl-' + key);
     tl.innerHTML = '';
-    const nLabels = 7;
-    for (let i = 0; i < nLabels; i++) {
-      const frac = nLabels === 1 ? 0 : i / (nLabels - 1);
-      const ms = tStart + frac * tSpan;
+    // step by range: 3h→30min, 6h→1h, 12h→2h, 24h→4h
+    const stepMin = S.hours <= 3 ? 30 : S.hours <= 6 ? 60 : S.hours <= 12 ? 120 : 240;
+    const stepMs = stepMin * 60 * 1000;
+    // first label = next clean mark at or after tStart
+    let tick = Math.ceil(tStart / stepMs) * stepMs;
+    // if we're very close to a mark already, include it
+    if (tick - tStart > stepMs * 0.15) {
+      const prev = tick - stepMs;
+      if (prev >= tStart - stepMs * 0.05) tick = prev;
+    }
+    const ticks = [];
+    for (let t = tick; t <= tEnd + 1000; t += stepMs) {
+      if (t < tStart - 60000) continue;
+      if (t > tEnd + 60000) break;
+      ticks.push(t);
+    }
+    // always try to include end mark if clean
+    if (!ticks.length) ticks.push(tStart);
+    // render with absolute positions so labels sit on the true time x
+    tl.style.position = 'relative';
+    ticks.forEach(ms => {
       const d = new Date(ms);
       const sp = document.createElement('span');
       sp.textContent = fmtTime(d, S.timeFmt);
-      sp.style.flex = '1';
+      const pct = ((ms - tStart) / tSpan) * 100;
+      sp.style.position = 'absolute';
+      sp.style.left = pct + '%';
+      sp.style.transform = 'translateX(-50%)';
+      sp.style.flex = 'none';
+      sp.style.width = 'auto';
+      sp.style.padding = '0 2px';
       let day = false;
       if (d1.sun && d1.sun.length) {
         for (const s of d1.sun) {
@@ -853,7 +977,7 @@ canvas { width: 100%; height: 100%; display: block; }
       }
       if (day) sp.classList.add('day');
       tl.appendChild(sp);
-    }
+    });
 
     // midnight x from continuous time
     let midX = W / 2;
@@ -1103,15 +1227,28 @@ canvas { width: 100%; height: 100%; display: block; }
       line(rp, '#3498db', 2);
       line(hu, '#1abc9c', 2);
 
-      // pills
+      // place peak first (bottom), then High/Low prefer up if near bottom so they don't hide behind peak
+      const precip = d1.precip || [];
+      let peak = 0, total = 0, peakI = 0;
+      precip.forEach((v, i) => { if (v != null) { if (v > peak) { peak = v; peakI = i; } total += v; } });
+      if (peak > 0) {
+        addPill(xAt(peakI), H - 12, 'peak ' + peak.toFixed(1) + 'mm/h', '#3498db', true, 'side');
+      }
+
       let hiR = -1, loR = 101, hiRi = 0, loRi = 0;
       rp.forEach((v, i) => {
         if (v == null) return;
         if (v > hiR) { hiR = v; hiRi = i; }
         if (v < loR) { loR = v; loRi = i; }
       });
-      if (hiR >= 0) addPill(xAt(hiRi), yAt(hiR), Math.round(hiR), '#3498db');
-      if (loR <= 100 && loR !== hiR) addPill(xAt(loRi), yAt(loR), Math.round(loR), '#3498db');
+      if (hiR >= 0) {
+        const y = yAt(hiR);
+        addPill(xAt(hiRi), y, Math.round(hiR), '#3498db', false, y > H * 0.55 ? 'up' : 'line');
+      }
+      if (loR <= 100 && loR !== hiR) {
+        const y = yAt(loR);
+        addPill(xAt(loRi), y, Math.round(loR), '#3498db', false, y > H * 0.55 ? 'up' : 'line');
+      }
 
       let hiH = -1, loH = 101, hiHi = 0, loHi = 0;
       hu.forEach((v, i) => {
@@ -1119,15 +1256,13 @@ canvas { width: 100%; height: 100%; display: block; }
         if (v > hiH) { hiH = v; hiHi = i; }
         if (v < loH) { loH = v; loHi = i; }
       });
-      if (hiH >= 0) addPill(xAt(hiHi), yAt(hiH), Math.round(hiH), '#1abc9c');
-      if (loH <= 100 && loH !== hiH) addPill(xAt(loHi), yAt(loH), Math.round(loH), '#1abc9c');
-
-      // peak mm/h stays near bottom; total mm/24 sits in icon row (above graph), slides if icon is there
-      const precip = d1.precip || [];
-      let peak = 0, total = 0, peakI = 0;
-      precip.forEach((v, i) => { if (v != null) { if (v > peak) { peak = v; peakI = i; } total += v; } });
-      if (peak > 0) {
-        addPill(xAt(peakI), H - 12, 'peak ' + peak.toFixed(1) + 'mm/h', '#3498db', true, 'side');
+      if (hiH >= 0) {
+        const y = yAt(hiH);
+        addPill(xAt(hiHi), y, Math.round(hiH), '#1abc9c', false, y > H * 0.55 ? 'up' : 'line');
+      }
+      if (loH <= 100 && loH !== hiH) {
+        const y = yAt(loH);
+        addPill(xAt(loHi), y, Math.round(loH), '#1abc9c', false, y > H * 0.55 ? 'up' : 'line');
       }
       if (total > 0) {
         // level with icon, just below time labels, above 100% humidity line
@@ -1378,6 +1513,11 @@ canvas { width: 100%; height: 100%; display: block; }
 
     try {
       S.data1 = await raceFetch(S.loc1.lat, S.loc1.lon);
+      if (S.data1 && S.data1.timezone) {
+        S.loc1.timezone = S.data1.timezone;
+        $('ts').textContent = fmtDate(S.now);
+        saveSettings();
+      }
       if (S.loc2) {
         try { S.data2 = await raceFetch(S.loc2.lat, S.loc2.lon); }
         catch (_) { S.data2 = null; }
@@ -1488,6 +1628,8 @@ canvas { width: 100%; height: 100%; display: block; }
     const n1 = $('nick1').value; $('nick1').value = $('nick2').value; $('nick2').value = n1;
     updateLocLabel();
     saveSettings();
+    // reload so "Now" and graphs use the new primary location timezone
+    loadWeather();
   });
 
   $('langSel').addEventListener('change', e => { S.lang = e.target.value; applyLang(); saveSettings(); drawAll(); });
@@ -1542,6 +1684,8 @@ canvas { width: 100%; height: 100%; display: block; }
   // boot – catch any startup error so we never show a blank page
   try {
     applyLang();
+    bindPlaceSearch('loc1Input', 'loc1Results', 1);
+    bindPlaceSearch('loc2Input', 'loc2Results', 2);
     // restore form controls from saved settings
     if ($('langSel')) $('langSel').value = S.lang;
     if ($('timeFmt')) $('timeFmt').value = S.timeFmt;
