@@ -525,42 +525,171 @@ canvas { width: 100%; height: 100%; display: block; }
 
   const T = {
     en: {
-      loc: 'Locations', loc1: 'First location', loc2: 'Second location',
-      overlay: 'Show 2nd location as blue dotted line', set: 'Settings',
+      loc: 'Locations', loc1: 'First location (Me)', loc2: 'Second location (Them)',
+      overlay: 'Show other place on graph', set: 'Settings',
       lang: 'Language', timefmt: 'Time format', speed: 'Wind speed',
       temp: 'Temperature', order: 'Graph order (top 4 shown)',
       guide: 'Quick guide', extra: 'Graphs',
-      apply: 'Apply', swap: 'Swap positions', gps: 'Use my location',
-      getting: 'Getting location…', home: 'Home'
+      apply: 'Apply', gps: 'Use my location',
+      getting: 'Getting location…', home: 'Home', them: 'Them',
+      viewMe: 'View: Me', viewOf: 'View: ',
+      phPlace: 'Town, road, postcode or lat,lon',
+      phNick: 'Nickname (optional)',
+      tipView: 'Me is always solid. Them is always dotted. Tap a name in the header to change whose clock & daylight you use.',
+      extraHint: 'Toggle which set is shown. The top four in Settings are the main set.',
+      showExtra: 'Show extra graphs (Pressure / UV / Air)',
+      showMain: 'Show main graphs (Temp / Rain / Wind / Vis)',
+      peak: 'peak', mmh: 'mm/h', mm24: 'mm/24', in3h: 'in 3h',
+      noData: 'No data', aqTitle: 'Air quality data', aqSub: '(when available)',
+      locNeeded: 'Location needed',
+      locNeededBody: 'Location is turned off or denied. Type a town, postcode or coordinates, or allow location and try again.',
+      openLoc: 'Open locations',
+      wxFail: 'Could not get weather',
+      wxFailBody: 'Network problem or the weather services are busy. Check your connection and try again.',
+      tryAgain: 'Try again', oops: 'Something went wrong', reload: 'Reload',
+      splashFetch: 'Fetching the forecast…',
+      splashFor: 'Fetching weather for ',
+      splashAlso: 'Also fetching ',
+      splashFind: 'Finding where you are…',
+      notFound: 'Place not found',
+      notFoundBody: 'Check the spelling or try a postcode / coordinates (e.g. 51.5,-0.12).',
+      gpsDenied: 'Location denied',
+      gpsDeniedBody: 'Allow location access in your browser settings, or type a place name instead.',
+      guideHtml:
+        '<p><b>Me &amp; Them</b> – Slot 1 is always you; slot 2 is the other place. Tap a name in the header to switch <b>view</b> (whose clock, daylight and midnight you use).</p>' +
+        '<p><b>Lines</b> – Me is always <b>solid</b>; Them is always <b>dotted</b>. In Their view, Them still gets full colours and pills (dotted); you become the solid blue overlay.</p>' +
+        '<p><b>Timezone chip</b> – under the time. Amber means the active view is not your device clock.</p>' +
+        '<p><b>3 / 6 / 12 / 24</b> – hours ahead. Labels are clean clock times in the active view’s zone.</p>' +
+        '<p><b>📍</b> – search places (dropdown). Nicknames optional. “Show other place” draws the second location on the graphs.</p>' +
+        '<p><b>⚙️</b> – language, units, graph order (top four are the main set).</p>' +
+        '<p><b>▼</b> – main graphs ↔ extra (pressure, UV, air quality).</p>' +
+        '<p>Yellow band = daylight for the place whose view is active. Pills mark highs/lows and peaks.</p>'
     },
     fr: {
-      loc: 'Lieux', loc1: 'Premier lieu', loc2: 'Deuxième lieu',
-      overlay: 'Afficher le 2e lieu en pointillés bleus', set: 'Réglages',
+      loc: 'Lieux', loc1: 'Premier lieu (Moi)', loc2: 'Deuxième lieu (Eux)',
+      overlay: 'Afficher l’autre lieu sur le graphique', set: 'Réglages',
       lang: 'Langue', timefmt: 'Format heure', speed: 'Vent',
-      temp: 'Température', order: 'Ordre des graphiques',
-      guide: 'Guide', extra: 'Graphiques',
-      apply: 'Appliquer', swap: 'Inverser', gps: 'Ma position',
-      getting: 'Localisation…', home: 'Maison'
+      temp: 'Température', order: 'Ordre des graphiques (4 premiers)',
+      guide: 'Guide rapide', extra: 'Graphiques',
+      apply: 'Appliquer', gps: 'Ma position',
+      getting: 'Localisation…', home: 'Maison', them: 'Eux',
+      viewMe: 'Vue : Moi', viewOf: 'Vue : ',
+      phPlace: 'Ville, rue, code postal ou lat,lon',
+      phNick: 'Surnom (optionnel)',
+      tipView: 'Moi = traits pleins. Eux = pointillés. Touchez un nom en haut pour changer d’horloge et de jour.',
+      extraHint: 'Choisissez le jeu affiché. Les quatre premiers dans Réglages sont le jeu principal.',
+      showExtra: 'Graphiques extra (Pression / UV / Air)',
+      showMain: 'Graphiques principaux (Temp / Pluie / Vent / Vis)',
+      peak: 'pointe', mmh: 'mm/h', mm24: 'mm/24', in3h: 'en 3 h',
+      noData: 'Pas de données', aqTitle: 'Qualité de l’air', aqSub: '(si disponible)',
+      locNeeded: 'Lieu requis',
+      locNeededBody: 'La localisation est refusée. Saisissez une ville, un code postal ou des coordonnées, ou autorisez la position.',
+      openLoc: 'Ouvrir les lieux',
+      wxFail: 'Météo indisponible',
+      wxFailBody: 'Problème réseau ou services occupés. Vérifiez la connexion et réessayez.',
+      tryAgain: 'Réessayer', oops: 'Une erreur est survenue', reload: 'Recharger',
+      splashFetch: 'Récupération des prévisions…',
+      splashFor: 'Météo pour ',
+      splashAlso: 'Aussi pour ',
+      splashFind: 'Recherche de votre position…',
+      notFound: 'Lieu introuvable',
+      notFoundBody: 'Vérifiez l’orthographe ou essayez un code postal / des coordonnées (ex. 51.5,-0.12).',
+      gpsDenied: 'Position refusée',
+      gpsDeniedBody: 'Autorisez la localisation dans le navigateur, ou saisissez un lieu.',
+      guideHtml:
+        '<p><b>Moi &amp; Eux</b> – Le créneau 1 est toujours vous ; le 2 est l’autre lieu. Touchez un nom en en-tête pour changer de <b>vue</b> (horloge, jour, minuit).</p>' +
+        '<p><b>Traits</b> – Moi = <b>plein</b> ; Eux = <b>pointillés</b>. En vue Eux, ils gardent couleurs et pastilles (pointillés) ; vous devenez le trait bleu plein en surimpression.</p>' +
+        '<p><b>Fuseau</b> – sous l’heure. Ambre = la vue active n’est pas votre horloge locale.</p>' +
+        '<p><b>3 / 6 / 12 / 24</b> – heures à venir, labels ronds dans le fuseau de la vue.</p>' +
+        '<p><b>📍</b> – recherche (liste). Surnoms optionnels.</p>' +
+        '<p><b>⚙️</b> – langue, unités, ordre des graphiques.</p>' +
+        '<p><b>▼</b> – principaux ↔ extra (pression, UV, air).</p>' +
+        '<p>Bande jaune = jour pour le lieu de la vue active. Pastilles = max/min et pointes.</p>'
     },
     de: {
-      loc: 'Orte', loc1: 'Erster Ort', loc2: 'Zweiter Ort',
-      overlay: '2. Ort als blaue Punkte zeigen', set: 'Einstellungen',
+      loc: 'Orte', loc1: 'Erster Ort (Ich)', loc2: 'Zweiter Ort (Sie)',
+      overlay: 'Anderen Ort im Diagramm zeigen', set: 'Einstellungen',
       lang: 'Sprache', timefmt: 'Zeitformat', speed: 'Wind',
-      temp: 'Temperatur', order: 'Grafik-Reihenfolge',
-      guide: 'Anleitung', extra: 'Grafiken',
-      apply: 'Übernehmen', swap: 'Tauschen', gps: 'Mein Standort',
-      getting: 'Standort…', home: 'Zuhause'
+      temp: 'Temperatur', order: 'Grafik-Reihenfolge (obere 4)',
+      guide: 'Kurzanleitung', extra: 'Grafiken',
+      apply: 'Übernehmen', gps: 'Mein Standort',
+      getting: 'Standort…', home: 'Zuhause', them: 'Sie',
+      viewMe: 'Ansicht: Ich', viewOf: 'Ansicht: ',
+      phPlace: 'Ort, Straße, PLZ oder lat,lon',
+      phNick: 'Spitzname (optional)',
+      tipView: 'Ich = durchgezogen. Sie = gepunktet. Tippen Sie oben auf einen Namen für Uhrzeit & Tageslicht.',
+      extraHint: 'Wählen Sie den Satz. Die oberen vier in den Einstellungen sind der Hauptsatz.',
+      showExtra: 'Extra-Grafiken (Druck / UV / Luft)',
+      showMain: 'Hauptgrafiken (Temp / Regen / Wind / Sicht)',
+      peak: 'Spitze', mmh: 'mm/h', mm24: 'mm/24', in3h: 'in 3 Std',
+      noData: 'Keine Daten', aqTitle: 'Luftqualität', aqSub: '(falls verfügbar)',
+      locNeeded: 'Ort nötig',
+      locNeededBody: 'Standort abgelehnt. Ort, PLZ oder Koordinaten eingeben, oder Standort erlauben.',
+      openLoc: 'Orte öffnen',
+      wxFail: 'Wetter nicht verfügbar',
+      wxFailBody: 'Netzwerkproblem oder Dienste beschäftigt. Verbindung prüfen und erneut versuchen.',
+      tryAgain: 'Erneut', oops: 'Etwas ist schiefgelaufen', reload: 'Neu laden',
+      splashFetch: 'Vorhersage wird geladen…',
+      splashFor: 'Wetter für ',
+      splashAlso: 'Auch für ',
+      splashFind: 'Standort wird gesucht…',
+      notFound: 'Ort nicht gefunden',
+      notFoundBody: 'Schreibweise prüfen oder PLZ / Koordinaten versuchen (z. B. 51.5,-0.12).',
+      gpsDenied: 'Standort verweigert',
+      gpsDeniedBody: 'Standort im Browser erlauben oder einen Ortsnamen eingeben.',
+      guideHtml:
+        '<p><b>Ich &amp; Sie</b> – Platz 1 ist immer Sie; Platz 2 der andere Ort. Tippen Sie im Kopf auf einen Namen, um die <b>Ansicht</b> zu wechseln (Uhr, Tageslicht, Mitternacht).</p>' +
+        '<p><b>Linien</b> – Ich = <b>durchgezogen</b>; Sie = <b>gepunktet</b>. In Ihrer Ansicht bleiben Farben und Pillen (gepunktet); Sie werden zur blauen durchgezogenen Overlay-Linie.</p>' +
+        '<p><b>Zeitzone</b> – unter der Uhrzeit. Bernstein = aktive Ansicht ist nicht Ihre Geräteuhr.</p>' +
+        '<p><b>3 / 6 / 12 / 24</b> – Stunden voraus, klare Marken in der Ansichts-Zeitzone.</p>' +
+        '<p><b>📍</b> – Suche (Liste). Spitznamen optional.</p>' +
+        '<p><b>⚙️</b> – Sprache, Einheiten, Reihenfolge.</p>' +
+        '<p><b>▼</b> – Haupt ↔ Extra (Druck, UV, Luft).</p>' +
+        '<p>Gelbes Band = Tageslicht des aktiven Orts. Pillen = Hoch/Tief und Spitzen.</p>'
     },
     es: {
-      loc: 'Ubicaciones', loc1: 'Primera ubicación', loc2: 'Segunda ubicación',
-      overlay: 'Mostrar 2ª ubicación en azul punteado', set: 'Ajustes',
+      loc: 'Ubicaciones', loc1: 'Primera ubicación (Yo)', loc2: 'Segunda ubicación (Ellos)',
+      overlay: 'Mostrar el otro lugar en el gráfico', set: 'Ajustes',
       lang: 'Idioma', timefmt: 'Formato hora', speed: 'Viento',
-      temp: 'Temperatura', order: 'Orden de gráficos',
-      guide: 'Guía', extra: 'Gráficos',
-      apply: 'Aplicar', swap: 'Intercambiar', gps: 'Mi ubicación',
-      getting: 'Obteniendo ubicación…', home: 'Casa'
+      temp: 'Temperatura', order: 'Orden de gráficos (4 primeros)',
+      guide: 'Guía rápida', extra: 'Gráficos',
+      apply: 'Aplicar', gps: 'Mi ubicación',
+      getting: 'Obteniendo ubicación…', home: 'Casa', them: 'Ellos',
+      viewMe: 'Vista: Yo', viewOf: 'Vista: ',
+      phPlace: 'Ciudad, calle, CP o lat,lon',
+      phNick: 'Apodo (opcional)',
+      tipView: 'Yo = línea continua. Ellos = punteada. Toca un nombre arriba para cambiar reloj y luz del día.',
+      extraHint: 'Elige el conjunto. Los cuatro primeros en Ajustes son el principal.',
+      showExtra: 'Gráficos extra (Presión / UV / Aire)',
+      showMain: 'Gráficos principales (Temp / Lluvia / Viento / Vis)',
+      peak: 'pico', mmh: 'mm/h', mm24: 'mm/24', in3h: 'en 3 h',
+      noData: 'Sin datos', aqTitle: 'Calidad del aire', aqSub: '(si está disponible)',
+      locNeeded: 'Ubicación necesaria',
+      locNeededBody: 'Ubicación denegada. Escribe ciudad, CP o coordenadas, o permite la ubicación.',
+      openLoc: 'Abrir ubicaciones',
+      wxFail: 'No se pudo obtener el tiempo',
+      wxFailBody: 'Problema de red o servicios ocupados. Comprueba la conexión e inténtalo de nuevo.',
+      tryAgain: 'Reintentar', oops: 'Algo salió mal', reload: 'Recargar',
+      splashFetch: 'Obteniendo el pronóstico…',
+      splashFor: 'Tiempo para ',
+      splashAlso: 'También para ',
+      splashFind: 'Buscando tu ubicación…',
+      notFound: 'Lugar no encontrado',
+      notFoundBody: 'Revisa la ortografía o prueba un CP / coordenadas (p. ej. 51.5,-0.12).',
+      gpsDenied: 'Ubicación denegada',
+      gpsDeniedBody: 'Permite la ubicación en el navegador, o escribe un nombre de lugar.',
+      guideHtml:
+        '<p><b>Yo &amp; Ellos</b> – La ranura 1 eres siempre tú; la 2 es el otro lugar. Toca un nombre en la cabecera para cambiar la <b>vista</b> (reloj, luz del día, medianoche).</p>' +
+        '<p><b>Líneas</b> – Yo = <b>continua</b>; Ellos = <b>punteada</b>. En su vista, conservan colores y pastillas (punteadas); tú pasas a la superposición azul continua.</p>' +
+        '<p><b>Zona horaria</b> – bajo la hora. Ámbar = la vista activa no es tu reloj del dispositivo.</p>' +
+        '<p><b>3 / 6 / 12 / 24</b> – horas adelante, marcas redondas en la zona de la vista.</p>' +
+        '<p><b>📍</b> – búsqueda (lista). Apodos opcionales.</p>' +
+        '<p><b>⚙️</b> – idioma, unidades, orden.</p>' +
+        '<p><b>▼</b> – principales ↔ extra (presión, UV, aire).</p>' +
+        '<p>Banda amarilla = luz del día del lugar de la vista activa. Pastillas = máximos/mínimos y picos.</p>'
     }
   };
+  function t() { return T[S.lang] || T.en; }
 
   // ---------- DOM ----------
   const $ = id => document.getElementById(id);
@@ -687,31 +816,51 @@ canvas { width: 100%; height: 100%; display: block; }
 
   // ---------- i18n ----------
   function applyLang() {
-    const t = T[S.lang] || T.en;
-    $('t-loc').textContent = t.loc;
-    $('t-loc1').textContent = t.loc1;
-    $('t-loc2').textContent = t.loc2;
-    $('t-overlay').textContent = t.overlay;
-    $('t-set').textContent = t.set;
-    $('t-lang').textContent = t.lang;
-    $('t-timefmt').textContent = t.timefmt;
-    $('t-speed').textContent = t.speed;
-    $('t-temp').textContent = t.temp;
-    $('t-order').textContent = t.order;
-    $('t-guide').textContent = t.guide;
-    $('t-extra').textContent = t.extra;
-    $('applyLoc').textContent = t.apply;
-    $('useGps').textContent = t.gps;
+    const tr = t();
+    $('t-loc').textContent = tr.loc;
+    $('t-loc1').textContent = tr.loc1;
+    $('t-loc2').textContent = tr.loc2;
+    $('t-overlay').textContent = tr.overlay;
+    $('t-set').textContent = tr.set;
+    $('t-lang').textContent = tr.lang;
+    $('t-timefmt').textContent = tr.timefmt;
+    $('t-speed').textContent = tr.speed;
+    $('t-temp').textContent = tr.temp;
+    $('t-order').textContent = tr.order;
+    $('t-guide').textContent = tr.guide;
+    $('t-extra').textContent = tr.extra;
+    $('applyLoc').textContent = tr.apply;
+    $('useGps').textContent = tr.gps;
+    if ($('loc1Input')) $('loc1Input').placeholder = tr.phPlace;
+    if ($('loc2Input')) $('loc2Input').placeholder = tr.phPlace;
+    if ($('nick1')) $('nick1').placeholder = tr.phNick;
+    if ($('nick2')) $('nick2').placeholder = tr.phNick;
+    if ($('guideBody') && tr.guideHtml) $('guideBody').innerHTML = tr.guideHtml;
+    const tip = document.querySelector('#exp-loc p');
+    if (tip) tip.textContent = tr.tipView;
+    const eh = document.querySelector('#exp-extra p');
+    if (eh) eh.textContent = tr.extraHint;
+    if ($('toggleSet')) {
+      $('toggleSet').textContent = S.showExtra ? tr.showMain : tr.showExtra;
+    }
+    const topLoc = document.querySelector('.top-btn[data-exp="loc"]');
+    if (topLoc) topLoc.title = tr.loc;
+    const topSet = document.querySelector('.top-btn[data-exp="set"]');
+    if (topSet) topSet.title = tr.set;
+    const topGuide = document.querySelector('.top-btn[data-exp="guide"]');
+    if (topGuide) topGuide.title = tr.guide;
     updateViewButton();
     updateLocLabel();
+    drawAll();
   }
 
   function updateViewButton() {
     const btn = $('viewToggle');
+    const tr = t();
     if (!btn) return;
     if (!S.loc2) {
       S.view = 'me';
-      btn.textContent = 'View: Me';
+      btn.textContent = tr.viewMe;
       btn.disabled = true;
       btn.style.opacity = '0.5';
       return;
@@ -719,10 +868,10 @@ canvas { width: 100%; height: 100%; display: block; }
     btn.disabled = false;
     btn.style.opacity = '1';
     if (S.view === 'them') {
-      const n = S.loc2.nick || S.loc2.name || 'Them';
-      btn.textContent = 'View: ' + n;
+      const n = S.loc2.nick || S.loc2.name || tr.them;
+      btn.textContent = tr.viewOf + n;
     } else {
-      btn.textContent = 'View: Me';
+      btn.textContent = tr.viewMe;
     }
   }
 
@@ -1147,7 +1296,7 @@ canvas { width: 100%; height: 100%; display: block; }
       ctx.fillStyle = '#444';
       ctx.font = '13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('No data', W/2, H/2);
+      ctx.fillText(t().noData, W/2, H/2);
       return;
     }
 
@@ -1524,7 +1673,7 @@ canvas { width: 100%; height: 100%; display: block; }
       let peak = 0, total = 0, peakI = 0;
       precip.forEach((v, i) => { if (v != null) { if (v > peak) { peak = v; peakI = i; } total += v; } });
       if (peak > 0) {
-        addPill(xAt(peakI), H - 12, 'peak ' + peak.toFixed(1) + 'mm/h', '#3498db', true, 'side');
+        addPill(xAt(peakI), H - 12, t().peak + ' ' + peak.toFixed(1) + t().mmh, '#3498db', true, 'side');
       }
 
       let hiR = -1, loR = 101, hiRi = 0, loRi = 0;
@@ -1560,7 +1709,7 @@ canvas { width: 100%; height: 100%; display: block; }
         // level with icon, just below time labels, above 100% humidity line
         const p = document.createElement('div');
         p.className = 'pill sec';
-        p.textContent = total.toFixed(1) + 'mm/24';
+        p.textContent = total.toFixed(1) + t().mm24;
         p.style.borderColor = '#3498db';
         p.style.color = '#3498db';
         p.style.visibility = 'hidden';
@@ -1727,7 +1876,7 @@ canvas { width: 100%; height: 100%; display: block; }
         if (p[i] == null || p[i-3] == null) continue;
         const d = p[i] - p[i-3];
         if (Math.abs(d) >= 3) {
-          addPill(xAt(i), yAt(p[i]), (d > 0 ? '+' : '') + d.toFixed(0) + ' in 3h', '#9b59b6', true);
+          addPill(xAt(i), yAt(p[i]), (d > 0 ? '+' : '') + d.toFixed(0) + ' ' + t().in3h, '#9b59b6', true);
           break;
         }
       }
@@ -1765,8 +1914,8 @@ canvas { width: 100%; height: 100%; display: block; }
       ctx.fillStyle = '#666';
       ctx.font = '12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Air quality data', W/2, H/2 - 8);
-      ctx.fillText('(Europe / US when available)', W/2, H/2 + 10);
+      ctx.fillText(t().aqTitle, W/2, H/2 - 8);
+      ctx.fillText(t().aqSub, W/2, H/2 + 10);
     }
 
     // midnight vertical line at continuous midX
@@ -1778,21 +1927,18 @@ canvas { width: 100%; height: 100%; display: block; }
   }
 
   // ---------- Delay-only splash (never holds up the UI once data is ready) ----------
-  const SPLASH_LINES = {
-    a: [
-      'Fetching the forecast…',
-      'Asking the weather for numbers…',
-      'Collecting rain, wind and sunshine…',
-      'Checking what the sky is up to…'
-    ],
-    b: [
-      'We’ll hurry up — I’m freezing!',
-      'Any chance of a faster cloud?',
-      'Tell the API I brought a coat.',
-      'Plot those lines already!',
-      'I’m not getting any warmer…'
-    ]
-  };
+  function splashLines() {
+    // Keep banter light; primary status lines use t().splash*
+    return {
+      a: [t().splashFetch, t().splashFind],
+      b: {
+        en: ['We’ll hurry up — I’m freezing!', 'Any chance of a faster cloud?', 'Plot those lines already!'],
+        fr: ['On se dépêche — j’ai froid !', 'Un nuage plus rapide ?', 'Tracez ces courbes !'],
+        de: ['Beeilung — mir ist kalt!', 'Eine schnellere Wolke?', 'Zeichnet die Linien!'],
+        es: ['Date prisa — ¡paso frío!', '¿Una nube más rápida?', '¡Dibuja esas líneas!']
+      }[S.lang] || ['…']
+    };
+  }
   let splashTimer = null;
   let splashRot = null;
 
@@ -1808,10 +1954,11 @@ canvas { width: 100%; height: 100%; display: block; }
 
   function armSplash(detail) {
     hideSplash();
+    const lines = splashLines();
     const a = $('splashMsgA');
     const b = $('splashMsgB');
-    if (a) a.textContent = detail || SPLASH_LINES.a[0];
-    if (b) b.textContent = SPLASH_LINES.b[Math.floor(Math.random() * SPLASH_LINES.b.length)];
+    if (a) a.textContent = detail || lines.a[0];
+    if (b) b.textContent = lines.b[Math.floor(Math.random() * lines.b.length)];
     // Only appear if the wait is noticeable — never delay finishing
     splashTimer = setTimeout(() => {
       splashTimer = null;
@@ -1824,8 +1971,9 @@ canvas { width: 100%; height: 100%; display: block; }
       splashRot = setInterval(() => {
         if (!S.loading) { hideSplash(); return; }
         i++;
-        if (a) a.textContent = SPLASH_LINES.a[i % SPLASH_LINES.a.length];
-        if (b && i % 2 === 0) b.textContent = SPLASH_LINES.b[(i >> 1) % SPLASH_LINES.b.length];
+        const L = splashLines();
+        if (a && !detail) a.textContent = L.a[i % L.a.length];
+        if (b && i % 2 === 0) b.textContent = L.b[(i >> 1) % L.b.length];
       }, 2200);
     }, 450);
   }
@@ -1840,7 +1988,7 @@ canvas { width: 100%; height: 100%; display: block; }
     hideSplash();
 
     if (!S.loc1) {
-      armSplash('Finding where you are…');
+      armSplash(t().splashFind);
       try {
         const g = await getGps();
         S.loc1 = g;
@@ -1848,25 +1996,20 @@ canvas { width: 100%; height: 100%; display: block; }
       } catch (e) {
         S.loading = false;
         hideSplash();
-        showMsg(
-          'Location needed',
-          'Location is turned off or denied. Type a town, postcode or coordinates, or allow location and try again.',
-          'Open locations',
-          () => openExp('loc')
-        );
+        showMsg(t().locNeeded, t().locNeededBody, t().openLoc, () => openExp('loc'));
         return;
       }
     }
 
-    const place = (S.loc1.nick || S.loc1.name || 'your place');
-    armSplash('Fetching weather for ' + place + '…');
+    const place = (S.loc1.nick || S.loc1.name || '');
+    armSplash(t().splashFor + place + '…');
 
     try {
       S.data1 = await raceFetch(S.loc1.lat, S.loc1.lon);
       if (S.data1 && S.data1.timezone) S.loc1.timezone = S.data1.timezone;
       if (S.loc2) {
         const p2 = S.loc2.nick || S.loc2.name || 'the other place';
-        if (S.loading && $('splashMsgA')) $('splashMsgA').textContent = 'Also fetching ' + p2 + '…';
+        if (S.loading && $('splashMsgA')) $('splashMsgA').textContent = t().splashAlso + p2 + '…';
         try {
           S.data2 = await raceFetch(S.loc2.lat, S.loc2.lon);
           if (S.data2 && S.data2.timezone) S.loc2.timezone = S.data2.timezone;
@@ -1887,12 +2030,7 @@ canvas { width: 100%; height: 100%; display: block; }
     } catch (e) {
       S.loading = false;
       hideSplash();
-      showMsg(
-        'Could not get weather',
-        'Network problem or the weather services are busy. Check your connection and try again.',
-        'Try again',
-        () => loadWeather()
-      );
+      showMsg(t().wxFail, t().wxFailBody, t().tryAgain, () => loadWeather());
     } finally {
       S.loading = false;
       hideSplash();
@@ -1968,7 +2106,7 @@ canvas { width: 100%; height: 100%; display: block; }
       closeExp();
       loadWeather();
     } catch (e) {
-      showMsg('Place not found', 'Check the spelling or try a postcode / coordinates (e.g. 51.5,-0.12).', 'OK');
+      showMsg(t().notFound, t().notFoundBody, 'OK');
     }
   });
 
@@ -1982,7 +2120,7 @@ canvas { width: 100%; height: 100%; display: block; }
       closeExp();
       loadWeather();
     } catch (e) {
-      showMsg('Location denied', 'Allow location access in your browser settings, or type a place name instead.', 'OK');
+      showMsg(t().gpsDenied, t().gpsDeniedBody, 'OK');
     }
   });
 
@@ -2005,9 +2143,7 @@ canvas { width: 100%; height: 100%; display: block; }
 
   $('toggleSet').addEventListener('click', () => {
     S.showExtra = !S.showExtra;
-    $('toggleSet').textContent = S.showExtra
-      ? 'Show main graphs (Temp / Rain / Wind / Vis)'
-      : 'Show extra graphs (Pressure / UV / Air)';
+    $('toggleSet').textContent = S.showExtra ? t().showMain : t().showExtra;
     closeExp();
     drawAll();
   });
@@ -2076,9 +2212,9 @@ canvas { width: 100%; height: 100%; display: block; }
     console.error(err);
     var msg = document.getElementById('msg');
     if (msg) {
-      document.getElementById('msgTitle').textContent = 'Something went wrong';
+      document.getElementById('msgTitle').textContent = t().oops;
       document.getElementById('msgBody').textContent = (err && err.message) ? err.message : String(err);
-      document.getElementById('msgBtn').textContent = 'Reload';
+      document.getElementById('msgBtn').textContent = t().reload;
       document.getElementById('msgBtn').onclick = function () { location.reload(); };
       msg.classList.remove('hidden');
     } else {

@@ -56,17 +56,42 @@ html, body {
   padding: 6px 4px 4px;
   flex-shrink: 0;
 }
-.header-left { display: flex; align-items: baseline; gap: 8px; }
+.header-left { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.header-title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .app-name { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
-.timestamp { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.timestamp { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tz-chip {
-  display: inline-block; margin-left: 6px; padding: 1px 6px;
+  display: inline-block; margin-top: 1px; padding: 1px 6px;
   border-radius: 6px; font-size: 11px; font-weight: 600;
-  color: var(--muted); background: #2a2a30; vertical-align: middle;
+  color: var(--muted); background: #2a2a30;
 }
 .tz-chip.remote {
   color: #1a1408; background: #e8b84a;
 }
+.tz-chip.hidden { display: none; }
+/* Delay-only splash — never blocks when data is ready */
+.splash {
+  display: none; position: absolute; inset: 0; z-index: 40;
+  background: rgba(13,13,15,0.94);
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px; text-align: center; pointer-events: none;
+}
+.splash.show { display: flex; }
+.splash-row { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
+.splash-cat { width: 64px; height: 64px; object-fit: contain; }
+.splash-cat.bounce { animation: splashBob 1.2s ease-in-out infinite; }
+.splash-cat.bounce2 { animation: splashBob 1.2s ease-in-out infinite 0.35s; }
+@keyframes splashBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.splash-bubble {
+  max-width: 280px; margin: 6px 0; padding: 8px 12px;
+  border-radius: 12px; font-size: 13px; line-height: 1.35;
+  background: #222228; color: #e8e8ec;
+}
+.splash-bubble.summer { border: 1px solid #e8b84a; }
+.splash-bubble.mate { border: 1px solid #5dade2; }
 .time-btns.remote-tz {
   box-shadow: inset 0 2px 0 0 #e8b84a;
   padding-top: 2px;
@@ -287,8 +312,10 @@ canvas { width: 100%; height: 100%; display: block; }
 <div id="app">
   <div class="header">
     <div class="header-left">
-      <div class="app-name">MyWeather</div>
-      <div class="timestamp" id="ts">—</div>
+      <div class="header-title-row">
+        <div class="app-name">MyWeather</div>
+        <div class="timestamp" id="ts">—</div>
+      </div>
       <span class="tz-chip hidden" id="tzChip"></span>
     </div>
     <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -393,12 +420,14 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="close-exp">✕</button>
     <h3 id="t-guide">Quick guide</h3>
     <div id="guideBody" style="font-size:14px;line-height:1.5;color:#ccc">
-      <p><b>Time buttons</b> – choose how many hours ahead to show.</p>
-      <p><b>📍</b> – set one or two places and nicknames. Toggle the blue dotted overlay for the second place.</p>
-      <p><b>⚙️</b> – language, units, graph order.</p>
-      <p><b>▼</b> – switch between the main four graphs and the extra set (pressure, UV, air quality).</p>
-      <p>High and low values appear as small pills on the lines. Missing data shows an X.</p>
-      <p>Yellow band on the time bar is daylight.</p>
+      <p><b>Me &amp; Them</b> – Slot 1 is always you; slot 2 is the other place. Tap a name in the header to switch <b>view</b> (whose clock, daylight and midnight you use).</p>
+      <p><b>Lines</b> – Me is always <b>solid</b>; Them is always <b>dotted</b>. In Their view, Them still gets full colours and pills (dotted); you become the solid blue overlay.</p>
+      <p><b>Timezone chip</b> – under the time. Amber means the active view is not your device clock.</p>
+      <p><b>3 / 6 / 12 / 24</b> – hours ahead. Labels are clean clock times in the active view’s zone.</p>
+      <p><b>📍</b> – search places (dropdown). Nicknames optional. “Show other place” draws the second location on the graphs.</p>
+      <p><b>⚙️</b> – language, units, graph order (top four are the main set).</p>
+      <p><b>▼</b> – main graphs ↔ extra (pressure, UV, air quality).</p>
+      <p>Yellow band = daylight for the place whose view is active. Pills mark highs/lows and peaks.</p>
     </div>
   </div>
 
@@ -413,6 +442,15 @@ canvas { width: 100%; height: 100%; display: block; }
     <div id="msgTitle" style="font-size:18px;font-weight:600"></div>
     <p id="msgBody"></p>
     <button id="msgBtn">Try again</button>
+  </div>
+
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-row">
+      <img class="splash-cat bounce" src="logo_summer.png" alt="" onerror="this.style.opacity=0.3">
+      <img class="splash-cat bounce2" src="logo.png" alt="" onerror="this.style.opacity=0.3">
+    </div>
+    <div class="splash-bubble summer" id="splashMsgA">Fetching the forecast…</div>
+    <div class="splash-bubble mate" id="splashMsgB">We’ll hurry up — I’m freezing!</div>
   </div>
 </div>
 
@@ -1739,6 +1777,59 @@ canvas { width: 100%; height: 100%; display: block; }
     ctx.stroke();
   }
 
+  // ---------- Delay-only splash (never holds up the UI once data is ready) ----------
+  const SPLASH_LINES = {
+    a: [
+      'Fetching the forecast…',
+      'Asking the weather for numbers…',
+      'Collecting rain, wind and sunshine…',
+      'Checking what the sky is up to…'
+    ],
+    b: [
+      'We’ll hurry up — I’m freezing!',
+      'Any chance of a faster cloud?',
+      'Tell the API I brought a coat.',
+      'Plot those lines already!',
+      'I’m not getting any warmer…'
+    ]
+  };
+  let splashTimer = null;
+  let splashRot = null;
+
+  function hideSplash() {
+    if (splashTimer) { clearTimeout(splashTimer); splashTimer = null; }
+    if (splashRot) { clearInterval(splashRot); splashRot = null; }
+    const el = $('splash');
+    if (el) {
+      el.classList.remove('show');
+      el.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function armSplash(detail) {
+    hideSplash();
+    const a = $('splashMsgA');
+    const b = $('splashMsgB');
+    if (a) a.textContent = detail || SPLASH_LINES.a[0];
+    if (b) b.textContent = SPLASH_LINES.b[Math.floor(Math.random() * SPLASH_LINES.b.length)];
+    // Only appear if the wait is noticeable — never delay finishing
+    splashTimer = setTimeout(() => {
+      splashTimer = null;
+      if (!S.loading) return;
+      const el = $('splash');
+      if (!el) return;
+      el.classList.add('show');
+      el.setAttribute('aria-hidden', 'false');
+      let i = 0;
+      splashRot = setInterval(() => {
+        if (!S.loading) { hideSplash(); return; }
+        i++;
+        if (a) a.textContent = SPLASH_LINES.a[i % SPLASH_LINES.a.length];
+        if (b && i % 2 === 0) b.textContent = SPLASH_LINES.b[(i >> 1) % SPLASH_LINES.b.length];
+      }, 2200);
+    }, 450);
+  }
+
   // ---------- Load flow ----------
   async function loadWeather() {
     if (S.loading) return;
@@ -1746,14 +1837,17 @@ canvas { width: 100%; height: 100%; display: block; }
     S.now = new Date();
     $('ts').textContent = fmtDate(S.now);
     hideMsg();
+    hideSplash();
 
     if (!S.loc1) {
+      armSplash('Finding where you are…');
       try {
         const g = await getGps();
         S.loc1 = g;
         updateLocLabel();
       } catch (e) {
         S.loading = false;
+        hideSplash();
         showMsg(
           'Location needed',
           'Location is turned off or denied. Type a town, postcode or coordinates, or allow location and try again.',
@@ -1764,10 +1858,15 @@ canvas { width: 100%; height: 100%; display: block; }
       }
     }
 
+    const place = (S.loc1.nick || S.loc1.name || 'your place');
+    armSplash('Fetching weather for ' + place + '…');
+
     try {
       S.data1 = await raceFetch(S.loc1.lat, S.loc1.lon);
       if (S.data1 && S.data1.timezone) S.loc1.timezone = S.data1.timezone;
       if (S.loc2) {
+        const p2 = S.loc2.nick || S.loc2.name || 'the other place';
+        if (S.loading && $('splashMsgA')) $('splashMsgA').textContent = 'Also fetching ' + p2 + '…';
         try {
           S.data2 = await raceFetch(S.loc2.lat, S.loc2.lon);
           if (S.data2 && S.data2.timezone) S.loc2.timezone = S.data2.timezone;
@@ -1777,12 +1876,17 @@ canvas { width: 100%; height: 100%; display: block; }
         S.view = 'me';
       }
       if (S.view === 'them' && !S.data2) S.view = 'me';
+      // Data ready — kill splash *before* drawing so it never delays the graphs
+      S.loading = false;
+      hideSplash();
       saveSettings();
       $('ts').textContent = fmtDate(S.now);
       updateViewButton();
       updateTzCue();
       drawAll();
     } catch (e) {
+      S.loading = false;
+      hideSplash();
       showMsg(
         'Could not get weather',
         'Network problem or the weather services are busy. Check your connection and try again.',
@@ -1791,6 +1895,7 @@ canvas { width: 100%; height: 100%; display: block; }
       );
     } finally {
       S.loading = false;
+      hideSplash();
     }
   }
 
