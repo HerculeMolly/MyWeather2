@@ -741,41 +741,100 @@ canvas { width: 100%; height: 100%; display: block; }
     return bits.join(', ');
   }
 
+  function preferCountryCodes() {
+    // Bias results toward Me's country, else device locale, else GB
+    const codes = [];
+    const push = c => { if (c && !codes.includes(c)) codes.push(c); };
+    try {
+      if (S.loc1 && S.loc1.lat != null) {
+        // rough: use timezone region as hint
+        const tz = S.loc1.timezone || '';
+        if (tz.startsWith('Europe/London') || tz === 'GB') push('GB');
+        if (tz.startsWith('Europe/')) push('GB');
+      }
+    } catch (_) {}
+    try {
+      const loc = (navigator.language || '').toLowerCase();
+      if (loc.endsWith('-gb') || loc === 'en-gb') push('GB');
+      if (loc.endsWith('-ie')) push('IE');
+      if (loc.endsWith('-us')) push('US');
+    } catch (_) {}
+    push('GB'); // always include UK as a parallel search so Greenwich, London appears
+    return codes;
+  }
+
+  async function fetchGeo(term, count, countryCode) {
+    let url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=${count}&language=${S.lang}`;
+    if (countryCode) url += `&countryCode=${encodeURIComponent(countryCode)}`;
+    const r = await fetch(url, { signal: fetchTimeout(8000) });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return j.results || [];
+  }
+
   async function geocodeSearch(q, count) {
     if (!q || !q.trim()) return [];
     const raw = q.trim();
+    const limit = count || 10;
     const m = raw.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
     if (m) return [{ lat: +m[1], lon: +m[2], name: raw, label: raw }];
+
     const tries = [raw];
     const parts = raw.split(/[\s,]+/).filter(Boolean);
-    // also try without first word (street) so "Newlands Road Whittlesey" → "Whittlesey"
     if (parts.length > 1) tries.push(parts.slice(1).join(' '));
     if (parts.length > 2) tries.push(parts[parts.length - 1]);
+    // "Greenwich London" style if single word
+    if (parts.length === 1) tries.push(parts[0] + ' London');
+
     const seen = new Set();
     const out = [];
+    const countries = preferCountryCodes();
+
+    function addResults(list, boost) {
+      for (const p of list) {
+        const key = p.latitude.toFixed(3) + ',' + p.longitude.toFixed(3);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          lat: p.latitude,
+          lon: p.longitude,
+          name: formatPlace(p),
+          label: formatPlace(p),
+          timezone: p.timezone || null,
+          country: p.country_code || p.country || '',
+          population: p.population || 0,
+          boost: boost || 0
+        });
+      }
+    }
+
     for (const term of tries) {
       try {
-        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=${count || 6}&language=${S.lang}`;
-        const r = await fetch(url, { signal: fetchTimeout(8000) });
-        if (!r.ok) continue;
-        const j = await r.json();
-        if (!j.results) continue;
-        for (const p of j.results) {
-          const key = p.latitude.toFixed(3) + ',' + p.longitude.toFixed(3);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          out.push({
-            lat: p.latitude,
-            lon: p.longitude,
-            name: formatPlace(p),
-            label: formatPlace(p),
-            timezone: p.timezone || null
-          });
-        }
-        if (out.length >= (count || 6)) break;
+        // Parallel: global + preferred countries (so UK Greenwich is not buried by US)
+        const jobs = [fetchGeo(term, 10, null)];
+        for (const cc of countries.slice(0, 2)) jobs.push(fetchGeo(term, 8, cc));
+        const batches = await Promise.all(jobs);
+        addResults(batches[0] || [], 0);
+        for (let i = 1; i < batches.length; i++) addResults(batches[i] || [], 50);
+        if (out.length >= limit) break;
       } catch (_) {}
     }
-    return out.slice(0, count || 6);
+
+    // Rank: boosted country first, then higher population, then name match quality
+    const qLow = raw.toLowerCase();
+    out.sort((a, b) => {
+      const score = (x) => {
+        let s = x.boost;
+        if ((x.country === 'GB' || x.country === 'United Kingdom') && countries.includes('GB')) s += 30;
+        if (x.label.toLowerCase().startsWith(qLow)) s += 20;
+        if (x.label.toLowerCase().includes('london')) s += 10;
+        s += Math.min(15, Math.log10((x.population || 1) + 1) * 3);
+        return s;
+      };
+      return score(b) - score(a);
+    });
+
+    return out.slice(0, limit);
   }
 
   async function geocode(q) {
@@ -787,16 +846,14 @@ canvas { width: 100%; height: 100%; display: block; }
     const input = $(inputId);
     const list = $(listId);
     let timer = null;
-    let pending = [];
     input.addEventListener('input', () => {
       clearTimeout(timer);
       const q = input.value.trim();
       if (q.length < 2) { list.innerHTML = ''; return; }
       timer = setTimeout(async () => {
-        const results = await geocodeSearch(q, 6);
-        pending = results;
+        const results = await geocodeSearch(q, 10);
         list.innerHTML = '';
-        results.forEach((p, i) => {
+        results.forEach((p) => {
           const li = document.createElement('li');
           li.innerHTML = p.label + (p.timezone ? '<small>' + p.timezone + '</small>' : '');
           li.addEventListener('click', () => {
@@ -811,7 +868,7 @@ canvas { width: 100%; height: 100%; display: block; }
           });
           list.appendChild(li);
         });
-      }, 280);
+      }, 250);
     });
   }
 
