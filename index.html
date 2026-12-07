@@ -96,9 +96,26 @@ html, body {
 .loc-row {
   display: flex; align-items: center; gap: 6px;
   padding: 2px 6px 8px; font-size: 14px; color: var(--muted);
+  flex-wrap: wrap;
 }
 .loc-row .pin { color: var(--red); font-size: 12px; }
-.loc-name { color: var(--text); font-weight: 500; }
+.loc-name {
+  color: var(--muted); font-weight: 500;
+  padding: 4px 8px; border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer; -webkit-user-select: none; user-select: none;
+}
+.loc-name.active {
+  color: var(--text);
+  background: #2a2a32;
+  border-color: #e8b84a;
+  box-shadow: inset 0 0 0 1px rgba(232,184,74,0.35);
+}
+.loc-name:active { transform: scale(0.97); }
+.loc-sep { color: #555; margin: 0 2px; }
+.loc-tz-inline {
+  color: #e8b84a; font-size: 11px; font-weight: 600; margin-left: 2px;
+}
 /* Top buttons */
 .top-btns {
   display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -284,7 +301,10 @@ canvas { width: 100%; height: 100%; display: block; }
 
   <div class="loc-row">
     <span class="pin">📍</span>
-    <span class="loc-name" id="locLabel">Getting location…</span>
+    <span class="loc-name active" id="locMe" role="button">Me</span>
+    <span class="loc-sep" id="locSep">···</span>
+    <span class="loc-name" id="locThem" role="button" style="display:none">Them</span>
+    <span class="loc-tz-inline" id="locTzHint"></span>
   </div>
 
   <div class="top-btns">
@@ -671,24 +691,47 @@ canvas { width: 100%; height: 100%; display: block; }
   // ---------- Location ----------
   function updateLocLabel() {
     const t = T[S.lang] || T.en;
-    const el = $('locLabel');
-    if (!S.loc1) { el.textContent = t.getting; return; }
-    const n1 = S.loc1.nick || S.loc1.name || t.home;
-    let html = n1;
-    if (S.view === 'them' && S.loc2) {
-      html = '<span class="loc-tz">Their view</span> ' + (S.loc2.nick || S.loc2.name);
-      if (locTZ()) html += ' <span class="loc-tz">' + shortTZ(locTZ()) + '</span>';
-      html += ' ··· ' + n1;
-    } else {
-      if (zonesDiffer() && locTZ()) {
-        html += ' <span class="loc-tz">' + shortTZ(locTZ()) + '</span>';
-      }
-      if (S.loc2) {
-        const n2 = S.loc2.nick || S.loc2.name || '2';
-        html += ' ··· ' + n2;
-      }
+    const me = $('locMe');
+    const them = $('locThem');
+    const sep = $('locSep');
+    const hint = $('locTzHint');
+    if (!me) return;
+    if (!S.loc1) {
+      me.textContent = t.getting || 'Getting location…';
+      me.classList.add('active');
+      if (them) them.style.display = 'none';
+      if (sep) sep.style.display = 'none';
+      if (hint) hint.textContent = '';
+      return;
     }
-    el.innerHTML = html;
+    me.textContent = S.loc1.nick || S.loc1.name || t.home || 'Me';
+    if (S.loc2) {
+      them.style.display = '';
+      sep.style.display = '';
+      them.textContent = S.loc2.nick || S.loc2.name || 'Them';
+    } else {
+      them.style.display = 'none';
+      sep.style.display = 'none';
+      if (S.view === 'them') S.view = 'me';
+    }
+    me.classList.toggle('active', S.view !== 'them');
+    them.classList.toggle('active', S.view === 'them' && !!S.loc2);
+    if (hint) {
+      if (zonesDiffer() && locTZ()) hint.textContent = shortTZ(locTZ());
+      else hint.textContent = '';
+    }
+  }
+
+  function setView(which) {
+    if (which === 'them' && !S.loc2) return;
+    if (S.view === which) return;
+    S.view = which;
+    updateViewButton();
+    updateLocLabel();
+    updateTzCue();
+    $('ts').textContent = fmtDate(S.now);
+    saveSettings();
+    drawAll();
   }
 
   function formatPlace(p) {
@@ -1742,14 +1785,10 @@ canvas { width: 100%; height: 100%; display: block; }
 
   $('viewToggle').addEventListener('click', () => {
     if (!S.loc2) return;
-    S.view = S.view === 'me' ? 'them' : 'me';
-    updateViewButton();
-    updateLocLabel();
-    updateTzCue();
-    $('ts').textContent = fmtDate(S.now);
-    saveSettings();
-    drawAll();
+    setView(S.view === 'me' ? 'them' : 'me');
   });
+  $('locMe').addEventListener('click', () => setView('me'));
+  $('locThem').addEventListener('click', () => setView('them'));
   $('showOverlay').addEventListener('change', () => {
     S.showOverlay = $('showOverlay').checked;
     saveSettings();

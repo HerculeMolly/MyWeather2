@@ -330,12 +330,13 @@ canvas { width: 100%; height: 100%; display: block; }
     <input type="text" id="nick2" placeholder="Nickname (optional)">
     <div class="row">
       <input type="checkbox" id="showOverlay">
-      <label for="showOverlay" id="t-overlay">Show 2nd location as blue dotted line</label>
+      <label for="showOverlay" id="t-overlay">Show other place on graph</label>
     </div>
     <div class="row">
-      <button class="action" id="swapLoc">Swap positions</button>
+      <button class="action" id="viewToggle">View: Me</button>
       <button class="action" id="useGps">Use my location</button>
     </div>
+    <p style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Me is always solid. Them is always dotted. Toggle view to use their clock &amp; daylight.</p>
     <button class="action" id="applyLoc">Apply</button>
   </div>
 
@@ -415,9 +416,10 @@ canvas { width: 100%; height: 100%; display: block; }
     speedUnit: 'mph',
     tempUnit: 'C',
     showExtra: false,
-    showOverlay: false,
-    loc1: null, // {lat, lon, name, nick}
-    loc2: null,
+    showOverlay: true,
+    view: 'me', // 'me' | 'them' — Me always solid, Them always dotted
+    loc1: null, // Me
+    loc2: null, // Them
     data1: null,
     data2: null,
     graphOrder: ['temp','rain','wind','vis','pressure','uv','aq'],
@@ -428,7 +430,7 @@ canvas { width: 100%; height: 100%; display: block; }
   function saveSettings() {
     try {
       localStorage.setItem('mw2', JSON.stringify({
-        loc1: S.loc1, loc2: S.loc2, showOverlay: S.showOverlay,
+        loc1: S.loc1, loc2: S.loc2, showOverlay: S.showOverlay, view: S.view,
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
         tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours
       }));
@@ -442,6 +444,7 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.loc1) S.loc1 = o.loc1;
       if (o.loc2) S.loc2 = o.loc2;
       if (typeof o.showOverlay === 'boolean') S.showOverlay = o.showOverlay;
+      if (o.view === 'me' || o.view === 'them') S.view = o.view;
       if (o.lang) S.lang = o.lang;
       if (o.timeFmt) S.timeFmt = o.timeFmt;
       if (o.speedUnit) S.speedUnit = o.speedUnit;
@@ -517,8 +520,19 @@ canvas { width: 100%; height: 100%; display: block; }
   }
   function hideMsg() { msgEl.classList.add('hidden'); }
 
+  function activeLoc() {
+    return S.view === 'them' && S.loc2 ? S.loc2 : S.loc1;
+  }
+  function activeData() {
+    return S.view === 'them' && S.data2 ? S.data2 : S.data1;
+  }
+  function otherData() {
+    return S.view === 'them' ? S.data1 : S.data2;
+  }
   function locTZ() {
-    return (S.loc1 && S.loc1.timezone) || (S.data1 && S.data1.timezone) || undefined;
+    const loc = activeLoc();
+    const data = activeData();
+    return (loc && loc.timezone) || (data && data.timezone) || (S.loc1 && S.loc1.timezone) || undefined;
   }
   function deviceTZ() {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return undefined; }
@@ -629,9 +643,29 @@ canvas { width: 100%; height: 100%; display: block; }
     $('t-guide').textContent = t.guide;
     $('t-extra').textContent = t.extra;
     $('applyLoc').textContent = t.apply;
-    $('swapLoc').textContent = t.swap;
     $('useGps').textContent = t.gps;
+    updateViewButton();
     updateLocLabel();
+  }
+
+  function updateViewButton() {
+    const btn = $('viewToggle');
+    if (!btn) return;
+    if (!S.loc2) {
+      S.view = 'me';
+      btn.textContent = 'View: Me';
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      return;
+    }
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    if (S.view === 'them') {
+      const n = S.loc2.nick || S.loc2.name || 'Them';
+      btn.textContent = 'View: ' + n;
+    } else {
+      btn.textContent = 'View: Me';
+    }
   }
 
   // ---------- Location ----------
@@ -641,12 +675,18 @@ canvas { width: 100%; height: 100%; display: block; }
     if (!S.loc1) { el.textContent = t.getting; return; }
     const n1 = S.loc1.nick || S.loc1.name || t.home;
     let html = n1;
-    if (zonesDiffer() && locTZ()) {
-      html += ' <span class="loc-tz">' + shortTZ(locTZ()) + '</span>';
-    }
-    if (S.loc2) {
-      const n2 = S.loc2.nick || S.loc2.name || '2';
-      html += ' ··· ' + n2;
+    if (S.view === 'them' && S.loc2) {
+      html = '<span class="loc-tz">Their view</span> ' + (S.loc2.nick || S.loc2.name);
+      if (locTZ()) html += ' <span class="loc-tz">' + shortTZ(locTZ()) + '</span>';
+      html += ' ··· ' + n1;
+    } else {
+      if (zonesDiffer() && locTZ()) {
+        html += ' <span class="loc-tz">' + shortTZ(locTZ()) + '</span>';
+      }
+      if (S.loc2) {
+        const n2 = S.loc2.nick || S.loc2.name || '2';
+        html += ' ··· ' + n2;
+      }
     }
     el.innerHTML = html;
   }
@@ -811,8 +851,6 @@ canvas { width: 100%; height: 100%; display: block; }
       timezone: j.timezone || null,
       source: 'Open-Meteo'
     };
-    // keep timezone on location for timestamp
-    if (out.timezone && S.loc1 && !S.loc1.timezone) S.loc1.timezone = out.timezone;
     return out;
   }
 
@@ -914,13 +952,18 @@ canvas { width: 100%; height: 100%; display: block; }
     clearGraphs();
     const order = S.graphOrder;
     const show = S.showExtra ? order.slice(4, 7) : order.slice(0, 4);
-    // pad if needed
     while (show.length < 4) show.push(null);
 
-    const d1 = sliceData(S.data1, S.hours);
-    const d2 = S.showOverlay && S.data2 ? sliceData(S.data2, S.hours) : null;
+    // focus = active perspective (full metrics/pills); other = overlay
+    const focusRaw = activeData() || S.data1;
+    const otherRaw = otherData();
+    const dFocus = sliceData(focusRaw, S.hours);
+    const dOther = (S.showOverlay && S.loc2 && otherRaw) ? sliceData(otherRaw, S.hours) : null;
+    // Me always solid; Them always dotted. In "them" view, focus lines are dashed.
+    const focusDashed = S.view === 'them';
+    const otherSolidBlue = S.view === 'them'; // Me as solid blue overlay
 
-    show.forEach((key, i) => {
+    show.forEach((key) => {
       if (!key) {
         const empty = document.createElement('div');
         empty.className = 'graph-card';
@@ -930,11 +973,13 @@ canvas { width: 100%; height: 100%; display: block; }
       }
       const card = makeGraphCard(key);
       graphsEl.appendChild(card);
-      requestAnimationFrame(() => paintGraph(key, d1, d2));
+      requestAnimationFrame(() => paintGraph(key, dFocus, dOther, focusDashed, otherSolidBlue));
     });
   }
 
-  function paintGraph(key, d1, d2) {
+  function paintGraph(key, d1, d2, focusDashed, otherSolidBlue) {
+    focusDashed = !!focusDashed;
+    otherSolidBlue = !!otherSolidBlue;
     const canvas = $('c-' + key);
     if (!canvas) return;
     const wrap = canvas.parentElement;
@@ -1245,9 +1290,9 @@ canvas { width: 100%; height: 100%; display: block; }
         ctx.fillStyle = 'rgba(52,152,219,0.12)';
         ctx.fillRect(padL, y0, gW, padT + gH - y0);
       }
-      fillUnder(t, 'rgba(231,76,60,0.15)', yAt(minV));
-      line(t, '#e74c3c', 2);
-      line(f, '#e67e22', 1.5);
+      if (!focusDashed) fillUnder(t, 'rgba(231,76,60,0.15)', yAt(minV));
+      line(t, '#e74c3c', 2, focusDashed);
+      line(f, '#e67e22', 1.5, focusDashed);
 
       // high / low of actual (no degree symbol – unit already by icon)
       let hi = -Infinity, lo = Infinity, hiI = 0, loI = 0;
@@ -1278,7 +1323,7 @@ canvas { width: 100%; height: 100%; display: block; }
       // overlay
       if (d2) {
         const t2 = seriesTemp(d2.temp);
-        line(t2, '#5dade2', 1.5, true);
+        line(t2, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
       }
     }
 
@@ -1291,9 +1336,9 @@ canvas { width: 100%; height: 100%; display: block; }
       yAt = v => rainTop + (1 - (v - minV) / 100) * rainH;
       const rp = d1.rainProb.map(v => v == null ? null : Math.min(100, v));
       const hu = d1.humidity;
-      fillUnder(rp, 'rgba(52,152,219,0.2)', yAt(0));
-      line(rp, '#3498db', 2);
-      line(hu, '#1abc9c', 2);
+      if (!focusDashed) fillUnder(rp, 'rgba(52,152,219,0.2)', yAt(0));
+      line(rp, '#3498db', 2, focusDashed);
+      line(hu, '#1abc9c', 2, focusDashed);
 
       // place peak first (bottom), then High/Low prefer up if near bottom so they don't hide behind peak
       const precip = d1.precip || [];
@@ -1365,7 +1410,7 @@ canvas { width: 100%; height: 100%; display: block; }
 
       if (d2) {
         const rp2 = d2.rainProb.map(v => v == null ? null : Math.min(100, v));
-        line(rp2, '#5dade2', 1.5, true);
+        line(rp2, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
       }
     }
 
@@ -1379,10 +1424,9 @@ canvas { width: 100%; height: 100%; display: block; }
       if (maxV > 75) maxV = 75;
       yAt = v => padT + (1 - (v - minV) / (maxV - minV || 1)) * gH;
 
-      fillUnder(w, 'rgba(180,180,190,0.18)', yAt(0));
-      // clearer colours: wind = near-white, gust = medium grey
-      line(w, '#e8e8ec', 2.2);
-      line(g, '#a0a0a8', 1.6);
+      if (!focusDashed) fillUnder(w, 'rgba(180,180,190,0.18)', yAt(0));
+      line(w, '#e8e8ec', 2.2, focusDashed);
+      line(g, '#a0a0a8', 1.6, focusDashed);
 
       // 35 mph / ~56 kmh warning only if gust actually reaches it
       const warn = S.speedUnit === 'mph' ? 35 : 56;
@@ -1434,7 +1478,7 @@ canvas { width: 100%; height: 100%; display: block; }
 
       if (d2) {
         const w2 = seriesWind(d2.wind);
-        line(w2, '#5dade2', 1.5, true);
+        line(w2, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
       }
     }
 
@@ -1455,8 +1499,8 @@ canvas { width: 100%; height: 100%; display: block; }
       ctx.fillStyle = 'rgba(231,76,60,0.28)';
       ctx.fillRect(padL, y1, gW, H - y1);
 
-      fillUnder(v.map(x => x == null ? null : Math.min(x, maxV)), 'rgba(46,204,113,0.15)', yAt(0));
-      line(v.map(x => x == null ? null : Math.min(x, maxV)), '#2ecc71', 2);
+      if (!focusDashed) fillUnder(v.map(x => x == null ? null : Math.min(x, maxV)), 'rgba(46,204,113,0.15)', yAt(0));
+      line(v.map(x => x == null ? null : Math.min(x, maxV)), '#2ecc71', 2, focusDashed);
 
       let hi = -1, lo = 1e9, hiI = 0, loI = 0;
       v.forEach((val, i) => {
@@ -1476,7 +1520,7 @@ canvas { width: 100%; height: 100%; display: block; }
 
       if (d2) {
         const v2 = seriesVis(d2.vis).map(x => x == null ? null : Math.min(x, maxV));
-        line(v2, '#5dade2', 1.5, true);
+        line(v2, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
       }
     }
 
@@ -1488,7 +1532,7 @@ canvas { width: 100%; height: 100%; display: block; }
       minV = Math.min(...valid) - 10;
       maxV = Math.max(...valid) + 10;
       yAt = v => padT + (1 - (v - minV) / (maxV - minV || 1)) * gH;
-      line(p, '#9b59b6', 2);
+      line(p, '#9b59b6', 2, focusDashed);
 
       let hi = -1, lo = 1e9, hiI = 0, loI = 0;
       p.forEach((v, i) => {
@@ -1518,7 +1562,7 @@ canvas { width: 100%; height: 100%; display: block; }
       // only day
       const dayU = u.map((v, i) => (d1.isDay[i] ? v : 0));
       fillUnder(dayU, 'rgba(243,156,18,0.2)', yAt(0));
-      line(dayU, '#f39c12', 2);
+      line(dayU, '#f39c12', 2, focusDashed);
 
       // thresholds
       [3, 5].forEach(th => {
@@ -1581,16 +1625,21 @@ canvas { width: 100%; height: 100%; display: block; }
 
     try {
       S.data1 = await raceFetch(S.loc1.lat, S.loc1.lon);
-      if (S.data1 && S.data1.timezone) {
-        S.loc1.timezone = S.data1.timezone;
-        saveSettings();
-      }
-      $('ts').textContent = fmtDate(S.now);
-      updateTzCue();
+      if (S.data1 && S.data1.timezone) S.loc1.timezone = S.data1.timezone;
       if (S.loc2) {
-        try { S.data2 = await raceFetch(S.loc2.lat, S.loc2.lon); }
-        catch (_) { S.data2 = null; }
-      } else S.data2 = null;
+        try {
+          S.data2 = await raceFetch(S.loc2.lat, S.loc2.lon);
+          if (S.data2 && S.data2.timezone) S.loc2.timezone = S.data2.timezone;
+        } catch (_) { S.data2 = null; }
+      } else {
+        S.data2 = null;
+        S.view = 'me';
+      }
+      if (S.view === 'them' && !S.data2) S.view = 'me';
+      saveSettings();
+      $('ts').textContent = fmtDate(S.now);
+      updateViewButton();
+      updateTzCue();
       drawAll();
     } catch (e) {
       showMsg(
@@ -1691,14 +1740,20 @@ canvas { width: 100%; height: 100%; display: block; }
     }
   });
 
-  $('swapLoc').addEventListener('click', () => {
-    const a = S.loc1; S.loc1 = S.loc2; S.loc2 = a;
-    const t1 = $('loc1Input').value; $('loc1Input').value = $('loc2Input').value; $('loc2Input').value = t1;
-    const n1 = $('nick1').value; $('nick1').value = $('nick2').value; $('nick2').value = n1;
+  $('viewToggle').addEventListener('click', () => {
+    if (!S.loc2) return;
+    S.view = S.view === 'me' ? 'them' : 'me';
+    updateViewButton();
     updateLocLabel();
+    updateTzCue();
+    $('ts').textContent = fmtDate(S.now);
     saveSettings();
-    // reload so "Now" and graphs use the new primary location timezone
-    loadWeather();
+    drawAll();
+  });
+  $('showOverlay').addEventListener('change', () => {
+    S.showOverlay = $('showOverlay').checked;
+    saveSettings();
+    drawAll();
   });
 
   $('langSel').addEventListener('change', e => { S.lang = e.target.value; applyLang(); saveSettings(); drawAll(); });
