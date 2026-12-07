@@ -118,45 +118,44 @@ html, body {
   border: 1px solid var(--border);
 }
 .graph-header {
-  position: absolute; top: 0; left: 0; right: 0; height: 22px;
+  position: absolute; top: 0; left: 0; right: 0; height: 20px;
   display: flex; align-items: center; font-size: 11px;
   color: var(--muted); z-index: 5; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(26,26,30,0.95), transparent);
 }
 .time-labels {
   display: flex; width: 100%; height: 100%;
   font-variant-numeric: tabular-nums;
 }
 .time-labels span {
-  flex: 1; text-align: center; line-height: 22px;
+  flex: 1; text-align: center; line-height: 20px;
   border-right: 1px solid transparent;
 }
-.time-labels span.day { background: rgba(245,197,24,0.12); color: #e8d48a; }
+.time-labels span.day { background: rgba(245,197,24,0.22); color: #f0e0a0; }
 .canvas-wrap {
-  position: absolute; inset: 22px 0 0 0;
+  position: absolute; inset: 20px 0 0 0;
 }
 canvas { width: 100%; height: 100%; display: block; }
 .icon-unit {
-  position: absolute; top: 24px; left: 50%;
+  position: absolute; top: 20px; left: 50%;
   display: flex; align-items: center; gap: 3px;
-  font-size: 12px; color: var(--muted); z-index: 6;
-  background: rgba(26,26,30,0.8); padding: 1px 6px; border-radius: 6px;
-  pointer-events: none; white-space: nowrap;
+  font-size: 11px; color: var(--muted); z-index: 8;
+  background: rgba(26,26,30,0.88); padding: 0 5px; border-radius: 5px;
+  pointer-events: none; white-space: nowrap; height: 16px;
 }
-.icon-unit .ico { font-size: 14px; }
+.icon-unit .ico { font-size: 12px; }
 .pill {
   position: absolute; z-index: 7;
-  font-size: 11px; font-weight: 700; padding: 1px 6px;
-  border-radius: 6px; border: 1.5px solid; white-space: nowrap;
-  pointer-events: none; line-height: 1.3;
-  background: rgba(20,20,24,0.85);
+  font-size: 11px; font-weight: 700; padding: 0 5px;
+  border-radius: 5px; border: 1.5px solid; white-space: nowrap;
+  pointer-events: none; line-height: 1.25;
+  background: rgba(20,20,24,0.75);
 }
 .pill.sec { font-weight: 500; font-size: 10px; border-width: 1px; }
 .pill.missing { color: #666; border-color: #555; }
 .dir-arrows {
-  position: absolute; top: 24px; left: 0; right: 0;
+  position: absolute; top: 20px; left: 0; right: 0;
   display: flex; justify-content: space-around; z-index: 6;
-  pointer-events: none; font-size: 12px; color: #aaa;
+  pointer-events: none; font-size: 11px; color: #aaa;
 }
 /* Expanders */
 .expander {
@@ -245,7 +244,7 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="top-btn" data-exp="loc" title="Locations">📍</button>
     <button class="top-btn" data-exp="set" title="Settings">⚙️</button>
     <button class="top-btn" data-exp="guide" title="Guide">📖 ?</button>
-    <button class="top-btn" data-exp="extra" title="More graphs">▼</button>
+    <button class="top-btn" id="extraToggleBtn" title="Switch graphs">▼</button>
   </div>
 
   <div class="time-btns">
@@ -718,21 +717,6 @@ canvas { width: 100%; height: 100%; display: block; }
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    // time labels
-    const tl = $('tl-' + key);
-    tl.innerHTML = '';
-    if (d1 && d1.times.length) {
-      const nLabels = Math.min(7, d1.times.length);
-      const step = Math.max(1, Math.floor((d1.times.length - 1) / (nLabels - 1)));
-      for (let i = 0; i < nLabels; i++) {
-        const idx = Math.min(i * step, d1.times.length - 1);
-        const sp = document.createElement('span');
-        sp.textContent = fmtTime(d1.times[idx], S.timeFmt);
-        if (d1.isDay[idx]) sp.classList.add('day');
-        tl.appendChild(sp);
-      }
-    }
-
     if (!d1 || d1.times.length < 2) {
       ctx.fillStyle = '#444';
       ctx.font = '13px sans-serif';
@@ -742,29 +726,37 @@ canvas { width: 100%; height: 100%; display: block; }
     }
 
     const n = d1.times.length;
-    const padL = 4, padR = 4, padT = 8, padB = 6;
+    const padL = 0, padR = 0, padT = 4, padB = 4;
     const gW = W - padL - padR;
     const gH = H - padT - padB;
+    // x maps sample index continuously across full width (aligns with header labels)
     const xAt = i => padL + (i / (n - 1)) * gW;
 
-    // find midnight index for icon + vertical line
-    let midIdx = -1;
-    for (let i = 0; i < n; i++) {
-      if (d1.times[i].getHours() === 0 && d1.times[i].getMinutes() < 30) {
-        midIdx = i; break;
-      }
-    }
-    // fallback: closest to midnight in the window
-    if (midIdx < 0) {
-      let best = 1e9;
-      for (let i = 0; i < n; i++) {
-        const h = d1.times[i].getHours() + d1.times[i].getMinutes()/60;
-        const dist = Math.min(h, 24 - h);
-        if (dist < best) { best = dist; midIdx = i; }
-      }
+    // Build evenly spaced time labels that match the same x scale
+    const tl = $('tl-' + key);
+    tl.innerHTML = '';
+    const nLabels = Math.min(7, n);
+    for (let i = 0; i < nLabels; i++) {
+      const frac = nLabels === 1 ? 0 : i / (nLabels - 1);
+      const idx = Math.round(frac * (n - 1));
+      const sp = document.createElement('span');
+      sp.textContent = fmtTime(d1.times[idx], S.timeFmt);
+      // day highlight for this label column uses the same isDay as the data point
+      if (d1.isDay && d1.isDay[idx]) sp.classList.add('day');
+      // width proportional so columns align with graph x
+      sp.style.flex = '1';
+      tl.appendChild(sp);
     }
 
-    // icon + unit at midnight position
+    // exact midnight: find sample closest to 00:00
+    let midIdx = 0, midBest = 1e9;
+    for (let i = 0; i < n; i++) {
+      const mins = d1.times[i].getHours() * 60 + d1.times[i].getMinutes();
+      const dist = Math.min(mins, 1440 - mins);
+      if (dist < midBest) { midBest = dist; midIdx = i; }
+    }
+
+    // icon + unit just under the time row, at midnight x
     const iu = $('iu-' + key);
     const icons = { temp: '🌡️', rain: '☔', wind: '💨', vis: '👁️', pressure: '↓↑', uv: '☀️', aq: '🌫️' };
     let unit = '';
@@ -775,13 +767,11 @@ canvas { width: 100%; height: 100%; display: block; }
     else if (key === 'pressure') unit = 'hPa';
     else if (key === 'uv') unit = 'UV';
     iu.innerHTML = `<span class="ico">${icons[key]||''}</span><span>${unit}</span>`;
-    // place near midnight x, keep on screen
-    const midX = midIdx >= 0 ? xAt(midIdx) : W / 2;
-    iu.style.left = Math.max(28, Math.min(W - 40, midX)) + 'px';
+    const midX = xAt(midIdx);
+    iu.style.left = Math.max(22, Math.min(W - 36, midX)) + 'px';
     iu.style.transform = 'translateX(-50%)';
-    iu.style.top = '24px';
+    iu.style.top = '20px';
 
-    // helpers to convert series
     function seriesTemp(arr) {
       return arr.map(v => v == null ? null : (S.tempUnit === 'F' ? cToF(v) : v));
     }
@@ -795,31 +785,32 @@ canvas { width: 100%; height: 100%; display: block; }
       });
     }
 
-    // clear previous pills
     const card = canvas.closest('.graph-card');
     card.querySelectorAll('.pill').forEach(p => p.remove());
 
+    // pills sit on the line (canvas y is relative to canvas-wrap which starts below header)
     function addPill(x, y, text, color, isSec) {
       const p = document.createElement('div');
       p.className = 'pill' + (isSec ? ' sec' : '');
       p.textContent = text;
       p.style.borderColor = color;
       p.style.color = color;
-      // keep pill close to the line value (inline)
-      const left = Math.max(2, Math.min(W - 36, x - 12));
-      const top  = Math.max(22, Math.min(H - 16, y - 8));
+      // canvas is inset 20px from top of card → offset pills by header height
+      const headerH = 20;
+      const left = Math.max(2, Math.min(W - 34, x - 11));
+      const top  = Math.max(headerH + 2, Math.min(headerH + H - 14, headerH + y - 7));
       p.style.left = left + 'px';
       p.style.top  = top + 'px';
       card.appendChild(p);
       return p;
     }
 
-    // daylight background shading on the graph body
+    // stronger daylight band on graph body (aligned to same xAt)
     if (d1.isDay) {
       for (let i = 0; i < n - 1; i++) {
         if (d1.isDay[i]) {
-          ctx.fillStyle = 'rgba(245,197,24,0.06)';
-          ctx.fillRect(xAt(i), padT, xAt(i+1) - xAt(i), gH);
+          ctx.fillStyle = 'rgba(245,197,24,0.14)';
+          ctx.fillRect(xAt(i), 0, xAt(i + 1) - xAt(i), H);
         }
       }
     }
@@ -1226,7 +1217,17 @@ canvas { width: 100%; height: 100%; display: block; }
 
   document.querySelectorAll('.top-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      // 4th button toggles graph set immediately
+      if (btn.id === 'extraToggleBtn') {
+        S.showExtra = !S.showExtra;
+        btn.classList.toggle('active', S.showExtra);
+        btn.textContent = S.showExtra ? '▲' : '▼';
+        closeExp();
+        drawAll();
+        return;
+      }
       const name = btn.dataset.exp;
+      if (!name) return;
       if (btn.classList.contains('active')) closeExp();
       else openExp(name);
     });
