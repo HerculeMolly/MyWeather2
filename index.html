@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MyWeather</title>
+<style>html,body{background:#0d0d0f;color:#f0f0f2;margin:0;}</style>
 <style>
 :root {
   --bg: #0d0d0f;
@@ -348,6 +349,16 @@ canvas { width: 100%; height: 100%; display: block; }
 
 <script>
 (function () {
+  // Compatible timeout for older Safari / iPad
+  function fetchTimeout(ms) {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      try { return AbortSignal.timeout(ms); } catch (e) {}
+    }
+    var c = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    if (c) setTimeout(function(){ try { c.abort(); } catch(e){} }, ms);
+    return c ? c.signal : undefined;
+  }
+
   // ---------- State ----------
   const S = {
     hours: 24,
@@ -500,7 +511,7 @@ canvas { width: 100%; height: 100%; display: block; }
     for (const term of tries) {
       try {
         const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=1&language=${S.lang}`;
-        const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+        const r = await fetch(url, { signal: fetchTimeout(8000) });
         if (!r.ok) continue;
         const j = await r.json();
         if (j.results && j.results.length) {
@@ -538,7 +549,7 @@ canvas { width: 100%; height: 100%; display: block; }
       timezone: 'auto'
     });
     const url = `https://api.open-meteo.com/v1/forecast?${params}`;
-    const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const r = await fetch(url, { signal: fetchTimeout(10000) });
     if (!r.ok) throw new Error('om-http');
     const j = await r.json();
     if (!j.hourly || !j.hourly.time) throw new Error('om-empty');
@@ -549,7 +560,7 @@ canvas { width: 100%; height: 100%; display: block; }
     const url = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`;
     const r = await fetch(url, {
       headers: { 'User-Agent': 'MyWeather/1.0 https://www.herculemolly.co.uk' },
-      signal: AbortSignal.timeout(10000)
+      signal: fetchTimeout(10000)
     });
     if (!r.ok) throw new Error('met-http');
     const j = await r.json();
@@ -1329,10 +1340,25 @@ canvas { width: 100%; height: 100%; display: block; }
     resizeT = setTimeout(drawAll, 150);
   });
 
-  // boot
-  applyLang();
-  renderOrderList();
-  loadWeather();
+  // boot – catch any startup error so we never show a blank page
+  try {
+    applyLang();
+    renderOrderList();
+    loadWeather();
+  } catch (err) {
+    console.error(err);
+    var msg = document.getElementById('msg');
+    if (msg) {
+      document.getElementById('msgTitle').textContent = 'Something went wrong';
+      document.getElementById('msgBody').textContent = (err && err.message) ? err.message : String(err);
+      document.getElementById('msgBtn').textContent = 'Reload';
+      document.getElementById('msgBtn').onclick = function () { location.reload(); };
+      msg.classList.remove('hidden');
+    } else {
+      document.body.style.background = '#111';
+      document.body.innerHTML = '<div style="padding:24px;color:#fff;font-family:sans-serif"><h2>MyWeather error</h2><p>' + String(err) + '</p><button onclick="location.reload()">Reload</button></div>';
+    }
+  }
 })();
 </script>
 </body>
