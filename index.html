@@ -1069,7 +1069,9 @@ canvas { width: 100%; height: 100%; display: block; }
       };
       if (d1.sun && d1.sun.length) {
         for (const s of d1.sun) {
-          addBand(s.rise.getTime(), s.set.getTime());
+          const rise = s.rise instanceof Date ? s.rise.getTime() : +new Date(s.rise);
+          const set = s.set instanceof Date ? s.set.getTime() : +new Date(s.set);
+          addBand(rise, set);
         }
       } else if (d1.isDay) {
         let runStart = null;
@@ -1084,26 +1086,35 @@ canvas { width: 100%; height: 100%; display: block; }
       }
     }
 
-    // time labels on clean clock marks (:00 / :30), not awkward "Now" minutes
+    // time labels on clean marks in the *active view* timezone
     const tl = $('tl-' + key);
     tl.innerHTML = '';
-    // step by range: 3h→30min, 6h→1h, 12h→2h, 24h→4h
     const stepMin = S.hours <= 3 ? 30 : S.hours <= 6 ? 60 : S.hours <= 12 ? 120 : 240;
     const stepMs = stepMin * 60 * 1000;
-    // first label = next clean mark at or after tStart
-    let tick = Math.ceil(tStart / stepMs) * stepMs;
-    // if we're very close to a mark already, include it
-    if (tick - tStart > stepMs * 0.15) {
-      const prev = tick - stepMs;
-      if (prev >= tStart - stepMs * 0.05) tick = prev;
+    const tzForTicks = locTZ();
+    function wallMins(ms) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: tzForTicks || undefined,
+          hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(new Date(ms));
+        const o = {};
+        for (const p of parts) if (p.type !== 'literal') o[p.type] = p.value;
+        return (+o.hour) * 60 + (+o.minute);
+      } catch (_) {
+        const d = new Date(ms);
+        return d.getHours() * 60 + d.getMinutes();
+      }
     }
+    // walk window; keep samples that land on step boundaries in active TZ
     const ticks = [];
-    for (let t = tick; t <= tEnd + 1000; t += stepMs) {
-      if (t < tStart - 60000) continue;
-      if (t > tEnd + 60000) break;
-      ticks.push(t);
+    for (let ms = tStart; ms <= tEnd + stepMs; ms += 60 * 1000) {
+      const mins = wallMins(ms);
+      if (mins % stepMin === 0) {
+        if (!ticks.length || ms - ticks[ticks.length - 1] >= stepMs - 30000) ticks.push(ms);
+      }
+      if (ticks.length > 12) break;
     }
-    // always try to include end mark if clean
     if (!ticks.length) ticks.push(tStart);
     // render with absolute positions so labels sit on the true time x
     tl.style.position = 'relative';
@@ -1135,25 +1146,38 @@ canvas { width: 100%; height: 100%; display: block; }
       tl.appendChild(sp);
     });
 
-    // midnight x from continuous time
+    // midnight in the *active view* timezone (not the device clock)
     let midX = W / 2;
     {
-      // find a midnight that falls inside [tStart, tEnd]
-      const d0 = new Date(tStart);
-      d0.setMinutes(0, 0, 0); d0.setHours(0);
-      let mid = d0.getTime();
-      if (mid < tStart) mid += 86400000;
-      if (mid <= tEnd) midX = xAtTime(mid);
-      else {
-        // closest sample to midnight
-        let best = 0, bd = 1e15;
-        for (let i = 0; i < n; i++) {
-          const mins = d1.times[i].getHours() * 60 + d1.times[i].getMinutes();
-          const dist = Math.min(mins, 1440 - mins);
-          if (dist < bd) { bd = dist; best = i; }
+      const tz = locTZ();
+      function minsInTZ(ms) {
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: tz || undefined,
+            hour: '2-digit', minute: '2-digit', hour12: false
+          }).formatToParts(new Date(ms));
+          const o = {};
+          for (const p of parts) if (p.type !== 'literal') o[p.type] = p.value;
+          return (+o.hour) * 60 + (+o.minute);
+        } catch (_) {
+          const d = new Date(ms);
+          return d.getHours() * 60 + d.getMinutes();
         }
-        midX = xAt(best);
       }
+      let bestMs = tStart, bestDist = 1e15;
+      const step = 5 * 60 * 1000;
+      for (let ms = tStart; ms <= tEnd; ms += step) {
+        const mins = minsInTZ(ms);
+        const dist = Math.min(mins, 1440 - mins);
+        if (dist < bestDist) { bestDist = dist; bestMs = ms; }
+      }
+      for (let i = 0; i < n; i++) {
+        const ms = d1.times[i].getTime();
+        const mins = minsInTZ(ms);
+        const dist = Math.min(mins, 1440 - mins);
+        if (dist < bestDist) { bestDist = dist; bestMs = ms; }
+      }
+      midX = xAtTime(bestMs);
     }
 
     // icon + unit just under time row at midnight
@@ -1261,19 +1285,22 @@ canvas { width: 100%; height: 100%; display: block; }
       return placePill(x, y, text, color, isSec, prefer);
     }
 
-    // daylight from real sunrise/sunset (continuous)
+    // daylight from focus location sunrise/sunset (active view)
     ctx.fillStyle = 'rgba(245,197,24,0.16)';
+    let drewSun = false;
     if (d1.sun && d1.sun.length) {
       for (const s of d1.sun) {
-        const a = Math.max(tStart, s.rise.getTime());
-        const b = Math.min(tEnd, s.set.getTime());
+        const rise = s.rise instanceof Date ? s.rise.getTime() : +new Date(s.rise);
+        const set = s.set instanceof Date ? s.set.getTime() : +new Date(s.set);
+        const a = Math.max(tStart, rise);
+        const b = Math.min(tEnd, set);
         if (b > a) {
-          const x0 = xAtTime(a);
-          const x1 = xAtTime(b);
-          ctx.fillRect(x0, 0, x1 - x0, H);
+          ctx.fillRect(xAtTime(a), 0, xAtTime(b) - xAtTime(a), H);
+          drewSun = true;
         }
       }
-    } else if (d1.isDay) {
+    }
+    if (!drewSun && d1.isDay) {
       for (let i = 0; i < n - 1; i++) {
         if (d1.isDay[i]) {
           ctx.fillRect(xAt(i), 0, xAt(i + 1) - xAt(i), H);
