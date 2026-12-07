@@ -544,6 +544,8 @@ canvas { width: 100%; height: 100%; display: block; }
         'visibility','pressure_msl','uv_index','cloud_cover',
         'is_day'
       ].join(','),
+      daily: 'sunrise,sunset',
+      forecast_days: 3,
       forecast_hours: 48,
       timezone: 'auto'
     });
@@ -570,6 +572,16 @@ canvas { width: 100%; height: 100%; display: block; }
     const h = j.hourly;
     const times = h.time.map(t => new Date(t));
     const n = times.length;
+    // real sunrise/sunset times (not on the hour)
+    const sun = [];
+    if (j.daily && j.daily.sunrise && j.daily.sunset) {
+      for (let i = 0; i < j.daily.sunrise.length; i++) {
+        sun.push({
+          rise: new Date(j.daily.sunrise[i]),
+          set: new Date(j.daily.sunset[i])
+        });
+      }
+    }
     const out = {
       times,
       temp: h.temperature_2m || Array(n).fill(null),
@@ -580,11 +592,12 @@ canvas { width: 100%; height: 100%; display: block; }
       wind: (h.wind_speed_10m || Array(n).fill(null)).map(v => v == null ? null : wind2m(v)),
       gust: (h.wind_gusts_10m || Array(n).fill(null)).map(v => v == null ? null : wind2m(v)),
       windDir: h.wind_direction_10m || Array(n).fill(null),
-      vis: h.visibility || Array(n).fill(null), // metres
+      vis: h.visibility || Array(n).fill(null),
       pressure: h.pressure_msl || Array(n).fill(null),
       uv: h.uv_index || Array(n).fill(null),
       cloud: h.cloud_cover || Array(n).fill(null),
       isDay: h.is_day || Array(n).fill(1),
+      sun,
       source: 'Open-Meteo'
     };
     return out;
@@ -615,7 +628,7 @@ canvas { width: 100%; height: 100%; display: block; }
       uv.push(null);
       isDay.push(1);
     }
-    return { times, temp, feels, humidity, rainProb, precip, wind, gust, windDir, vis, pressure, uv, cloud, isDay, source: 'MET Norway' };
+    return { times, temp, feels, humidity, rainProb, precip, wind, gust, windDir, vis, pressure, uv, cloud, isDay, sun: [], source: 'MET Norway' };
   }
 
   async function raceFetch(lat, lon) {
@@ -659,6 +672,9 @@ canvas { width: 100%; height: 100%; display: block; }
       pressure: pick(data.pressure),
       uv: pick(data.uv),
       isDay: pick(data.isDay),
+      sun: data.sun || [],
+      t0: idx.length ? data.times[idx[0]].getTime() : now.getTime(),
+      t1: idx.length ? data.times[idx[idx.length - 1]].getTime() : end.getTime(),
       source: data.source
     };
   }
@@ -729,34 +745,65 @@ canvas { width: 100%; height: 100%; display: block; }
     const padL = 0, padR = 0, padT = 4, padB = 4;
     const gW = W - padL - padR;
     const gH = H - padT - padB;
-    // x maps sample index continuously across full width (aligns with header labels)
-    const xAt = i => padL + (i / (n - 1)) * gW;
+    // continuous time → x (so sunrise/sunset land between hours)
+    const tStart = d1.t0 != null ? d1.t0 : d1.times[0].getTime();
+    const tEnd   = d1.t1 != null ? d1.t1 : d1.times[n - 1].getTime();
+    const tSpan  = Math.max(1, tEnd - tStart);
+    const xAtTime = ms => padL + ((ms - tStart) / tSpan) * gW;
+    const xAt = i => xAtTime(d1.times[i].getTime());
 
-    // Build evenly spaced time labels that match the same x scale
+    // time labels at equal time intervals (same scale as graph)
     const tl = $('tl-' + key);
     tl.innerHTML = '';
-    const nLabels = Math.min(7, n);
+    const nLabels = 7;
     for (let i = 0; i < nLabels; i++) {
       const frac = nLabels === 1 ? 0 : i / (nLabels - 1);
-      const idx = Math.round(frac * (n - 1));
+      const ms = tStart + frac * tSpan;
+      const d = new Date(ms);
       const sp = document.createElement('span');
-      sp.textContent = fmtTime(d1.times[idx], S.timeFmt);
-      // day highlight for this label column uses the same isDay as the data point
-      if (d1.isDay && d1.isDay[idx]) sp.classList.add('day');
-      // width proportional so columns align with graph x
+      sp.textContent = fmtTime(d, S.timeFmt);
       sp.style.flex = '1';
+      // day? use real sun windows when available
+      let day = false;
+      if (d1.sun && d1.sun.length) {
+        for (const s of d1.sun) {
+          if (ms >= s.rise.getTime() && ms <= s.set.getTime()) { day = true; break; }
+        }
+      } else if (d1.isDay) {
+        // nearest sample
+        let best = 0, bd = 1e15;
+        for (let j = 0; j < n; j++) {
+          const dd = Math.abs(d1.times[j].getTime() - ms);
+          if (dd < bd) { bd = dd; best = j; }
+        }
+        day = !!d1.isDay[best];
+      }
+      if (day) sp.classList.add('day');
       tl.appendChild(sp);
     }
 
-    // exact midnight: find sample closest to 00:00
-    let midIdx = 0, midBest = 1e9;
-    for (let i = 0; i < n; i++) {
-      const mins = d1.times[i].getHours() * 60 + d1.times[i].getMinutes();
-      const dist = Math.min(mins, 1440 - mins);
-      if (dist < midBest) { midBest = dist; midIdx = i; }
+    // midnight x from continuous time
+    let midX = W / 2;
+    {
+      // find a midnight that falls inside [tStart, tEnd]
+      const d0 = new Date(tStart);
+      d0.setMinutes(0, 0, 0); d0.setHours(0);
+      let mid = d0.getTime();
+      if (mid < tStart) mid += 86400000;
+      if (mid <= tEnd) midX = xAtTime(mid);
+      else {
+        // closest sample to midnight
+        let best = 0, bd = 1e15;
+        for (let i = 0; i < n; i++) {
+          const mins = d1.times[i].getHours() * 60 + d1.times[i].getMinutes();
+          const dist = Math.min(mins, 1440 - mins);
+          if (dist < bd) { bd = dist; best = i; }
+        }
+        midX = xAt(best);
+      }
     }
 
-    // icon + unit just under the time row, at midnight x
+    // icon + unit just under time row at midnight
     const iu = $('iu-' + key);
     const icons = { temp: '🌡️', rain: '☔', wind: '💨', vis: '👁️', pressure: '↓↑', uv: '☀️', aq: '🌫️' };
     let unit = '';
@@ -767,7 +814,6 @@ canvas { width: 100%; height: 100%; display: block; }
     else if (key === 'pressure') unit = 'hPa';
     else if (key === 'uv') unit = 'UV';
     iu.innerHTML = `<span class="ico">${icons[key]||''}</span><span>${unit}</span>`;
-    const midX = xAt(midIdx);
     iu.style.left = Math.max(22, Math.min(W - 36, midX)) + 'px';
     iu.style.transform = 'translateX(-50%)';
     iu.style.top = '20px';
@@ -788,28 +834,95 @@ canvas { width: 100%; height: 100%; display: block; }
     const card = canvas.closest('.graph-card');
     card.querySelectorAll('.pill').forEach(p => p.remove());
 
-    // pills sit on the line (canvas y is relative to canvas-wrap which starts below header)
-    function addPill(x, y, text, color, isSec) {
+    // ---- collision-aware pills ----
+    const headerH = 20;
+    const iconZone = { x: midX - 28, y: headerH, w: 56, h: 18 }; // keep clear of icon
+    const placed = []; // {l,t,r,b}
+
+    function overlaps(a, b) {
+      return !(a.r < b.l || a.l > b.r || a.b < b.t || a.t > b.b);
+    }
+    function placePill(prefX, prefY, text, color, isSec, prefer) {
+      // prefer: 'line' | 'side' | 'up' | 'down'
       const p = document.createElement('div');
       p.className = 'pill' + (isSec ? ' sec' : '');
       p.textContent = text;
       p.style.borderColor = color;
       p.style.color = color;
-      // canvas is inset 20px from top of card → offset pills by header height
-      const headerH = 20;
-      const left = Math.max(2, Math.min(W - 34, x - 11));
-      const top  = Math.max(headerH + 2, Math.min(headerH + H - 14, headerH + y - 7));
-      p.style.left = left + 'px';
-      p.style.top  = top + 'px';
+      p.style.visibility = 'hidden';
+      p.style.left = '0px'; p.style.top = '0px';
       card.appendChild(p);
+      const pw = p.offsetWidth || (text.length * 7 + 12);
+      const ph = p.offsetHeight || 16;
+
+      const minTop = headerH + 18; // always below icon row
+      const maxTop = headerH + H - ph - 2;
+      const minLeft = 2;
+      const maxLeft = W - pw - 2;
+
+      let candidates = [];
+      // on-line (centred on point)
+      candidates.push({ l: prefX - pw / 2, t: headerH + prefY - ph / 2 });
+      // slightly below / above line
+      candidates.push({ l: prefX - pw / 2, t: headerH + prefY + 4 });
+      candidates.push({ l: prefX - pw / 2, t: headerH + prefY - ph - 4 });
+      // side shifts
+      candidates.push({ l: prefX + 6, t: headerH + prefY - ph / 2 });
+      candidates.push({ l: prefX - pw - 6, t: headerH + prefY - ph / 2 });
+      // further vertical
+      candidates.push({ l: prefX - pw / 2, t: headerH + prefY + 14 });
+      candidates.push({ l: prefX - pw / 2, t: headerH + prefY - ph - 14 });
+      // secondary prefer side/up near base
+      if (prefer === 'side') {
+        candidates.unshift({ l: prefX + 8, t: headerH + prefY - ph / 2 });
+        candidates.unshift({ l: Math.min(maxLeft, W - pw - 6), t: headerH + prefY - ph / 2 });
+      }
+      if (prefer === 'up') {
+        candidates.unshift({ l: prefX - pw / 2, t: headerH + prefY - ph - 6 });
+      }
+
+      let chosen = null;
+      for (const c of candidates) {
+        const l = Math.max(minLeft, Math.min(maxLeft, c.l));
+        const t = Math.max(minTop, Math.min(maxTop, c.t));
+        const box = { l, t, r: l + pw, b: t + ph };
+        // avoid icon zone
+        if (overlaps(box, { l: iconZone.x, t: iconZone.y, r: iconZone.x + iconZone.w, b: iconZone.y + iconZone.h })) continue;
+        let hit = false;
+        for (const o of placed) { if (overlaps(box, o)) { hit = true; break; } }
+        if (!hit) { chosen = box; break; }
+      }
+      if (!chosen) {
+        // last resort: clamp below icon
+        const l = Math.max(minLeft, Math.min(maxLeft, prefX - pw / 2));
+        const t = Math.max(minTop, Math.min(maxTop, headerH + prefY - ph / 2));
+        chosen = { l, t, r: l + pw, b: t + ph };
+      }
+      p.style.left = chosen.l + 'px';
+      p.style.top = chosen.t + 'px';
+      p.style.visibility = 'visible';
+      placed.push(chosen);
       return p;
     }
+    function addPill(x, y, text, color, isSec, prefer) {
+      return placePill(x, y, text, color, isSec, prefer);
+    }
 
-    // stronger daylight band on graph body (aligned to same xAt)
-    if (d1.isDay) {
+    // daylight from real sunrise/sunset (continuous)
+    ctx.fillStyle = 'rgba(245,197,24,0.16)';
+    if (d1.sun && d1.sun.length) {
+      for (const s of d1.sun) {
+        const a = Math.max(tStart, s.rise.getTime());
+        const b = Math.min(tEnd, s.set.getTime());
+        if (b > a) {
+          const x0 = xAtTime(a);
+          const x1 = xAtTime(b);
+          ctx.fillRect(x0, 0, x1 - x0, H);
+        }
+      }
+    } else if (d1.isDay) {
       for (let i = 0; i < n - 1; i++) {
         if (d1.isDay[i]) {
-          ctx.fillStyle = 'rgba(245,197,24,0.14)';
           ctx.fillRect(xAt(i), 0, xAt(i + 1) - xAt(i), H);
         }
       }
@@ -933,32 +1046,15 @@ canvas { width: 100%; height: 100%; display: block; }
       if (hiH >= 0) addPill(xAt(hiHi), yAt(hiH), Math.round(hiH), '#1abc9c');
       if (loH <= 100 && loH !== hiH) addPill(xAt(loHi), yAt(loH), Math.round(loH), '#1abc9c');
 
-      // peak mm/h and total
+      // peak mm/h and total – secondary, prefer side to avoid high/low
       const precip = d1.precip || [];
-      let peak = 0, total = 0;
-      precip.forEach(v => { if (v != null) { peak = Math.max(peak, v); total += v; } });
+      let peak = 0, total = 0, peakI = 0;
+      precip.forEach((v, i) => { if (v != null) { if (v > peak) { peak = v; peakI = i; } total += v; } });
       if (peak > 0) {
-        const p = document.createElement('div');
-        p.className = 'pill sec';
-        p.style.borderColor = '#3498db';
-        p.style.color = '#3498db';
-        p.style.right = '6px';
-        p.style.bottom = '4px';
-        p.style.left = 'auto';
-        p.style.top = 'auto';
-        p.textContent = 'peak ' + peak.toFixed(1) + 'mm/h';
-        card.appendChild(p);
+        addPill(xAt(peakI), yAt(Math.min(90, 20)), 'peak ' + peak.toFixed(1) + 'mm/h', '#3498db', true, 'side');
       }
       if (total > 0) {
-        const p = document.createElement('div');
-        p.className = 'pill sec';
-        p.style.borderColor = '#3498db';
-        p.style.color = '#3498db';
-        p.style.right = '6px';
-        p.style.top = '24px';
-        p.style.left = 'auto';
-        p.textContent = total.toFixed(1) + 'mm/24';
-        card.appendChild(p);
+        addPill(W - 40, 8, total.toFixed(1) + 'mm/24', '#3498db', true, 'side');
       }
 
       if (d2) {
@@ -1007,14 +1103,14 @@ canvas { width: 100%; height: 100%; display: block; }
         const txt = hiW >= 75 ? '75+' : String(Math.round(hiW));
         addPill(xAt(hiWi), yAt(hiW), txt, '#e8e8ec');
       }
-      // Low pill needs higher contrast
       if (loW < 1e9 && loW !== hiW && loW < 75) {
         addPill(xAt(loWi), yAt(loW), String(Math.round(loW)), '#c8c8d0');
       }
 
       let hiG = -1, hiGi = 0;
       g.forEach((v, i) => { if (v != null && v > hiG) { hiG = v; hiGi = i; } });
-      if (hiG >= 0) addPill(xAt(hiGi), yAt(hiG), String(Math.round(hiG)), '#a0a0a8', true);
+      // gust secondary – prefer up to avoid sitting on wind High
+      if (hiG >= 0) addPill(xAt(hiGi), yAt(hiG), String(Math.round(hiG)), '#a0a0a8', true, 'up');
 
       // direction arrows
       const da = $('da-' + key);
@@ -1145,15 +1241,12 @@ canvas { width: 100%; height: 100%; display: block; }
       ctx.fillText('(Europe / US when available)', W/2, H/2 + 10);
     }
 
-    // midnight vertical line (reuse midIdx calculated earlier)
-    if (midIdx >= 0) {
-      const x = xAt(midIdx);
-      ctx.beginPath();
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.lineWidth = 1;
-      ctx.moveTo(x, padT); ctx.lineTo(x, padT + gH);
-      ctx.stroke();
-    }
+    // midnight vertical line at continuous midX
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 1;
+    ctx.moveTo(midX, 0); ctx.lineTo(midX, H);
+    ctx.stroke();
   }
 
   // ---------- Load flow ----------
