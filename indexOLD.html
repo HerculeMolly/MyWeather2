@@ -59,6 +59,21 @@ html, body {
 .header-left { display: flex; align-items: baseline; gap: 8px; }
 .app-name { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
 .timestamp { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tz-chip {
+  display: inline-block; margin-left: 6px; padding: 1px 6px;
+  border-radius: 6px; font-size: 11px; font-weight: 600;
+  color: var(--muted); background: #2a2a30; vertical-align: middle;
+}
+.tz-chip.remote {
+  color: #1a1408; background: #e8b84a;
+}
+.time-btns.remote-tz {
+  box-shadow: inset 0 2px 0 0 #e8b84a;
+  padding-top: 2px;
+}
+.loc-tz {
+  color: #e8b84a; font-size: 12px; font-weight: 600; margin-left: 4px;
+}
 .refresh-btn {
   width: 36px; height: 36px; border-radius: 10px;
   background: #2a2a30; border: none; color: var(--text);
@@ -257,6 +272,7 @@ canvas { width: 100%; height: 100%; display: block; }
     <div class="header-left">
       <div class="app-name">MyWeather</div>
       <div class="timestamp" id="ts">—</div>
+      <span class="tz-chip hidden" id="tzChip"></span>
     </div>
     <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
     <div class="avatars">
@@ -504,6 +520,54 @@ canvas { width: 100%; height: 100%; display: block; }
   function locTZ() {
     return (S.loc1 && S.loc1.timezone) || (S.data1 && S.data1.timezone) || undefined;
   }
+  function deviceTZ() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return undefined; }
+  }
+  function shortTZ(tz) {
+    if (!tz) return '';
+    // prefer abbreviation from a sample format
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(new Date());
+      const p = parts.find(x => x.type === 'timeZoneName');
+      if (p && p.value) return p.value;
+    } catch (_) {}
+    // fallback: last segment of IANA name
+    const bits = String(tz).split('/');
+    return bits[bits.length - 1].replace(/_/g, ' ');
+  }
+  function zonesDiffer() {
+    const a = locTZ();
+    const b = deviceTZ();
+    if (!a || !b) return false;
+    // compare offsets at "now" to catch equivalent zones
+    try {
+      const n = Date.now();
+      const fmt = (tz) => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(n);
+      return fmt(a) !== fmt(b);
+    } catch (_) {
+      return a !== b;
+    }
+  }
+  function updateTzCue() {
+    const chip = $('tzChip');
+    const row = document.querySelector('.time-btns');
+    const tz = locTZ();
+    const remote = zonesDiffer();
+    if (chip) {
+      if (tz) {
+        chip.textContent = shortTZ(tz);
+        chip.classList.remove('hidden');
+        chip.classList.toggle('remote', remote);
+        chip.title = remote ? (tz + ' — times are not your local clock') : tz;
+      } else {
+        chip.textContent = '';
+        chip.classList.add('hidden');
+        chip.classList.remove('remote');
+      }
+    }
+    if (row) row.classList.toggle('remote-tz', remote);
+    updateLocLabel();
+  }
   function partsInTZ(d, tz) {
     try {
       const fmt = new Intl.DateTimeFormat('en-GB', {
@@ -573,14 +637,18 @@ canvas { width: 100%; height: 100%; display: block; }
   // ---------- Location ----------
   function updateLocLabel() {
     const t = T[S.lang] || T.en;
-    if (!S.loc1) { $('locLabel').textContent = t.getting; return; }
+    const el = $('locLabel');
+    if (!S.loc1) { el.textContent = t.getting; return; }
     const n1 = S.loc1.nick || S.loc1.name || t.home;
-    let s = n1;
+    let html = n1;
+    if (zonesDiffer() && locTZ()) {
+      html += ' <span class="loc-tz">' + shortTZ(locTZ()) + '</span>';
+    }
     if (S.loc2) {
       const n2 = S.loc2.nick || S.loc2.name || '2';
-      s += ' ··· ' + n2;
+      html += ' ··· ' + n2;
     }
-    $('locLabel').textContent = s;
+    el.innerHTML = html;
   }
 
   function formatPlace(p) {
@@ -1515,9 +1583,10 @@ canvas { width: 100%; height: 100%; display: block; }
       S.data1 = await raceFetch(S.loc1.lat, S.loc1.lon);
       if (S.data1 && S.data1.timezone) {
         S.loc1.timezone = S.data1.timezone;
-        $('ts').textContent = fmtDate(S.now);
         saveSettings();
       }
+      $('ts').textContent = fmtDate(S.now);
+      updateTzCue();
       if (S.loc2) {
         try { S.data2 = await raceFetch(S.loc2.lat, S.loc2.lon); }
         catch (_) { S.data2 = null; }
