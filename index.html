@@ -607,11 +607,11 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="close-exp">✕</button>
     <h3 id="t-loc">Locations</h3>
     <label id="t-loc1">First location</label>
-    <input type="text" id="loc1Input" placeholder="Town, road, postcode or lat,lon" autocomplete="off">
+    <input type="text" id="loc1Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
     <ul class="search-results" id="loc1Results"></ul>
     <input type="text" id="nick1" placeholder="Nickname (optional)">
     <label id="t-loc2">Second location</label>
-    <input type="text" id="loc2Input" placeholder="Town, road, postcode or lat,lon" autocomplete="off">
+    <input type="text" id="loc2Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
     <ul class="search-results" id="loc2Results"></ul>
     <input type="text" id="nick2" placeholder="Nickname (optional)">
     <div class="row">
@@ -918,7 +918,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '<p>Toggle between the two in the header to see full metrics for the 2nd place with <b>their</b> clock, daylight and midnight. Times sit above each name; zones sit by each place.</p>' +
         '<p>Graphs start at <b>Now</b> and look forward 3, 6, 12 or 24 hours. Time labels always show clean clock times.</p>' +
         '<p><b>📍</b> places · <b>⚙️</b> UI settings · <b>🔧</b> custom rule groups · <b>⚠</b> always opens warnings (grey = calm, amber = near, red = hit) · <b>📖</b> guide · <b>▼</b> main ↔ extra graphs.</p>' +
-        '<p>Yellow band = daylight for the active view. Wind ≈ 0.85 × 10 m. Graphs = forecast only (colours from Settings). Soft vis bands at ~3 km / ~1 km are scale, not alerts. All alert thresholds are under 🔧. Forecast is for the selected point/area — a single property can differ slightly. Planning only — not medical advice.</p>'
+        '<p>Yellow band = daylight for the active view. Wind ≈ 0.85 × 10 m. Graphs = forecast only (colours from Settings). Soft vis bands at ~3 km / ~1 km are scale, not alerts. All alert thresholds are under 🔧. Search accepts place names, UK postcodes, lat/lon (messy paste OK), plus codes, and full Google Maps links. Forecast is for the selected point/area — a single property can differ slightly. Planning only — not medical advice.</p>'
     },
     fr: {
       loc: 'Lieux', loc1: 'Premier lieu (Moi)', loc2: 'Deuxième lieu (Eux)',
@@ -1591,13 +1591,16 @@ canvas { width: 100%; height: 100%; display: block; }
         title = 'Warnings (off or no rules) — tap to open';
       } else {
         const res = evalWarnings(activeData() || S.data1);
-        if (res.items && res.items.length) {
+        const hasHit = !!(res.items && res.items.length);
+        const isNear = !hasHit && !!res.near;
+        if (hasHit) {
           wbtn.classList.add('hit');
           title = 'Alert in this window — tap to view';
-        } else if (res.near) {
+        } else if (isNear) {
           wbtn.classList.add('near');
           title = 'Near a threshold in this window — tap to view';
         } else {
+          // Clear — stay grey (no amber)
           title = 'Clear in this window — tap to view';
         }
       }
@@ -1852,18 +1855,139 @@ canvas { width: 100%; height: 100%; display: block; }
     return j.results || [];
   }
 
+  function pointResult(lat, lon, label) {
+    return [{
+      lat, lon,
+      name: label,
+      label: label,
+      timezone: null,
+      country: '',
+      population: 0,
+      boost: 1000
+    }];
+  }
+
+  function parseLatLonText(raw) {
+    // Strip common paste noise
+    let s = String(raw || '').trim();
+    s = s.replace(/[()[\]{}]/g, ' ');
+    s = s.replace(/[，；]/g, ',');
+    // Google / query fragments
+    let m = s.match(/[?&](?:q|ll|query)=(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/i);
+    if (m) return { lat: +m[1], lon: +m[2] };
+    m = s.match(/@(-?\d+\.?\d+)\s*,\s*(-?\d+\.?\d+)/);
+    if (m) return { lat: +m[1], lon: +m[2] };
+    m = s.match(/!3d(-?\d+\.?\d+)!4d(-?\d+\.?\d+)/);
+    if (m) return { lat: +m[1], lon: +m[2] };
+    m = s.match(/[?&]lat=(-?\d+\.?\d*).*?[?&](?:lng|lon)=(-?\d+\.?\d*)/i);
+    if (m) return { lat: +m[1], lon: +m[2] };
+
+    // 35.04N 80.74W / 35°2'… simplified: decimal with optional hemisphere
+    m = s.match(/(-?\d+\.?\d*)\s*°?\s*([NnSs])?[,\s/;]+(-?\d+\.?\d*)\s*°?\s*([EeWw])?/);
+    if (m) {
+      let lat = parseFloat(m[1]), lon = parseFloat(m[3]);
+      if (m[2] && /[Ss]/.test(m[2])) lat = -Math.abs(lat);
+      if (m[2] && /[Nn]/.test(m[2])) lat = Math.abs(lat);
+      if (m[4] && /[Ww]/.test(m[4])) lon = -Math.abs(lon);
+      if (m[4] && /[Ee]/.test(m[4])) lon = Math.abs(lon);
+      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon };
+    }
+    // plain pair
+    m = s.match(/^(-?\d+\.?\d*)\s*[,;\s/]+\s*(-?\d+\.?\d*)$/);
+    if (m) {
+      const lat = +m[1], lon = +m[2];
+      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon };
+    }
+    return null;
+  }
+
+  // Open Location Code (Plus Code) — simplified full codes only
+  function decodePlusCode(code) {
+    const alphabet = '23456789CFGHJMPQRVWX';
+    const c = String(code || '').toUpperCase().replace(/\s+/g, '');
+    if (!/^[23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{2,}$/.test(c)) return null;
+    try {
+      const clean = c.replace('+', '');
+      let lat = 0, lon = 0, latRes = 20, lonRes = 20;
+      lat = -90; lon = -180;
+      for (let i = 0; i < 8; i += 2) {
+        latRes /= 20; lonRes /= 20;
+        const a = alphabet.indexOf(clean[i]);
+        const b = alphabet.indexOf(clean[i + 1]);
+        if (a < 0 || b < 0) return null;
+        // pairs interleave: lat digit, lon digit in Open Location Code grid
+        lat += a * latRes;
+        lon += b * lonRes;
+      }
+      // centre of cell
+      return { lat: lat + latRes / 2, lon: lon + lonRes / 2 };
+    } catch (_) { return null; }
+  }
+
+  function isUkPostcode(s) {
+    return /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(String(s).trim());
+  }
+
+  async function lookupUkPostcode(pc) {
+    const clean = String(pc).trim().replace(/\s+/g, '');
+    const url = 'https://api.postcodes.io/postcodes/' + encodeURIComponent(clean);
+    const r = await fetch(url, { signal: fetchTimeout(8000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j || j.status !== 200 || !j.result) return null;
+    const x = j.result;
+    const label = (x.postcode || clean) + (x.admin_district ? ', ' + x.admin_district : '') + ', UK';
+    return {
+      lat: x.latitude, lon: x.longitude,
+      name: label, label,
+      timezone: 'Europe/London',
+      country: 'GB', population: 0, boost: 900
+    };
+  }
+
   async function geocodeSearch(q, count) {
     if (!q || !q.trim()) return [];
     const raw = q.trim();
     const limit = count || 10;
-    const m = raw.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
-    if (m) return [{ lat: +m[1], lon: +m[2], name: raw, label: raw }];
 
+    // 1) Google Maps / Apple-style URLs or embedded coords
+    if (/https?:\/\//i.test(raw) || /maps\.google|goo\.gl|maps\.app\.goo/i.test(raw)) {
+      const ll = parseLatLonText(raw);
+      if (ll) {
+        const label = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5) + ' (from map link)';
+        return pointResult(ll.lat, ll.lon, label);
+      }
+      // short links: cannot resolve without redirect — return empty with no throw
+      if (/maps\.app\.goo\.gl|goo\.gl\//i.test(raw)) return [];
+    }
+
+    // 2) Lat/lon in many formats
+    const ll = parseLatLonText(raw);
+    if (ll) {
+      const label = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5);
+      return pointResult(ll.lat, ll.lon, label);
+    }
+
+    // 3) Plus code
+    const plus = raw.toUpperCase().match(/[23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{2,}/);
+    if (plus) {
+      const d = decodePlusCode(plus[0]);
+      if (d) return pointResult(d.lat, d.lon, plus[0] + ' (plus code)');
+    }
+
+    // 4) UK postcode
+    if (isUkPostcode(raw)) {
+      try {
+        const pc = await lookupUkPostcode(raw);
+        if (pc) return [pc];
+      } catch (_) {}
+    }
+
+    // 5) Place name (Open-Meteo + country bias)
     const tries = [raw];
     const parts = raw.split(/[\s,]+/).filter(Boolean);
     if (parts.length > 1) tries.push(parts.slice(1).join(' '));
     if (parts.length > 2) tries.push(parts[parts.length - 1]);
-    // "Greenwich London" style if single word
     if (parts.length === 1) tries.push(parts[0] + ' London');
 
     const seen = new Set();
@@ -1890,7 +2014,6 @@ canvas { width: 100%; height: 100%; display: block; }
 
     for (const term of tries) {
       try {
-        // Parallel: global + preferred countries (so UK Greenwich is not buried by US)
         const jobs = [fetchGeo(term, 10, null)];
         for (const cc of countries.slice(0, 2)) jobs.push(fetchGeo(term, 8, cc));
         const batches = await Promise.all(jobs);
@@ -1900,12 +2023,12 @@ canvas { width: 100%; height: 100%; display: block; }
       } catch (_) {}
     }
 
-    // Rank: boosted country first, then higher population, then name match quality
     const qLow = raw.toLowerCase();
     out.sort((a, b) => {
       const score = (x) => {
         let s = x.boost;
         if ((x.country === 'GB' || x.country === 'United Kingdom') && countries.includes('GB')) s += 30;
+        if ((x.country === 'US' || x.country === 'United States') && /usa|united states|\bus\b/i.test(raw)) s += 25;
         if (x.label.toLowerCase().startsWith(qLow)) s += 20;
         if (x.label.toLowerCase().includes('london')) s += 10;
         s += Math.min(15, Math.log10((x.population || 1) + 1) * 3);
@@ -1929,10 +2052,16 @@ canvas { width: 100%; height: 100%; display: block; }
     input.addEventListener('input', () => {
       clearTimeout(timer);
       const q = input.value.trim();
-      if (q.length < 2) { list.innerHTML = ''; return; }
+      if (q.length < 2 && !/^-?\d/.test(q)) { list.innerHTML = ''; return; }
       timer = setTimeout(async () => {
         const results = await geocodeSearch(q, 10);
         list.innerHTML = '';
+        if (!results.length && /maps\.app\.goo\.gl|goo\.gl\//i.test(q)) {
+          const li = document.createElement('li');
+          li.textContent = 'Short map links can’t be resolved — paste full link or coordinates';
+          list.appendChild(li);
+          return;
+        }
         results.forEach((p) => {
           const li = document.createElement('li');
           li.innerHTML = p.label + (p.timezone ? '<small>' + p.timezone + '</small>' : '');
@@ -1948,7 +2077,7 @@ canvas { width: 100%; height: 100%; display: block; }
           });
           list.appendChild(li);
         });
-      }, 250);
+      }, 280);
     });
   }
 
