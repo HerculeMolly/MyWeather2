@@ -124,11 +124,16 @@ html, body {
   flex-wrap: nowrap;
 }
 .loc-row .pin { color: var(--red); font-size: 12px; padding-bottom: 6px; flex-shrink: 0; }
-.loc-zone-me {
+.loc-zone-me, .loc-zone-them {
   font-size: 11px; font-weight: 600; color: var(--muted);
-  padding-bottom: 6px; flex-shrink: 0; white-space: nowrap;
+  flex-shrink: 0; white-space: nowrap;
+  opacity: 0.4; transition: opacity 0.15s, color 0.15s;
 }
-.loc-zone-me.active-tz { color: #e8b84a; }
+.loc-zone-me { padding-bottom: 6px; }
+.loc-zone-them { font-size: 10px; }
+.tz-dim { opacity: 0.4 !important; color: var(--muted) !important; font-weight: 500 !important; }
+.tz-mid { opacity: 0.72 !important; color: #c8c8d0 !important; font-weight: 600 !important; }
+.tz-full { opacity: 1 !important; color: #e8b84a !important; font-weight: 700 !important; }
 .loc-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; flex: 0 0 auto; }
 .loc-time-row {
   display: flex; align-items: baseline; gap: 4px; justify-content: center;
@@ -137,24 +142,28 @@ html, body {
 .loc-time {
   font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
   line-height: 1.1; white-space: nowrap;
+  opacity: 0.4; transition: opacity 0.15s, color 0.15s;
 }
-.loc-time.active-tz { color: #e8b84a; font-weight: 600; }
-.loc-zone-them {
-  font-size: 10px; font-weight: 600; color: var(--muted); white-space: nowrap;
-}
-.loc-zone-them.active-tz { color: #e8b84a; }
 .loc-name {
   color: var(--muted); font-weight: 500;
   padding: 4px 8px; border-radius: 8px;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   cursor: pointer; -webkit-user-select: none; user-select: none;
   max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.loc-name.them-slot {
+  border-style: dashed;
+  border-color: #555;
 }
 .loc-name.active {
   color: var(--text);
   background: #2a2a32;
   border-color: #e8b84a;
   box-shadow: inset 0 0 0 1px rgba(232,184,74,0.35);
+}
+.loc-name.them-slot.active {
+  border-style: dashed;
+  border-color: #e8b84a;
 }
 .loc-name:active { transform: scale(0.97); }
 .loc-sep { color: #555; margin: 0 2px; padding-bottom: 8px; }
@@ -245,11 +254,33 @@ html, body {
   background: #222; color: var(--text); cursor: pointer;
 }
 .warn-rule {
-  font-size: 12px; color: #ccc; padding: 4px 0 4px 4px;
-  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 12px; color: #ccc; padding: 6px 0;
+  display: flex; align-items: flex-start; gap: 10px;
   border-top: 1px solid #2a2a30;
+  width: 100%;
 }
-.warn-rule input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+.warn-rule input {
+  width: 18px; height: 18px; min-width: 18px; margin: 2px 0 0;
+  flex-shrink: 0;
+}
+.warn-rule-text {
+  flex: 1; min-width: 0; line-height: 1.35;
+  overflow-wrap: anywhere; word-break: break-word;
+}
+.warn-sev {
+  flex-shrink: 0; font-size: 10px; font-weight: 700;
+  text-transform: uppercase; opacity: 0.75; padding-top: 2px;
+}
+.warn-presets {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px;
+}
+.warn-presets button {
+  width: auto; flex: 1 1 120px; margin: 0; padding: 10px 12px;
+  border-radius: 10px; border: 1px solid var(--border);
+  background: #222; color: var(--text); font-size: 13px; font-weight: 600;
+  cursor: pointer;
+}
+.warn-presets button:active { transform: scale(0.98); }
 /* Time buttons */
 .time-btns {
   display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -356,14 +387,29 @@ canvas { width: 100%; height: 100%; display: block; }
 .expander.open { display: block; }
 .expander h3 { font-size: 16px; margin-bottom: 12px; }
 .expander label { display: block; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
-.expander input, .expander select, .expander button.action {
+.expander input[type=text],
+.expander input[type=search],
+.expander input:not([type]),
+.expander select,
+.expander button.action {
   width: 100%; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--border); background: #222; color: var(--text);
   font-size: 15px; margin-bottom: 8px;
 }
 .expander button.action { background: var(--accent); color: #111; font-weight: 600; border: none; }
+.expander input[type=checkbox] {
+  width: 20px; height: 20px; min-width: 20px; max-width: 20px;
+  margin: 0; padding: 0; flex-shrink: 0;
+  accent-color: #e8b84a;
+}
 .expander .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
-.expander .row input[type=checkbox] { width: 22px; height: 22px; }
+.expander .row input[type=checkbox] {
+  width: 22px; height: 22px; min-width: 22px; max-width: 22px;
+}
+.warn-rule input[type=checkbox] {
+  width: 18px; height: 18px; min-width: 18px; max-width: 18px;
+  margin: 2px 0 0; flex-shrink: 0;
+}
 .search-results {
   list-style: none; margin: 0 0 8px; padding: 0;
   max-height: 160px; overflow-y: auto;
@@ -563,14 +609,12 @@ canvas { width: 100%; height: 100%; display: block; }
       <label for="warnMaster" id="t-warnMaster">Warnings master on</label>
     </div>
     <div id="warnGroups"></div>
-    <label style="margin-top:12px">Add from preset</label>
-    <select id="warnPreset">
-      <option value="">Choose…</option>
-      <option value="brick">Bricklaying</option>
-      <option value="sailing">Sailing (starter)</option>
-    </select>
-    <button type="button" class="action" id="warnAddPreset">Add preset group</button>
-    <button type="button" class="action" id="warnShowNow" style="margin-top:8px;background:#2a2a32;color:var(--text)">Show active warnings now</button>
+    <label style="margin-top:12px">Add preset group</label>
+    <div class="warn-presets">
+      <button type="button" id="addBrick" data-preset="brick">+ Bricklaying</button>
+      <button type="button" id="addSailing" data-preset="sailing">+ Sailing</button>
+    </div>
+    <button type="button" class="action" id="warnShowNow" style="margin-top:4px;background:#2a2a32;color:var(--text)">Show active warnings now</button>
   </div>
 
   <div class="expander" id="exp-guide">
@@ -1098,6 +1142,27 @@ canvas { width: 100%; height: 100%; display: block; }
   }
 
   // ---------- Location ----------
+  function tzBrightness(tz, isActive) {
+    // Active always full. Inactive: dim if same as device, mid if foreign.
+    if (isActive) return 'tz-full';
+    const dev = deviceTZ();
+    if (!tz || !dev) return 'tz-mid';
+    try {
+      const n = Date.now();
+      const fmt = (z) => new Intl.DateTimeFormat('en-US', {
+        timeZone: z, hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(n);
+      return fmt(tz) === fmt(dev) ? 'tz-dim' : 'tz-mid';
+    } catch (_) {
+      return tz === dev ? 'tz-dim' : 'tz-mid';
+    }
+  }
+  function applyTzClass(el, level) {
+    if (!el) return;
+    el.classList.remove('tz-dim', 'tz-mid', 'tz-full', 'active-tz');
+    el.classList.add(level);
+  }
+
   function updateLocLabel() {
     const tr = t();
     const me = $('locMe');
@@ -1112,6 +1177,7 @@ canvas { width: 100%; height: 100%; display: block; }
     if (!S.loc1) {
       me.textContent = tr.getting || 'Getting location…';
       me.classList.add('active');
+      me.classList.remove('them-slot');
       if (slotThem) slotThem.style.display = 'none';
       if (sep) sep.style.display = 'none';
       if (zoneMe) zoneMe.textContent = '';
@@ -1120,32 +1186,39 @@ canvas { width: 100%; height: 100%; display: block; }
       return;
     }
     me.textContent = S.loc1.nick || S.loc1.name || tr.home || 'Me';
+    me.classList.remove('them-slot');
     const tz1 = S.loc1.timezone || (S.data1 && S.data1.timezone) || undefined;
+    const meActive = S.view !== 'them';
+    const meLevel = tzBrightness(tz1, meActive);
     if (zoneMe) {
       zoneMe.textContent = shortTZ(tz1) || '';
-      zoneMe.classList.toggle('active-tz', S.view !== 'them' && !!tz1);
+      applyTzClass(zoneMe, meLevel);
     }
     if (timeMe) {
       timeMe.textContent = fmtClockInTz(S.now, tz1);
-      timeMe.classList.toggle('active-tz', S.view !== 'them');
+      applyTzClass(timeMe, meLevel);
     }
     if (S.loc2) {
       if (slotThem) slotThem.style.display = '';
       if (sep) sep.style.display = '';
       them.textContent = S.loc2.nick || S.loc2.name || tr.them;
+      them.classList.add('them-slot');
       const tz2 = S.loc2.timezone || (S.data2 && S.data2.timezone) || undefined;
+      const themActive = S.view === 'them';
+      const themLevel = tzBrightness(tz2, themActive);
       if (timeThem) {
         timeThem.textContent = fmtClockInTz(S.now, tz2);
-        timeThem.classList.toggle('active-tz', S.view === 'them');
+        applyTzClass(timeThem, themLevel);
       }
       if (zoneThem) {
         zoneThem.textContent = shortTZ(tz2) || '';
-        zoneThem.classList.toggle('active-tz', S.view === 'them' && !!tz2);
+        applyTzClass(zoneThem, themLevel);
       }
     } else {
       if (slotThem) slotThem.style.display = 'none';
       if (sep) sep.style.display = 'none';
       if (zoneThem) zoneThem.textContent = '';
+      them.classList.remove('them-slot');
       if (S.view === 'them') S.view = 'me';
     }
     me.classList.toggle('active', S.view !== 'them');
@@ -1169,7 +1242,7 @@ canvas { width: 100%; height: 100%; display: block; }
           { id: uid(), label: 'STOP: heat (>30°C)', enabled: true, severity: 'high', kind: 'brick-hot' },
           { id: uid(), label: 'STOP: strong sun', enabled: true, severity: 'slight', kind: 'brick-sun' },
           { id: uid(), label: 'STOP: drying wind', enabled: true, severity: 'high', kind: 'brick-wind' },
-          { id: uid(), label: 'START: warming (>2°C rising)', enabled: true, severity: 'clear', kind: 'brick-start' },
+          { id: uid(), label: 'START: was <2°C, now ≥2°C and rising', enabled: true, severity: 'clear', kind: 'brick-start' },
           { id: uid(), label: 'MORTAR DRYING risk (<4°C)', enabled: true, severity: 'slight', kind: 'brick-mortar' }
         ]
       };
@@ -1286,8 +1359,9 @@ canvas { width: 100%; height: 100%; display: block; }
             add('STOP: strong sun', i, 'slight', g.name);
           if (ruleOn('brick-wind') && (windKmh >= 40 || gustKmh >= 55))
             add('STOP: drying wind', i, 'high', g.name);
-          if (ruleOn('brick-start') && tc != null && tc > 2 && rising)
-            add('START: warming (>2°C rising)', i, 'clear', g.name);
+          // Onset: was below 2°C in the previous hour, now ≥2°C and rising
+          if (ruleOn('brick-start') && tc != null && prev != null && prev < 2 && tc >= 2 && rising)
+            add('START: was <2°C, now ≥2°C and rising', i, 'clear', g.name);
           if (ruleOn('brick-mortar') && tc != null && tc < 4)
             add('MORTAR DRYING risk (<4°C)', i, 'slight', g.name);
         }
@@ -1386,9 +1460,14 @@ canvas { width: 100%; height: 100%; display: block; }
           updateCustomUI();
         });
         const lab = document.createElement('span');
-        lab.textContent = r.label + (r.severity ? ' · ' + r.severity : '');
+        lab.className = 'warn-rule-text';
+        lab.textContent = r.label || '';
+        const sev = document.createElement('span');
+        sev.className = 'warn-sev';
+        sev.textContent = r.severity || '';
         row.appendChild(rcb);
         row.appendChild(lab);
+        row.appendChild(sev);
         box.appendChild(row);
       });
       host.appendChild(box);
@@ -2708,21 +2787,17 @@ canvas { width: 100%; height: 100%; display: block; }
       updateCustomUI();
     });
   }
-  if ($('warnAddPreset')) {
-    $('warnAddPreset').addEventListener('click', () => {
-      ensureWarnings();
-      const key = $('warnPreset') && $('warnPreset').value;
-      if (!key) return;
-      const g = presetGroup(key);
-      if (!g) return;
-      // avoid exact duplicate names stacking endlessly without user intent — still allow multiple
-      S.warnings.groups.push(g);
-      S.warnings.master = true;
-      if ($('warnPreset')) $('warnPreset').value = '';
-      saveSettings();
-      updateCustomUI();
-    });
+  function addPresetGroup(key) {
+    ensureWarnings();
+    const g = presetGroup(key);
+    if (!g) return;
+    S.warnings.groups.push(g);
+    S.warnings.master = true;
+    saveSettings();
+    updateCustomUI();
   }
+  if ($('addBrick')) $('addBrick').addEventListener('click', () => addPresetGroup('brick'));
+  if ($('addSailing')) $('addSailing').addEventListener('click', () => addPresetGroup('sailing'));
   if ($('warnShowNow')) {
     $('warnShowNow').addEventListener('click', () => {
       closeExp();

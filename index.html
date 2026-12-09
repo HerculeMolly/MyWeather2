@@ -117,27 +117,32 @@ html, body {
   height: 28px; width: auto; max-width: 36px;
   object-fit: contain; vertical-align: middle;
 }
-/* Location row */
+/* Location row: times+zones on top, names underneath matching width */
 .loc-row {
-  display: flex; align-items: flex-end; gap: 4px;
+  display: flex; align-items: flex-start; gap: 6px;
   padding: 2px 4px 8px; font-size: 14px; color: var(--muted);
   flex-wrap: nowrap;
 }
-.loc-row .pin { color: var(--red); font-size: 12px; padding-bottom: 6px; flex-shrink: 0; }
+.loc-row .pin {
+  color: var(--red); font-size: 12px; flex-shrink: 0;
+  padding-top: 14px;
+}
 .loc-zone-me, .loc-zone-them {
   font-size: 11px; font-weight: 600; color: var(--muted);
   flex-shrink: 0; white-space: nowrap;
   opacity: 0.4; transition: opacity 0.15s, color 0.15s;
 }
-.loc-zone-me { padding-bottom: 6px; }
 .loc-zone-them { font-size: 10px; }
 .tz-dim { opacity: 0.4 !important; color: var(--muted) !important; font-weight: 500 !important; }
 .tz-mid { opacity: 0.72 !important; color: #c8c8d0 !important; font-weight: 600 !important; }
 .tz-full { opacity: 1 !important; color: #e8b84a !important; font-weight: 700 !important; }
-.loc-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; flex: 0 0 auto; }
+.loc-slot {
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  min-width: 0; flex: 0 1 auto;
+}
 .loc-time-row {
-  display: flex; align-items: baseline; gap: 4px; justify-content: center;
-  max-width: 100%;
+  display: flex; align-items: baseline; gap: 5px; justify-content: flex-start;
+  width: 100%;
 }
 .loc-time {
   font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
@@ -149,7 +154,9 @@ html, body {
   padding: 4px 8px; border-radius: 8px;
   border: 1.5px solid transparent;
   cursor: pointer; -webkit-user-select: none; user-select: none;
-  max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  width: 100%; max-width: none; box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: center;
 }
 .loc-name.them-slot {
   border-style: dashed;
@@ -166,7 +173,20 @@ html, body {
   border-color: #e8b84a;
 }
 .loc-name:active { transform: scale(0.97); }
-.loc-sep { color: #555; margin: 0 2px; padding-bottom: 8px; }
+.loc-sep {
+  color: #555; margin: 0 2px; flex-shrink: 0;
+  padding-top: 14px; align-self: flex-start;
+}
+.loc-warn-btn {
+  display: none; flex-shrink: 0; align-self: center;
+  width: 36px; height: 36px; margin-left: auto;
+  border-radius: 10px; border: 1px solid var(--border);
+  background: #222228; color: #e8b84a; font-size: 16px;
+  cursor: pointer; padding: 0;
+}
+.loc-warn-btn.show { display: flex; align-items: center; justify-content: center; }
+.loc-warn-btn.on { border-color: #e8b84a; background: #2e2a20; }
+.loc-warn-btn:active { transform: scale(0.95); }
 .loc-tz-inline {
   color: #e8b84a; font-size: 11px; font-weight: 600; margin-left: 2px; padding-bottom: 6px;
 }
@@ -495,10 +515,10 @@ canvas { width: 100%; height: 100%; display: block; }
 
   <div class="loc-row">
     <span class="pin">📍</span>
-    <span class="loc-zone-me" id="zoneMe"></span>
     <div class="loc-slot" id="slotMe">
       <div class="loc-time-row">
         <div class="loc-time" id="timeMe">—</div>
+        <span class="loc-zone-me" id="zoneMe"></span>
       </div>
       <span class="loc-name active" id="locMe" role="button">Me</span>
     </div>
@@ -511,12 +531,13 @@ canvas { width: 100%; height: 100%; display: block; }
       <span class="loc-name" id="locThem" role="button">Them</span>
     </div>
     <span class="conf-chip" id="confChip" title="Sources differ">≈</span>
+    <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
   </div>
 
   <div class="top-btns">
     <button class="top-btn" data-exp="loc" title="Locations">📍</button>
     <button class="top-btn" data-exp="set" title="Settings">⚙️</button>
-    <button class="top-btn" data-exp="custom" title="Custom warnings" id="customTopBtn">✓☰</button>
+    <button class="top-btn" data-exp="custom" title="Custom rules" id="customTopBtn">🔧</button>
     <button class="top-btn" data-exp="guide" title="Guide">📖 ?</button>
     <button class="top-btn" id="extraToggleBtn" title="Switch graphs">▼</button>
   </div>
@@ -816,7 +837,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '<p><b>1st location (you)</b> = solid line. <b>2nd location (them)</b> = dotted line.</p>' +
         '<p>Toggle between the two in the header to see full metrics for the 2nd place with <b>their</b> clock, daylight and midnight. Times sit above each name; zones sit by each place.</p>' +
         '<p>Graphs start at <b>Now</b> and look forward 3, 6, 12 or 24 hours. Time labels always show clean clock times.</p>' +
-        '<p><b>📍</b> places · <b>⚙️</b> UI settings · <b>✓☰</b> custom weather warnings (presets &amp; rule groups) · <b>📖</b> guide · <b>▼</b> main ↔ extra graphs.</p>' +
+        '<p><b>📍</b> places · <b>⚙️</b> UI settings · <b>🔧</b> custom rule groups · <b>⚠</b> (when armed) toggles live warnings · <b>📖</b> guide · <b>▼</b> main ↔ extra graphs.</p>' +
         '<p>Yellow band = daylight for the active view. Wind is estimated near surface (~0.85 × 10 m). Warnings are for planning only.</p>'
     },
     fr: {
@@ -1402,6 +1423,13 @@ canvas { width: 100%; height: 100%; display: block; }
     ensureWarnings();
     const btn = $('customTopBtn');
     if (btn) btn.classList.toggle('has-warn', warningsActive());
+    const wbtn = $('locWarnBtn');
+    if (wbtn) {
+      const armed = warningsActive();
+      wbtn.classList.toggle('show', armed);
+      wbtn.classList.toggle('on', !!S.warnOpen);
+      wbtn.title = S.warnOpen ? 'Hide warnings' : 'Show warnings';
+    }
     if ($('warnMaster')) $('warnMaster').checked = !!S.warnings.master;
     renderWarnGroups();
     const ov = $('tradeOverlay');
@@ -1480,7 +1508,7 @@ canvas { width: 100%; height: 100%; display: block; }
     const levelEl = $('tradeLevel');
     const list = $('tradeList');
     const title = $('tradeTitle');
-    if (title) title.textContent = 'Custom warnings';
+    if (title) title.textContent = 'Warnings';
     if (levelEl) {
       levelEl.className = 'trade-level ' + res.level;
       levelEl.textContent = ({
@@ -1491,12 +1519,12 @@ canvas { width: 100%; height: 100%; display: block; }
       list.innerHTML = '';
       const legend = document.createElement('div');
       legend.style.cssText = 'font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.35';
-      legend.textContent = 'Times show when each condition starts in this window. Close with ✕ or Show active warnings again.';
+      legend.textContent = 'Times show when each condition starts in this window. Tap ⚠ again to hide.';
       list.appendChild(legend);
       if (!res.items.length) {
         const empty = document.createElement('div');
         empty.className = 'trade-item';
-        empty.innerHTML = '<span>No timed warnings (or master/groups off)</span>';
+        empty.innerHTML = '<span>No timed warnings in this window</span>';
         list.appendChild(empty);
       } else {
         res.items.forEach(it => {
@@ -1506,6 +1534,17 @@ canvas { width: 100%; height: 100%; display: block; }
           list.appendChild(div);
         });
       }
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'action';
+      edit.style.cssText = 'margin-top:12px;background:#2a2a32;color:var(--text)';
+      edit.textContent = 'Edit rules';
+      edit.addEventListener('click', () => {
+        S.warnOpen = false;
+        updateCustomUI();
+        openExp('custom');
+      });
+      list.appendChild(edit);
     }
   }
 
@@ -2802,6 +2841,17 @@ canvas { width: 100%; height: 100%; display: block; }
     $('warnShowNow').addEventListener('click', () => {
       closeExp();
       S.warnOpen = true;
+      updateCustomUI();
+    });
+  }
+  if ($('locWarnBtn')) {
+    $('locWarnBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!warningsActive()) {
+        openExp('custom');
+        return;
+      }
+      S.warnOpen = !S.warnOpen;
       updateCustomUI();
     });
   }
