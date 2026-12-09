@@ -141,9 +141,11 @@ html, body {
   min-width: 0; flex: 0 1 auto;
 }
 .loc-time-row {
-  display: flex; align-items: baseline; gap: 5px; justify-content: flex-start;
+  display: flex; align-items: baseline; gap: 5px; justify-content: center;
   width: 100%;
 }
+#slotMe .loc-time-row { justify-content: center; }
+#slotThem .loc-time-row { justify-content: center; }
 .loc-time {
   font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
   line-height: 1.1; white-space: nowrap;
@@ -401,7 +403,7 @@ canvas { width: 100%; height: 100%; display: block; }
 /* Expanders */
 .expander {
   display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(13,13,15,0.97); z-index: 20;
+  background: rgba(13,13,15,0.97); z-index: 28;
   padding: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
 .expander.open { display: block; }
@@ -1324,11 +1326,15 @@ canvas { width: 100%; height: 100%; display: block; }
     return false;
   }
 
-  function evalWarnings(data) {
+  function evalWarnings(raw) {
     ensureWarnings();
-    if (!S.warnings.master || !data || !data.times || !data.times.length) {
+    if (!S.warnings.master || !raw || !raw.times || !raw.times.length) {
       return { level: 'clear', items: [] };
     }
+    // Match the graph window: Now → Now+hours only (temps in °C as API stores them)
+    const data = sliceData(raw, S.hours) || raw;
+    if (!data.times || data.times.length < 1) return { level: 'clear', items: [] };
+
     const items = [];
     const n = data.times.length;
     const temp = data.temp || [];
@@ -1338,10 +1344,16 @@ canvas { width: 100%; height: 100%; display: block; }
     const gust = data.gust || [];
     const uv = data.uv || [];
     const isDay = data.isDay || [];
+    // First onset only per rule key in this window
+    const seen = new Set();
+
     function tAt(i) {
       try { return fmtTime(data.times[i], S.timeFmt); } catch (_) { return ''; }
     }
-    function add(label, i, sev, groupName) {
+    function add(key, label, i, sev, groupName) {
+      const sk = (groupName || '') + '|' + key;
+      if (seen.has(sk)) return;
+      seen.add(sk);
       items.push({
         label: (groupName ? groupName + ': ' : '') + label,
         when: tAt(i), whenLabel: 'from ' + tAt(i), severity: sev, i
@@ -1350,68 +1362,61 @@ canvas { width: 100%; height: 100%; display: block; }
 
     for (const g of S.warnings.groups) {
       if (!g.enabled) continue;
-      const enabledKinds = new Set((g.rules || []).filter(r => r.enabled).map(r => r.kind));
       const enabledRules = (g.rules || []).filter(r => r.enabled);
+      const ruleOn = k => enabledRules.some(r => r.kind === k);
 
-      // Bricklaying preset kinds
-      if (g.preset === 'brick' || enabledKinds.has('brick-cold')) {
+      if (g.preset === 'brick' || enabledRules.some(r => String(r.kind || '').startsWith('brick-'))) {
         for (let i = 0; i < n; i++) {
           const tc = temp[i];
-          const prev = i > 0 ? temp[i - 1] : tc;
+          const prev = i > 0 ? temp[i - 1] : null;
           const falling = tc != null && prev != null && tc < prev - 0.2;
           const rising = tc != null && prev != null && tc > prev + 0.2;
           const rr = rain[i] || 0;
           const prob = rp[i] || 0;
           const wv = wind[i] || 0;
           const gv = gust[i] || 0;
-          const windKmh = S.speedUnit === 'mph' ? wv * 1.60934 : wv;
-          const gustKmh = S.speedUnit === 'mph' ? gv * 1.60934 : gv;
-          const ruleOn = k => enabledRules.some(r => r.kind === k);
+          // wind series already ~1.5m; convert to km/h for thresholds
+          const windKmh = wv == null ? 0 : (S.speedUnit === 'mph' ? wv * 1.60934 : wv);
+          const gustKmh = gv == null ? 0 : (S.speedUnit === 'mph' ? gv * 1.60934 : gv);
 
-          if (ruleOn('brick-cold') && tc != null && tc < 3 && (falling || tc <= prev))
-            add('STOP: cold (<3°C)', i, 'forget', g.name);
+          // All temp thresholds are °C (API native), independent of display unit
+          if (ruleOn('brick-cold') && tc != null && tc < 3 && (prev == null || falling || tc <= prev))
+            add('brick-cold', 'STOP: cold (<3°C)', i, 'forget', g.name);
           if (ruleOn('brick-heavy-rain') && (rr >= 4 || (rr >= 1.5 && prob >= 70)))
-            add('STOP: heavy rain', i, 'forget', g.name);
+            add('brick-heavy-rain', 'STOP: heavy rain', i, 'forget', g.name);
           else if (ruleOn('brick-steady-rain') && (rr >= 0.4 || prob >= 60))
-            add('STOP: steady rain', i, 'high', g.name);
+            add('brick-steady-rain', 'STOP: steady rain', i, 'high', g.name);
           if (ruleOn('brick-hot') && tc != null && tc > 30)
-            add('STOP: heat (>30°C)', i, 'high', g.name);
+            add('brick-hot', 'STOP: heat (>30°C)', i, 'high', g.name);
           if (ruleOn('brick-sun') && (uv[i] || 0) >= 6 && isDay[i])
-            add('STOP: strong sun', i, 'slight', g.name);
+            add('brick-sun', 'STOP: strong sun', i, 'slight', g.name);
           if (ruleOn('brick-wind') && (windKmh >= 40 || gustKmh >= 55))
-            add('STOP: drying wind', i, 'high', g.name);
-          // Onset: was below 2°C in the previous hour, now ≥2°C and rising
+            add('brick-wind', 'STOP: drying wind', i, 'high', g.name);
           if (ruleOn('brick-start') && tc != null && prev != null && prev < 2 && tc >= 2 && rising)
-            add('START: was <2°C, now ≥2°C and rising', i, 'clear', g.name);
+            add('brick-start', 'START: was <2°C, now ≥2°C and rising', i, 'clear', g.name);
           if (ruleOn('brick-mortar') && tc != null && tc < 4)
-            add('MORTAR DRYING risk (<4°C)', i, 'slight', g.name);
+            add('brick-mortar', 'MORTAR DRYING risk (<4°C)', i, 'slight', g.name);
         }
       }
 
-      // Simple metric rules (sailing + future custom)
       for (const r of enabledRules) {
         if (r.kind !== 'simple') continue;
         for (let i = 0; i < n; i++) {
           const val = sampleMetric(data, r.metric, i);
           if (cmp(r.op, val, r.value)) {
-            add(r.label || (r.metric + ' ' + r.op + ' ' + r.value), i, r.severity || 'slight', g.name);
-            break; // first time in window
+            add('simple-' + r.id, r.label || (r.metric + ' ' + r.op + ' ' + r.value), i, r.severity || 'slight', g.name);
+            break;
           }
         }
       }
     }
 
-    const dedup = [];
-    for (const it of items) {
-      const last = dedup[dedup.length - 1];
-      if (last && last.label === it.label) continue;
-      dedup.push(it);
-    }
+    items.sort((a, b) => (a.i || 0) - (b.i || 0));
     let level = 'clear';
-    if (dedup.some(x => x.severity === 'forget')) level = 'forget';
-    else if (dedup.some(x => x.severity === 'high')) level = 'high';
-    else if (dedup.some(x => x.severity === 'slight')) level = 'slight';
-    return { level, items: dedup.slice(0, 16) };
+    if (items.some(x => x.severity === 'forget')) level = 'forget';
+    else if (items.some(x => x.severity === 'high')) level = 'high';
+    else if (items.some(x => x.severity === 'slight')) level = 'slight';
+    return { level, items: items.slice(0, 16) };
   }
 
   function warningsActive() {
