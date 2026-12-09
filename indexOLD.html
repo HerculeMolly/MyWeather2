@@ -119,16 +119,23 @@ html, body {
 }
 /* Location row */
 .loc-row {
-  display: flex; align-items: center; gap: 6px;
+  display: flex; align-items: flex-end; gap: 6px;
   padding: 2px 6px 8px; font-size: 14px; color: var(--muted);
   flex-wrap: wrap;
 }
-.loc-row .pin { color: var(--red); font-size: 12px; }
+.loc-row .pin { color: var(--red); font-size: 12px; padding-bottom: 6px; }
+.loc-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.loc-time {
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+  line-height: 1.1; white-space: nowrap;
+}
+.loc-time.active-tz { color: #e8b84a; font-weight: 600; }
 .loc-name {
   color: var(--muted); font-weight: 500;
   padding: 4px 8px; border-radius: 8px;
   border: 1px solid transparent;
   cursor: pointer; -webkit-user-select: none; user-select: none;
+  max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .loc-name.active {
   color: var(--text);
@@ -137,10 +144,61 @@ html, body {
   box-shadow: inset 0 0 0 1px rgba(232,184,74,0.35);
 }
 .loc-name:active { transform: scale(0.97); }
-.loc-sep { color: #555; margin: 0 2px; }
+.loc-sep { color: #555; margin: 0 2px; padding-bottom: 8px; }
 .loc-tz-inline {
-  color: #e8b84a; font-size: 11px; font-weight: 600; margin-left: 2px;
+  color: #e8b84a; font-size: 11px; font-weight: 600; margin-left: 2px; padding-bottom: 6px;
 }
+.conf-chip {
+  display: none; margin-left: 4px; padding: 1px 6px; border-radius: 6px;
+  font-size: 10px; font-weight: 600; background: #3a2a10; color: #e8b84a;
+}
+.conf-chip.show { display: inline-block; }
+.pill.dotted { border-style: dashed; }
+.appear-row {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; align-items: center;
+}
+.appear-chip {
+  font-size: 11px; padding: 6px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: #222; color: var(--text);
+  cursor: pointer;
+}
+.appear-chip.on { border-color: #e8b84a; background: #2a2a32; }
+.trade-btn {
+  height: 44px; border-radius: 12px; padding: 0 10px;
+  background: #222228; border: 1px solid var(--border);
+  color: var(--text); font-size: 13px; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+}
+.trade-btn.on { border-color: #e8b84a; background: #2e2e36; }
+.trade-overlay {
+  display: none; position: absolute; left: 8px; right: 8px;
+  top: 120px; z-index: 25;
+  background: rgba(18,18,22,0.97); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px; max-height: 55vh; overflow-y: auto;
+}
+.trade-overlay.open { display: block; }
+.trade-overlay h4 { margin: 0 0 8px; font-size: 15px; }
+.trade-level {
+  display: inline-block; padding: 3px 10px; border-radius: 8px;
+  font-weight: 700; font-size: 12px; margin-bottom: 10px;
+}
+.trade-level.clear { background: #1e3d2f; color: #2ecc71; }
+.trade-level.slight { background: #3d3518; color: #f1c40f; }
+.trade-level.high { background: #3d2818; color: #e67e22; }
+.trade-level.forget { background: #3d1818; color: #e74c3c; }
+.trade-item {
+  font-size: 13px; padding: 6px 0; border-bottom: 1px solid #2a2a30;
+  display: flex; justify-content: space-between; gap: 8px;
+}
+.trade-item:last-child { border-bottom: none; }
+.trade-item .when { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#app.greyscale canvas, #app.greyscale .pill { filter: grayscale(1); }
+#app.palette-blue { --g-temp: #3498db; --g-rain: #5dade2; --g-wind: #aed6f1; --g-vis: #1abc9c; }
+#app.palette-green { --g-temp: #27ae60; --g-rain: #1abc9c; --g-wind: #a3e4d7; --g-vis: #2ecc71; }
+#app.palette-purple { --g-temp: #9b59b6; --g-rain: #af7ac5; --g-wind: #d2b4de; --g-vis: #8e44ad; }
+#app.palette-orange { --g-temp: #e67e22; --g-rain: #f39c12; --g-wind: #f5cba7; --g-vis: #d35400; }
+#app.palette-yellow { --g-temp: #f1c40f; --g-rain: #f4d03f; --g-wind: #f9e79f; --g-vis: #d4ac0d; }
+#app.palette-red { --g-temp: #e74c3c; --g-rain: #3498db; --g-wind: #e8e8ec; --g-vis: #2ecc71; }
 /* Top buttons */
 .top-btns {
   display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -328,10 +386,17 @@ canvas { width: 100%; height: 100%; display: block; }
 
   <div class="loc-row">
     <span class="pin">📍</span>
-    <span class="loc-name active" id="locMe" role="button">Me</span>
+    <div class="loc-slot" id="slotMe">
+      <div class="loc-time" id="timeMe">—</div>
+      <span class="loc-name active" id="locMe" role="button">Me</span>
+    </div>
     <span class="loc-sep" id="locSep">···</span>
-    <span class="loc-name" id="locThem" role="button" style="display:none">Them</span>
+    <div class="loc-slot" id="slotThem" style="display:none">
+      <div class="loc-time" id="timeThem">—</div>
+      <span class="loc-name" id="locThem" role="button">Them</span>
+    </div>
     <span class="loc-tz-inline" id="locTzHint"></span>
+    <span class="conf-chip" id="confChip" title="Sources differ">≈</span>
   </div>
 
   <div class="top-btns">
@@ -339,6 +404,9 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="top-btn" data-exp="set" title="Settings">⚙️</button>
     <button class="top-btn" data-exp="guide" title="Guide">📖 ?</button>
     <button class="top-btn" id="extraToggleBtn" title="Switch graphs">▼</button>
+  </div>
+  <div class="top-btns" id="tradeBtnRow" style="display:none;grid-template-columns:1fr;padding-top:0">
+    <button class="trade-btn" id="tradeBtn" type="button">🧱 Bricklaying</button>
   </div>
 
   <div class="time-btns">
@@ -414,6 +482,23 @@ canvas { width: 100%; height: 100%; display: block; }
     </select>
     <label id="t-order">Graph order (top 4 shown)</label>
     <ul class="order-list" id="orderList"></ul>
+    <label id="t-appear">Appearance</label>
+    <div class="appear-row" id="appearRow">
+      <button type="button" class="appear-chip" data-gs="0" id="chipColour">Colour</button>
+      <button type="button" class="appear-chip" data-gs="1" id="chipGrey">Greyscale</button>
+      <button type="button" class="appear-chip" data-pal="red">Red</button>
+      <button type="button" class="appear-chip" data-pal="blue">Blue</button>
+      <button type="button" class="appear-chip" data-pal="green">Green</button>
+      <button type="button" class="appear-chip" data-pal="purple">Purple</button>
+      <button type="button" class="appear-chip" data-pal="orange">Orange</button>
+      <button type="button" class="appear-chip" data-pal="yellow">Yellow</button>
+      <button type="button" class="appear-chip" data-pal="reset" id="chipReset">Reset</button>
+    </div>
+    <label id="t-trade">Trade warnings</label>
+    <select id="tradeSel">
+      <option value="">None</option>
+      <option value="brick">Bricklaying</option>
+    </select>
   </div>
 
   <div class="expander" id="exp-guide">
@@ -452,6 +537,12 @@ canvas { width: 100%; height: 100%; display: block; }
     <div class="splash-bubble summer" id="splashMsgA">Fetching the forecast…</div>
     <div class="splash-bubble mate" id="splashMsgB">We’ll hurry up — I’m freezing!</div>
   </div>
+
+  <div class="trade-overlay" id="tradeOverlay" aria-hidden="true">
+    <h4 id="tradeTitle">Bricklaying</h4>
+    <div class="trade-level clear" id="tradeLevel">CLEAR</div>
+    <div id="tradeList"></div>
+  </div>
 </div>
 
 <script>
@@ -482,7 +573,11 @@ canvas { width: 100%; height: 100%; display: block; }
     data2: null,
     graphOrder: ['temp','rain','wind','vis','pressure','uv','aq'],
     now: new Date(),
-    loading: false
+    loading: false,
+    greyscale: false,
+    palette: 'red', // red | blue | green | purple | orange | yellow
+    trade: '', // '' | 'brick'
+    tradeOpen: false
   };
 
   function saveSettings() {
@@ -490,7 +585,8 @@ canvas { width: 100%; height: 100%; display: block; }
       localStorage.setItem('mw2', JSON.stringify({
         loc1: S.loc1, loc2: S.loc2, showOverlay: S.showOverlay, view: S.view,
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
-        tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours
+        tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours,
+        greyscale: S.greyscale, palette: S.palette, trade: S.trade
       }));
     } catch (e) {}
   }
@@ -509,6 +605,9 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.tempUnit) S.tempUnit = o.tempUnit;
       if (Array.isArray(o.graphOrder)) S.graphOrder = o.graphOrder;
       if (o.hours) S.hours = o.hours;
+      if (typeof o.greyscale === 'boolean') S.greyscale = o.greyscale;
+      if (o.palette) S.palette = o.palette;
+      if (typeof o.trade === 'string') S.trade = o.trade;
     } catch (e) {}
   }
   loadSettings();
@@ -556,14 +655,11 @@ canvas { width: 100%; height: 100%; display: block; }
       gpsDenied: 'Location denied',
       gpsDeniedBody: 'Allow location access in your browser settings, or type a place name instead.',
       guideHtml:
-        '<p><b>Me &amp; Them</b> – Slot 1 is always you; slot 2 is the other place. Tap a name in the header to switch <b>view</b> (whose clock, daylight and midnight you use).</p>' +
-        '<p><b>Lines</b> – Me is always <b>solid</b>; Them is always <b>dotted</b>. In Their view, Them still gets full colours and pills (dotted); you become the solid blue overlay.</p>' +
-        '<p><b>Timezone chip</b> – under the time. Amber means the active view is not your device clock.</p>' +
-        '<p><b>3 / 6 / 12 / 24</b> – hours ahead. Labels are clean clock times in the active view’s zone.</p>' +
-        '<p><b>📍</b> – search places (dropdown). Nicknames optional. “Show other place” draws the second location on the graphs.</p>' +
-        '<p><b>⚙️</b> – language, units, graph order (top four are the main set).</p>' +
-        '<p><b>▼</b> – main graphs ↔ extra (pressure, UV, air quality).</p>' +
-        '<p>Yellow band = daylight for the place whose view is active. Pills mark highs/lows and peaks.</p>'
+        '<p><b>1st location (you)</b> = solid line. <b>2nd location (them)</b> = dotted line.</p>' +
+        '<p>Toggle between the two in the header to see full metrics for the 2nd place with <b>their</b> clock, daylight and midnight. Times sit above each name; the timezone chip confirms which clock is active.</p>' +
+        '<p>Graphs start at <b>Now</b> and look forward 3, 6, 12 or 24 hours. Time labels always show clean clock times.</p>' +
+        '<p><b>📍</b> search places · <b>⚙️</b> language, units, appearance, trade warnings, graph order · <b>▼</b> main ↔ extra graphs.</p>' +
+        '<p>Yellow band = daylight for the active view. Optional trade button shows timed bricklaying-style warnings. Wind is estimated near surface (~0.85 × 10 m).</p>'
     },
     fr: {
       loc: 'Lieux', loc1: 'Premier lieu (Moi)', loc2: 'Deuxième lieu (Eux)',
@@ -875,30 +971,64 @@ canvas { width: 100%; height: 100%; display: block; }
     }
   }
 
+  function fmtClockInTz(d, tz) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz || undefined,
+        hour: '2-digit', minute: '2-digit', hour12: S.timeFmt === '12'
+      }).formatToParts(d);
+      const o = {};
+      for (const p of parts) if (p.type !== 'literal') o[p.type] = p.value;
+      if (S.timeFmt === '12') {
+        const h = +(o.hour || 0);
+        const ap = h >= 12 || (o.dayPeriod || '').toLowerCase().startsWith('p') ? 'p' : 'a';
+        const h12 = (h % 12) || 12;
+        return h12 + (o.minute && o.minute !== '00' ? ':' + o.minute : '') + ap;
+      }
+      return (o.hour || '00') + (o.minute || '00');
+    } catch (_) {
+      return fmtTime(d, S.timeFmt);
+    }
+  }
+
   // ---------- Location ----------
   function updateLocLabel() {
-    const t = T[S.lang] || T.en;
+    const tr = t();
     const me = $('locMe');
     const them = $('locThem');
     const sep = $('locSep');
+    const slotThem = $('slotThem');
     const hint = $('locTzHint');
+    const timeMe = $('timeMe');
+    const timeThem = $('timeThem');
     if (!me) return;
     if (!S.loc1) {
-      me.textContent = t.getting || 'Getting location…';
+      me.textContent = tr.getting || 'Getting location…';
       me.classList.add('active');
-      if (them) them.style.display = 'none';
+      if (slotThem) slotThem.style.display = 'none';
       if (sep) sep.style.display = 'none';
       if (hint) hint.textContent = '';
+      if (timeMe) timeMe.textContent = '—';
       return;
     }
-    me.textContent = S.loc1.nick || S.loc1.name || t.home || 'Me';
+    me.textContent = S.loc1.nick || S.loc1.name || tr.home || 'Me';
+    const tz1 = S.loc1.timezone || (S.data1 && S.data1.timezone) || undefined;
+    if (timeMe) {
+      timeMe.textContent = fmtClockInTz(S.now, tz1);
+      timeMe.classList.toggle('active-tz', S.view !== 'them');
+    }
     if (S.loc2) {
-      them.style.display = '';
-      sep.style.display = '';
-      them.textContent = S.loc2.nick || S.loc2.name || 'Them';
+      if (slotThem) slotThem.style.display = '';
+      if (sep) sep.style.display = '';
+      them.textContent = S.loc2.nick || S.loc2.name || tr.them;
+      const tz2 = S.loc2.timezone || (S.data2 && S.data2.timezone) || undefined;
+      if (timeThem) {
+        timeThem.textContent = fmtClockInTz(S.now, tz2);
+        timeThem.classList.toggle('active-tz', S.view === 'them');
+      }
     } else {
-      them.style.display = 'none';
-      sep.style.display = 'none';
+      if (slotThem) slotThem.style.display = 'none';
+      if (sep) sep.style.display = 'none';
       if (S.view === 'them') S.view = 'me';
     }
     me.classList.toggle('active', S.view !== 'them');
@@ -907,6 +1037,177 @@ canvas { width: 100%; height: 100%; display: block; }
       if (zonesDiffer() && locTZ()) hint.textContent = shortTZ(locTZ());
       else hint.textContent = '';
     }
+  }
+
+  function applyAppearance() {
+    const app = $('app') || document.getElementById('app');
+    if (!app) return;
+    app.classList.toggle('greyscale', !!S.greyscale);
+    ['palette-red','palette-blue','palette-green','palette-purple','palette-orange','palette-yellow'].forEach(c => app.classList.remove(c));
+    if (S.palette && S.palette !== 'red') app.classList.add('palette-' + S.palette);
+    else app.classList.add('palette-red');
+    document.querySelectorAll('.appear-chip').forEach(ch => {
+      const gs = ch.getAttribute('data-gs');
+      const pal = ch.getAttribute('data-pal');
+      let on = false;
+      if (gs === '0') on = !S.greyscale;
+      if (gs === '1') on = !!S.greyscale;
+      if (pal && pal !== 'reset') on = S.palette === pal;
+      ch.classList.toggle('on', on);
+    });
+  }
+
+  function evalBricklaying(data) {
+    // Returns { level, items: [{label, when, severity}] }
+    // Temps in °C as stored from API
+    if (!data || !data.times || !data.times.length) return { level: 'clear', items: [] };
+    const items = [];
+    const n = data.times.length;
+    const temp = data.temp || [];
+    const rain = data.precip || [];
+    const rp = data.rainProb || [];
+    const wind = data.wind || []; // already ~1.5m km/h-ish after wind2m
+    const gust = data.gust || [];
+    const uv = data.uv || [];
+    const isDay = data.isDay || [];
+
+    function tAt(i) {
+      try { return fmtTime(data.times[i], S.timeFmt); } catch (_) { return ''; }
+    }
+    function add(label, i, sev) {
+      items.push({ label, when: tAt(i), severity: sev, i });
+    }
+
+    for (let i = 0; i < n; i++) {
+      const tc = temp[i];
+      const prev = i > 0 ? temp[i - 1] : tc;
+      const falling = tc != null && prev != null && tc < prev - 0.2;
+      const rising = tc != null && prev != null && tc > prev + 0.2;
+      const rr = rain[i] || 0;
+      const prob = rp[i] || 0;
+      const wv = wind[i] || 0;
+      const gv = gust[i] || 0;
+      const windKmh = S.speedUnit === 'mph' ? wv * 1.60934 : wv;
+      const gustKmh = S.speedUnit === 'mph' ? gv * 1.60934 : gv;
+      const strongWind = windKmh >= 40 || gustKmh >= 55;
+      const heavyRain = rr >= 4 || (rr >= 1.5 && prob >= 70);
+      const steadyRain = rr >= 0.4 || prob >= 60;
+      const hot = tc != null && tc > 30;
+      const strongSun = (uv[i] || 0) >= 6 && isDay[i];
+
+      // STOP: <3°C & falling / steady rain / heavy rain / >30 / strong sun / drying wind
+      if (tc != null && tc < 3 && (falling || tc <= prev)) add('STOP: cold (<3°C)', i, 'forget');
+      if (heavyRain) add('STOP: heavy rain', i, 'forget');
+      else if (steadyRain) add('STOP: steady rain', i, 'high');
+      if (hot) add('STOP: heat (>30°C)', i, 'high');
+      if (strongSun) add('STOP: strong sun', i, 'slight');
+      if (strongWind) add('STOP: drying wind', i, 'high');
+
+      // START: >2 & rising
+      if (tc != null && tc > 2 && rising) add('START: warming (>2°C rising)', i, 'clear');
+
+      // MORTAR DRYING: <4
+      if (tc != null && tc < 4) add('MORTAR DRYING risk (<4°C)', i, 'slight');
+    }
+
+    // de-dupe consecutive same labels
+    const dedup = [];
+    for (const it of items) {
+      const last = dedup[dedup.length - 1];
+      if (last && last.label === it.label) continue;
+      dedup.push(it);
+    }
+    let level = 'clear';
+    if (dedup.some(x => x.severity === 'forget')) level = 'forget';
+    else if (dedup.some(x => x.severity === 'high')) level = 'high';
+    else if (dedup.some(x => x.severity === 'slight')) level = 'slight';
+    return { level, items: dedup.slice(0, 12) };
+  }
+
+  function updateTradeUI() {
+    const row = $('tradeBtnRow');
+    const btn = $('tradeBtn');
+    const ov = $('tradeOverlay');
+    if (!row || !btn) return;
+    if (S.trade === 'brick') {
+      row.style.display = '';
+      btn.textContent = '🧱 Bricklaying';
+      btn.classList.toggle('on', !!S.tradeOpen);
+    } else {
+      row.style.display = 'none';
+      S.tradeOpen = false;
+    }
+    if (ov) {
+      ov.classList.toggle('open', !!S.tradeOpen && S.trade === 'brick');
+      ov.setAttribute('aria-hidden', S.tradeOpen ? 'false' : 'true');
+    }
+    if (S.tradeOpen && S.trade === 'brick') renderTradeOverlay();
+  }
+
+  function renderTradeOverlay() {
+    const data = activeData() || S.data1;
+    const res = evalBricklaying(data);
+    const levelEl = $('tradeLevel');
+    const list = $('tradeList');
+    const title = $('tradeTitle');
+    if (title) title.textContent = 'Bricklaying';
+    if (levelEl) {
+      levelEl.className = 'trade-level ' + res.level;
+      levelEl.textContent = ({
+        clear: 'CLEAR', slight: 'SLIGHT RISK', high: 'HIGH RISK', forget: 'FORGET IT'
+      })[res.level] || res.level.toUpperCase();
+    }
+    if (list) {
+      list.innerHTML = '';
+      if (!res.items.length) {
+        list.innerHTML = '<div class="trade-item"><span>No timed warnings in this window</span></div>';
+      } else {
+        res.items.forEach(it => {
+          const div = document.createElement('div');
+          div.className = 'trade-item';
+          div.innerHTML = '<span>' + it.label + '</span><span class="when">' + it.when + '</span>';
+          list.appendChild(div);
+        });
+      }
+    }
+  }
+
+  let tradeCloseTimer = null;
+  function toggleTradeOverlay() {
+    if (S.trade !== 'brick') return;
+    S.tradeOpen = !S.tradeOpen;
+    updateTradeUI();
+    if (tradeCloseTimer) clearTimeout(tradeCloseTimer);
+    if (S.tradeOpen) {
+      tradeCloseTimer = setTimeout(() => {
+        S.tradeOpen = false;
+        updateTradeUI();
+      }, 5000);
+    }
+  }
+
+  async function backgroundSourceCheck() {
+    // Quiet compare: primary already shown; MET sample for Me only
+    const chip = $('confChip');
+    if (chip) chip.classList.remove('show');
+    if (!S.loc1 || !S.data1) return;
+    try {
+      const alt = await fetchMET(S.loc1.lat, S.loc1.lon);
+      if (!alt || !alt.temp || !S.data1.temp) return;
+      // compare first overlapping hour temps
+      let diffs = 0, n = 0;
+      const lim = Math.min(6, S.data1.temp.length, alt.temp.length);
+      for (let i = 0; i < lim; i++) {
+        if (S.data1.temp[i] == null || alt.temp[i] == null) continue;
+        n++;
+        if (Math.abs(S.data1.temp[i] - alt.temp[i]) > 1.5) diffs++;
+      }
+      if (n >= 3 && diffs >= 2 && chip) {
+        chip.classList.add('show');
+        chip.title = 'Backup source differs on some values — planning only';
+        chip.textContent = '≈ check';
+      }
+    } catch (_) {}
   }
 
   function setView(which) {
@@ -1480,7 +1781,8 @@ canvas { width: 100%; height: 100%; display: block; }
     function placePill(prefX, prefY, text, color, isSec, prefer) {
       // prefer: 'line' | 'side' | 'up' | 'down'
       const p = document.createElement('div');
-      p.className = 'pill' + (isSec ? ' sec' : '');
+      // When Them is the active view, focus pills use dashed borders; Me view keeps solid
+      p.className = 'pill' + (isSec ? ' sec' : '') + (focusDashed ? ' dotted' : '');
       p.textContent = text;
       p.style.borderColor = color;
       p.style.color = color;
@@ -1645,7 +1947,7 @@ canvas { width: 100%; height: 100%; display: block; }
       }
       if (maxDiff !== 0) {
         const arrow = diffSign > 0 ? '▲' : '▼';
-        addPill(xAt(diffI), yAt(f[diffI]), arrow + Math.round(Math.abs(maxDiff)), '#e67e22', true);
+        addPill(xAt(diffI), yAt(f[diffI]), arrow + '\u2002' + Math.round(Math.abs(maxDiff)), '#e67e22', true);
       }
 
       // overlay
@@ -1708,7 +2010,7 @@ canvas { width: 100%; height: 100%; display: block; }
       if (total > 0) {
         // level with icon, just below time labels, above 100% humidity line
         const p = document.createElement('div');
-        p.className = 'pill sec';
+        p.className = 'pill sec' + (focusDashed ? ' dotted' : '');
         p.textContent = total.toFixed(1) + t().mm24;
         p.style.borderColor = '#3498db';
         p.style.color = '#3498db';
@@ -1880,6 +2182,9 @@ canvas { width: 100%; height: 100%; display: block; }
           break;
         }
       }
+      if (d2 && d2.pressure) {
+        line(d2.pressure, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
+      }
     }
 
     // ----- UV -----
@@ -1906,6 +2211,11 @@ canvas { width: 100%; height: 100%; display: block; }
       let hi = -1, hiI = 0;
       dayU.forEach((v, i) => { if (v > hi) { hi = v; hiI = i; } });
       if (hi > 0) addPill(xAt(hiI), yAt(hi), hi.toFixed(1), '#f39c12');
+      if (d2 && d2.uv) {
+        const u2 = d2.uv.map(v => (v == null || v < 0) ? 0 : v);
+        const dayU2 = u2.map((v, i) => (d2.isDay && d2.isDay[i] ? v : v));
+        line(dayU2, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
+      }
     }
 
     // ----- AQ (simplified) -----
@@ -2026,7 +2336,11 @@ canvas { width: 100%; height: 100%; display: block; }
       $('ts').textContent = fmtDate(S.now);
       updateViewButton();
       updateTzCue();
+      updateLocLabel();
+      updateTradeUI();
       drawAll();
+      // Priority 2: quiet source check in background (does not block UI)
+      setTimeout(() => { backgroundSourceCheck(); }, 50);
     } catch (e) {
       S.loading = false;
       hideSplash();
@@ -2137,9 +2451,32 @@ canvas { width: 100%; height: 100%; display: block; }
   });
 
   $('langSel').addEventListener('change', e => { S.lang = e.target.value; applyLang(); saveSettings(); drawAll(); });
-  $('timeFmt').addEventListener('change', e => { S.timeFmt = e.target.value; $('ts').textContent = fmtDate(S.now); saveSettings(); drawAll(); });
+  $('timeFmt').addEventListener('change', e => { S.timeFmt = e.target.value; $('ts').textContent = fmtDate(S.now); updateLocLabel(); saveSettings(); drawAll(); });
   $('speedUnit').addEventListener('change', e => { S.speedUnit = e.target.value; saveSettings(); drawAll(); });
   $('tempUnit').addEventListener('change', e => { S.tempUnit = e.target.value; saveSettings(); drawAll(); });
+  if ($('tradeSel')) {
+    $('tradeSel').value = S.trade || '';
+    $('tradeSel').addEventListener('change', e => {
+      S.trade = e.target.value || '';
+      S.tradeOpen = false;
+      saveSettings();
+      updateTradeUI();
+    });
+  }
+  if ($('tradeBtn')) $('tradeBtn').addEventListener('click', () => toggleTradeOverlay());
+  document.querySelectorAll('.appear-chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      const gs = ch.getAttribute('data-gs');
+      const pal = ch.getAttribute('data-pal');
+      if (gs === '0') S.greyscale = false;
+      if (gs === '1') S.greyscale = true;
+      if (pal === 'reset') { S.palette = 'red'; S.greyscale = false; }
+      else if (pal) S.palette = pal;
+      applyAppearance();
+      saveSettings();
+      drawAll();
+    });
+  });
 
   $('toggleSet').addEventListener('click', () => {
     S.showExtra = !S.showExtra;
@@ -2186,6 +2523,7 @@ canvas { width: 100%; height: 100%; display: block; }
   // boot – catch any startup error so we never show a blank page
   try {
     applyLang();
+    applyAppearance();
     bindPlaceSearch('loc1Input', 'loc1Results', 1);
     bindPlaceSearch('loc2Input', 'loc2Results', 2);
     // restore form controls from saved settings
@@ -2194,6 +2532,8 @@ canvas { width: 100%; height: 100%; display: block; }
     if ($('speedUnit')) $('speedUnit').value = S.speedUnit;
     if ($('tempUnit')) $('tempUnit').value = S.tempUnit;
     if ($('showOverlay')) $('showOverlay').checked = !!S.showOverlay;
+    if ($('tradeSel')) $('tradeSel').value = S.trade || '';
+    updateTradeUI();
     if (S.loc1) {
       $('loc1Input').value = S.loc1.name || '';
       $('nick1').value = S.loc1.nick || '';

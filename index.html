@@ -119,17 +119,30 @@ html, body {
 }
 /* Location row */
 .loc-row {
-  display: flex; align-items: flex-end; gap: 6px;
-  padding: 2px 6px 8px; font-size: 14px; color: var(--muted);
-  flex-wrap: wrap;
+  display: flex; align-items: flex-end; gap: 4px;
+  padding: 2px 4px 8px; font-size: 14px; color: var(--muted);
+  flex-wrap: nowrap;
 }
-.loc-row .pin { color: var(--red); font-size: 12px; padding-bottom: 6px; }
-.loc-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.loc-row .pin { color: var(--red); font-size: 12px; padding-bottom: 6px; flex-shrink: 0; }
+.loc-zone-me {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  padding-bottom: 6px; flex-shrink: 0; white-space: nowrap;
+}
+.loc-zone-me.active-tz { color: #e8b84a; }
+.loc-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; flex: 0 0 auto; }
+.loc-time-row {
+  display: flex; align-items: baseline; gap: 4px; justify-content: center;
+  max-width: 100%;
+}
 .loc-time {
   font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
   line-height: 1.1; white-space: nowrap;
 }
 .loc-time.active-tz { color: #e8b84a; font-weight: 600; }
+.loc-zone-them {
+  font-size: 10px; font-weight: 600; color: var(--muted); white-space: nowrap;
+}
+.loc-zone-them.active-tz { color: #e8b84a; }
 .loc-name {
   color: var(--muted); font-weight: 500;
   padding: 4px 8px; border-radius: 8px;
@@ -154,15 +167,25 @@ html, body {
 }
 .conf-chip.show { display: inline-block; }
 .pill.dotted { border-style: dashed; }
-.appear-row {
-  display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; align-items: center;
+.order-list li {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
 }
-.appear-chip {
-  font-size: 11px; padding: 6px 10px; border-radius: 8px;
+.order-list li .ord-lab { flex: 1; min-width: 72px; font-size: 13px; }
+.order-list select.graph-col {
+  width: auto; min-width: 88px; max-width: 110px;
+  padding: 6px 8px; margin: 0; font-size: 12px;
+}
+.order-list .ord-btns { display: flex; gap: 4px; }
+.order-list .ord-btns button {
+  width: 32px; height: 32px; padding: 0; margin: 0;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: #222; color: var(--text); font-size: 14px;
+}
+.appear-reset {
+  width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--border); background: #222; color: var(--text);
-  cursor: pointer;
+  font-size: 14px; cursor: pointer;
 }
-.appear-chip.on { border-color: #e8b84a; background: #2a2a32; }
 .trade-btn {
   height: 44px; border-radius: 12px; padding: 0 10px;
   background: #222228; border: 1px solid var(--border);
@@ -192,27 +215,41 @@ html, body {
 }
 .trade-item:last-child { border-bottom: none; }
 .trade-item .when { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#app.greyscale canvas, #app.greyscale .pill { filter: grayscale(1); }
-#app.palette-blue { --g-temp: #3498db; --g-rain: #5dade2; --g-wind: #aed6f1; --g-vis: #1abc9c; }
-#app.palette-green { --g-temp: #27ae60; --g-rain: #1abc9c; --g-wind: #a3e4d7; --g-vis: #2ecc71; }
-#app.palette-purple { --g-temp: #9b59b6; --g-rain: #af7ac5; --g-wind: #d2b4de; --g-vis: #8e44ad; }
-#app.palette-orange { --g-temp: #e67e22; --g-rain: #f39c12; --g-wind: #f5cba7; --g-vis: #d35400; }
-#app.palette-yellow { --g-temp: #f1c40f; --g-rain: #f4d03f; --g-wind: #f9e79f; --g-vis: #d4ac0d; }
-#app.palette-red { --g-temp: #e74c3c; --g-rain: #3498db; --g-wind: #e8e8ec; --g-vis: #2ecc71; }
+
 /* Top buttons */
 .top-btns {
-  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
-  gap: 6px; padding: 0 2px 8px; flex-shrink: 0;
+  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  gap: 4px; padding: 0 2px 8px; flex-shrink: 0;
 }
 .top-btn {
   height: 44px; border-radius: 12px;
   background: #222228; border: 1px solid var(--border);
-  color: var(--text); font-size: 18px;
+  color: var(--text); font-size: 16px;
   display: flex; align-items: center; justify-content: center; gap: 4px;
   cursor: pointer; position: relative;
 }
 .top-btn.active { background: #2e2e36; border-color: #555; }
 .top-btn:active { transform: scale(0.96); }
+.top-btn.has-warn { border-color: #e8b84a; }
+.warn-group {
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px; margin: 8px 0; background: #1a1a1e;
+}
+.warn-group-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;
+}
+.warn-group-head strong { flex: 1; font-size: 14px; }
+.warn-group-head button {
+  width: auto; padding: 6px 10px; margin: 0; font-size: 12px;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: #222; color: var(--text); cursor: pointer;
+}
+.warn-rule {
+  font-size: 12px; color: #ccc; padding: 4px 0 4px 4px;
+  display: flex; align-items: flex-start; gap: 8px;
+  border-top: 1px solid #2a2a30;
+}
+.warn-rule input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
 /* Time buttons */
 .time-btns {
   display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -231,11 +268,37 @@ html, body {
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
   min-height: 0; overflow: hidden; position: relative;
+  -webkit-overflow-scrolling: touch;
 }
 .graph-card {
   flex: 1; min-height: 0; background: var(--card);
   border-radius: 12px; position: relative; overflow: hidden;
   border: 1px solid var(--border);
+}
+/* Phone landscape: keep readable graph height and scroll instead of crushing */
+@media screen and (orientation: landscape) and (max-height: 500px) {
+  html, body { overflow: hidden; }
+  #app { height: 100%; overflow: hidden; }
+  .graphs-wrap {
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1;
+    min-height: 0;
+  }
+  .graph-card {
+    flex: 0 0 auto;
+    min-height: 140px;
+    height: 140px;
+  }
+}
+@media screen and (orientation: landscape) and (max-height: 420px) {
+  .graph-card {
+    min-height: 130px;
+    height: 130px;
+  }
+  .top-btns { gap: 4px; padding-bottom: 4px; }
+  .time-btns { padding-bottom: 4px; }
+  .loc-row { padding-bottom: 4px; }
 }
 .graph-header {
   position: absolute; top: 0; left: 0; right: 0; height: 20px;
@@ -386,27 +449,30 @@ canvas { width: 100%; height: 100%; display: block; }
 
   <div class="loc-row">
     <span class="pin">📍</span>
+    <span class="loc-zone-me" id="zoneMe"></span>
     <div class="loc-slot" id="slotMe">
-      <div class="loc-time" id="timeMe">—</div>
+      <div class="loc-time-row">
+        <div class="loc-time" id="timeMe">—</div>
+      </div>
       <span class="loc-name active" id="locMe" role="button">Me</span>
     </div>
     <span class="loc-sep" id="locSep">···</span>
     <div class="loc-slot" id="slotThem" style="display:none">
-      <div class="loc-time" id="timeThem">—</div>
+      <div class="loc-time-row">
+        <div class="loc-time" id="timeThem">—</div>
+        <span class="loc-zone-them" id="zoneThem"></span>
+      </div>
       <span class="loc-name" id="locThem" role="button">Them</span>
     </div>
-    <span class="loc-tz-inline" id="locTzHint"></span>
     <span class="conf-chip" id="confChip" title="Sources differ">≈</span>
   </div>
 
   <div class="top-btns">
     <button class="top-btn" data-exp="loc" title="Locations">📍</button>
     <button class="top-btn" data-exp="set" title="Settings">⚙️</button>
+    <button class="top-btn" data-exp="custom" title="Custom warnings" id="customTopBtn">✓☰</button>
     <button class="top-btn" data-exp="guide" title="Guide">📖 ?</button>
     <button class="top-btn" id="extraToggleBtn" title="Switch graphs">▼</button>
-  </div>
-  <div class="top-btns" id="tradeBtnRow" style="display:none;grid-template-columns:1fr;padding-top:0">
-    <button class="trade-btn" id="tradeBtn" type="button">🧱 Bricklaying</button>
   </div>
 
   <div class="time-btns">
@@ -480,25 +546,31 @@ canvas { width: 100%; height: 100%; display: block; }
       <option value="C">°C</option>
       <option value="F">°F</option>
     </select>
-    <label id="t-order">Graph order (top 4 shown)</label>
+    <label id="t-order">Graph order &amp; colours (top 4 shown)</label>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Each graph: colour family or greyscale. Change if neighbouring graphs look the same.</p>
     <ul class="order-list" id="orderList"></ul>
-    <label id="t-appear">Appearance</label>
-    <div class="appear-row" id="appearRow">
-      <button type="button" class="appear-chip" data-gs="0" id="chipColour">Colour</button>
-      <button type="button" class="appear-chip" data-gs="1" id="chipGrey">Greyscale</button>
-      <button type="button" class="appear-chip" data-pal="red">Red</button>
-      <button type="button" class="appear-chip" data-pal="blue">Blue</button>
-      <button type="button" class="appear-chip" data-pal="green">Green</button>
-      <button type="button" class="appear-chip" data-pal="purple">Purple</button>
-      <button type="button" class="appear-chip" data-pal="orange">Orange</button>
-      <button type="button" class="appear-chip" data-pal="yellow">Yellow</button>
-      <button type="button" class="appear-chip" data-pal="reset" id="chipReset">Reset</button>
+    <button type="button" class="appear-reset" id="resetColors">Reset graph colours</button>
+  </div>
+
+  <div class="expander" id="exp-custom">
+    <button class="close-exp">✕</button>
+    <h3 id="t-custom">Custom warnings</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.4">
+      Build groups of weather rules (or start from a preset). Toggle groups or single rules. Does not change display settings.
+    </p>
+    <div class="row">
+      <input type="checkbox" id="warnMaster">
+      <label for="warnMaster" id="t-warnMaster">Warnings master on</label>
     </div>
-    <label id="t-trade">Trade warnings</label>
-    <select id="tradeSel">
-      <option value="">None</option>
+    <div id="warnGroups"></div>
+    <label style="margin-top:12px">Add from preset</label>
+    <select id="warnPreset">
+      <option value="">Choose…</option>
       <option value="brick">Bricklaying</option>
+      <option value="sailing">Sailing (starter)</option>
     </select>
+    <button type="button" class="action" id="warnAddPreset">Add preset group</button>
+    <button type="button" class="action" id="warnShowNow" style="margin-top:8px;background:#2a2a32;color:var(--text)">Show active warnings now</button>
   </div>
 
   <div class="expander" id="exp-guide">
@@ -539,7 +611,8 @@ canvas { width: 100%; height: 100%; display: block; }
   </div>
 
   <div class="trade-overlay" id="tradeOverlay" aria-hidden="true">
-    <h4 id="tradeTitle">Bricklaying</h4>
+    <button type="button" class="close-exp" id="warnOverlayClose" style="position:absolute;top:8px;right:8px">✕</button>
+    <h4 id="tradeTitle">Custom warnings</h4>
     <div class="trade-level clear" id="tradeLevel">CLEAR</div>
     <div id="tradeList"></div>
   </div>
@@ -574,19 +647,54 @@ canvas { width: 100%; height: 100%; display: block; }
     graphOrder: ['temp','rain','wind','vis','pressure','uv','aq'],
     now: new Date(),
     loading: false,
-    greyscale: false,
-    palette: 'red', // red | blue | green | purple | orange | yellow
-    trade: '', // '' | 'brick'
-    tradeOpen: false
+    // per-graph colour family: red|blue|green|purple|orange|yellow|grey
+    graphColors: null,
+    warnings: null, // { master, groups:[{id,name,enabled,preset,rules:[{id,label,enabled,severity,kind,...}]}] }
+    warnOpen: false
   };
+
+  const DEFAULT_GRAPH_COLORS = {
+    temp: 'red', rain: 'blue', wind: 'grey', vis: 'green',
+    pressure: 'purple', uv: 'orange', aq: 'grey'
+  };
+  const COLOR_FAMILIES = {
+    red:    { main: '#e74c3c', sec: '#e67e22', fill: 'rgba(231,76,60,0.15)', soft: '#c0392b' },
+    blue:   { main: '#3498db', sec: '#1abc9c', fill: 'rgba(52,152,219,0.2)', soft: '#5dade2' },
+    green:  { main: '#2ecc71', sec: '#1abc9c', fill: 'rgba(46,204,113,0.15)', soft: '#27ae60' },
+    purple: { main: '#9b59b6', sec: '#af7ac5', fill: 'rgba(155,89,182,0.15)', soft: '#8e44ad' },
+    orange: { main: '#e67e22', sec: '#f39c12', fill: 'rgba(230,126,34,0.2)', soft: '#d35400' },
+    yellow: { main: '#f1c40f', sec: '#f39c12', fill: 'rgba(241,196,15,0.2)', soft: '#d4ac0d' },
+    grey:   { main: '#e8e8ec', sec: '#a0a0a8', fill: 'rgba(180,180,190,0.18)', soft: '#c8c8d0' }
+  };
+  function ensureGraphColors() {
+    if (!S.graphColors || typeof S.graphColors !== 'object') {
+      S.graphColors = Object.assign({}, DEFAULT_GRAPH_COLORS);
+    } else {
+      for (const k of Object.keys(DEFAULT_GRAPH_COLORS)) {
+        if (!S.graphColors[k]) S.graphColors[k] = DEFAULT_GRAPH_COLORS[k];
+      }
+    }
+  }
+  function graphPal(key) {
+    ensureGraphColors();
+    const fam = S.graphColors[key] || DEFAULT_GRAPH_COLORS[key] || 'grey';
+    return COLOR_FAMILIES[fam] || COLOR_FAMILIES.grey;
+  }
+  function resetGraphColors() {
+    S.graphColors = Object.assign({}, DEFAULT_GRAPH_COLORS);
+    saveSettings();
+    renderOrderList();
+    drawAll();
+  }
 
   function saveSettings() {
     try {
+      ensureGraphColors();
       localStorage.setItem('mw2', JSON.stringify({
         loc1: S.loc1, loc2: S.loc2, showOverlay: S.showOverlay, view: S.view,
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
         tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours,
-        greyscale: S.greyscale, palette: S.palette, trade: S.trade
+        graphColors: S.graphColors, warnings: S.warnings
       }));
     } catch (e) {}
   }
@@ -605,12 +713,18 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.tempUnit) S.tempUnit = o.tempUnit;
       if (Array.isArray(o.graphOrder)) S.graphOrder = o.graphOrder;
       if (o.hours) S.hours = o.hours;
-      if (typeof o.greyscale === 'boolean') S.greyscale = o.greyscale;
-      if (o.palette) S.palette = o.palette;
-      if (typeof o.trade === 'string') S.trade = o.trade;
+      if (o.graphColors && typeof o.graphColors === 'object') S.graphColors = o.graphColors;
+      if (o.warnings && typeof o.warnings === 'object') S.warnings = o.warnings;
+      // migrate old single-trade setting
+      if (!S.warnings && o.trade === 'brick') {
+        S.warnings = defaultWarningsWithPreset('brick');
+        S.warnings.master = true;
+      }
     } catch (e) {}
   }
   loadSettings();
+  ensureGraphColors();
+  ensureWarnings();
 
   const GRAPH_DEFS = {
     temp: { key: 'temp', label: {en:'Temp',fr:'Temp',de:'Temp',es:'Temp'}, unit: '°C' },
@@ -656,10 +770,10 @@ canvas { width: 100%; height: 100%; display: block; }
       gpsDeniedBody: 'Allow location access in your browser settings, or type a place name instead.',
       guideHtml:
         '<p><b>1st location (you)</b> = solid line. <b>2nd location (them)</b> = dotted line.</p>' +
-        '<p>Toggle between the two in the header to see full metrics for the 2nd place with <b>their</b> clock, daylight and midnight. Times sit above each name; the timezone chip confirms which clock is active.</p>' +
+        '<p>Toggle between the two in the header to see full metrics for the 2nd place with <b>their</b> clock, daylight and midnight. Times sit above each name; zones sit by each place.</p>' +
         '<p>Graphs start at <b>Now</b> and look forward 3, 6, 12 or 24 hours. Time labels always show clean clock times.</p>' +
-        '<p><b>📍</b> search places · <b>⚙️</b> language, units, appearance, trade warnings, graph order · <b>▼</b> main ↔ extra graphs.</p>' +
-        '<p>Yellow band = daylight for the active view. Optional trade button shows timed bricklaying-style warnings. Wind is estimated near surface (~0.85 × 10 m).</p>'
+        '<p><b>📍</b> places · <b>⚙️</b> UI settings · <b>✓☰</b> custom weather warnings (presets &amp; rule groups) · <b>📖</b> guide · <b>▼</b> main ↔ extra graphs.</p>' +
+        '<p>Yellow band = daylight for the active view. Wind is estimated near surface (~0.85 × 10 m). Warnings are for planning only.</p>'
     },
     fr: {
       loc: 'Lieux', loc1: 'Premier lieu (Moi)', loc2: 'Deuxième lieu (Eux)',
@@ -846,22 +960,14 @@ canvas { width: 100%; height: 100%; display: block; }
     }
   }
   function updateTzCue() {
+    // Zone labels live next to Me / Them; keep header chip hidden to save height
     const chip = $('tzChip');
-    const row = document.querySelector('.time-btns');
-    const tz = locTZ();
-    const remote = zonesDiffer();
     if (chip) {
-      if (tz) {
-        chip.textContent = shortTZ(tz);
-        chip.classList.remove('hidden');
-        chip.classList.toggle('remote', remote);
-        chip.title = remote ? (tz + ' — times are not your local clock') : tz;
-      } else {
-        chip.textContent = '';
-        chip.classList.add('hidden');
-        chip.classList.remove('remote');
-      }
+      chip.textContent = '';
+      chip.classList.add('hidden');
     }
+    const row = document.querySelector('.time-btns');
+    const remote = zonesDiffer();
     if (row) row.classList.toggle('remote-tz', remote);
     updateLocLabel();
   }
@@ -998,7 +1104,8 @@ canvas { width: 100%; height: 100%; display: block; }
     const them = $('locThem');
     const sep = $('locSep');
     const slotThem = $('slotThem');
-    const hint = $('locTzHint');
+    const zoneMe = $('zoneMe');
+    const zoneThem = $('zoneThem');
     const timeMe = $('timeMe');
     const timeThem = $('timeThem');
     if (!me) return;
@@ -1007,12 +1114,17 @@ canvas { width: 100%; height: 100%; display: block; }
       me.classList.add('active');
       if (slotThem) slotThem.style.display = 'none';
       if (sep) sep.style.display = 'none';
-      if (hint) hint.textContent = '';
+      if (zoneMe) zoneMe.textContent = '';
+      if (zoneThem) zoneThem.textContent = '';
       if (timeMe) timeMe.textContent = '—';
       return;
     }
     me.textContent = S.loc1.nick || S.loc1.name || tr.home || 'Me';
     const tz1 = S.loc1.timezone || (S.data1 && S.data1.timezone) || undefined;
+    if (zoneMe) {
+      zoneMe.textContent = shortTZ(tz1) || '';
+      zoneMe.classList.toggle('active-tz', S.view !== 'them' && !!tz1);
+    }
     if (timeMe) {
       timeMe.textContent = fmtClockInTz(S.now, tz1);
       timeMe.classList.toggle('active-tz', S.view !== 'them');
@@ -1026,91 +1138,174 @@ canvas { width: 100%; height: 100%; display: block; }
         timeThem.textContent = fmtClockInTz(S.now, tz2);
         timeThem.classList.toggle('active-tz', S.view === 'them');
       }
+      if (zoneThem) {
+        zoneThem.textContent = shortTZ(tz2) || '';
+        zoneThem.classList.toggle('active-tz', S.view === 'them' && !!tz2);
+      }
     } else {
       if (slotThem) slotThem.style.display = 'none';
       if (sep) sep.style.display = 'none';
+      if (zoneThem) zoneThem.textContent = '';
       if (S.view === 'them') S.view = 'me';
     }
     me.classList.toggle('active', S.view !== 'them');
     them.classList.toggle('active', S.view === 'them' && !!S.loc2);
-    if (hint) {
-      if (zonesDiffer() && locTZ()) hint.textContent = shortTZ(locTZ());
-      else hint.textContent = '';
-    }
   }
 
   function applyAppearance() {
-    const app = $('app') || document.getElementById('app');
-    if (!app) return;
-    app.classList.toggle('greyscale', !!S.greyscale);
-    ['palette-red','palette-blue','palette-green','palette-purple','palette-orange','palette-yellow'].forEach(c => app.classList.remove(c));
-    if (S.palette && S.palette !== 'red') app.classList.add('palette-' + S.palette);
-    else app.classList.add('palette-red');
-    document.querySelectorAll('.appear-chip').forEach(ch => {
-      const gs = ch.getAttribute('data-gs');
-      const pal = ch.getAttribute('data-pal');
-      let on = false;
-      if (gs === '0') on = !S.greyscale;
-      if (gs === '1') on = !!S.greyscale;
-      if (pal && pal !== 'reset') on = S.palette === pal;
-      ch.classList.toggle('on', on);
-    });
+    // Colours are per-graph via S.graphColors; nothing global to apply
   }
 
-  function evalBricklaying(data) {
-    // Returns { level, items: [{label, when, severity}] }
-    // Temps in °C as stored from API
-    if (!data || !data.times || !data.times.length) return { level: 'clear', items: [] };
+  function uid() { return 'r' + Math.random().toString(36).slice(2, 9); }
+
+  function presetGroup(key) {
+    if (key === 'brick') {
+      return {
+        id: uid(), name: 'Bricklaying', enabled: true, preset: 'brick',
+        rules: [
+          { id: uid(), label: 'STOP: cold (<3°C, falling/steady)', enabled: true, severity: 'forget', kind: 'brick-cold' },
+          { id: uid(), label: 'STOP: heavy rain', enabled: true, severity: 'forget', kind: 'brick-heavy-rain' },
+          { id: uid(), label: 'STOP: steady rain', enabled: true, severity: 'high', kind: 'brick-steady-rain' },
+          { id: uid(), label: 'STOP: heat (>30°C)', enabled: true, severity: 'high', kind: 'brick-hot' },
+          { id: uid(), label: 'STOP: strong sun', enabled: true, severity: 'slight', kind: 'brick-sun' },
+          { id: uid(), label: 'STOP: drying wind', enabled: true, severity: 'high', kind: 'brick-wind' },
+          { id: uid(), label: 'START: warming (>2°C rising)', enabled: true, severity: 'clear', kind: 'brick-start' },
+          { id: uid(), label: 'MORTAR DRYING risk (<4°C)', enabled: true, severity: 'slight', kind: 'brick-mortar' }
+        ]
+      };
+    }
+    if (key === 'sailing') {
+      return {
+        id: uid(), name: 'Sailing (starter)', enabled: true, preset: 'sailing',
+        rules: [
+          { id: uid(), label: 'Gust ≥ 25 mph', enabled: true, severity: 'slight', kind: 'simple', metric: 'gust', op: 'gte', value: 25 },
+          { id: uid(), label: 'Gust ≥ 35 mph', enabled: true, severity: 'high', kind: 'simple', metric: 'gust', op: 'gte', value: 35 },
+          { id: uid(), label: 'Vis < 1 km', enabled: true, severity: 'forget', kind: 'simple', metric: 'vis_km', op: 'lt', value: 1 },
+          { id: uid(), label: 'Heavy rain ≥ 2 mm/h', enabled: true, severity: 'high', kind: 'simple', metric: 'precip', op: 'gte', value: 2 }
+        ]
+      };
+    }
+    return null;
+  }
+  function defaultWarningsWithPreset(key) {
+    const g = presetGroup(key);
+    return { master: true, groups: g ? [g] : [] };
+  }
+  function ensureWarnings() {
+    if (!S.warnings || typeof S.warnings !== 'object') {
+      S.warnings = { master: false, groups: [] };
+    }
+    if (!Array.isArray(S.warnings.groups)) S.warnings.groups = [];
+    if (typeof S.warnings.master !== 'boolean') S.warnings.master = false;
+  }
+
+  function sampleMetric(data, metric, i) {
+    if (!data) return null;
+    const toMph = v => {
+      if (v == null) return null;
+      return S.speedUnit === 'mph' ? v : v / 1.60934;
+    };
+    const toKm = v => {
+      if (v == null) return null;
+      // vis stored in metres from OM typically
+      if (metric === 'vis_km') return (data.vis && data.vis[i] != null) ? data.vis[i] / 1000 : null;
+      return null;
+    };
+    if (metric === 'temp') return data.temp ? data.temp[i] : null;
+    if (metric === 'precip') return data.precip ? data.precip[i] : null;
+    if (metric === 'rainProb') return data.rainProb ? data.rainProb[i] : null;
+    if (metric === 'wind') return toMph(data.wind ? data.wind[i] : null);
+    if (metric === 'gust') return toMph(data.gust ? data.gust[i] : null);
+    if (metric === 'vis_km') return toKm(null);
+    if (metric === 'uv') return data.uv ? data.uv[i] : null;
+    if (metric === 'humidity') return data.humidity ? data.humidity[i] : null;
+    return null;
+  }
+  function cmp(op, a, b) {
+    if (a == null || b == null) return false;
+    if (op === 'gt') return a > b;
+    if (op === 'gte') return a >= b;
+    if (op === 'lt') return a < b;
+    if (op === 'lte') return a <= b;
+    return false;
+  }
+
+  function evalWarnings(data) {
+    ensureWarnings();
+    if (!S.warnings.master || !data || !data.times || !data.times.length) {
+      return { level: 'clear', items: [] };
+    }
     const items = [];
     const n = data.times.length;
     const temp = data.temp || [];
     const rain = data.precip || [];
     const rp = data.rainProb || [];
-    const wind = data.wind || []; // already ~1.5m km/h-ish after wind2m
+    const wind = data.wind || [];
     const gust = data.gust || [];
     const uv = data.uv || [];
     const isDay = data.isDay || [];
-
     function tAt(i) {
       try { return fmtTime(data.times[i], S.timeFmt); } catch (_) { return ''; }
     }
-    function add(label, i, sev) {
-      items.push({ label, when: tAt(i), severity: sev, i });
+    function add(label, i, sev, groupName) {
+      items.push({
+        label: (groupName ? groupName + ': ' : '') + label,
+        when: tAt(i), whenLabel: 'from ' + tAt(i), severity: sev, i
+      });
     }
 
-    for (let i = 0; i < n; i++) {
-      const tc = temp[i];
-      const prev = i > 0 ? temp[i - 1] : tc;
-      const falling = tc != null && prev != null && tc < prev - 0.2;
-      const rising = tc != null && prev != null && tc > prev + 0.2;
-      const rr = rain[i] || 0;
-      const prob = rp[i] || 0;
-      const wv = wind[i] || 0;
-      const gv = gust[i] || 0;
-      const windKmh = S.speedUnit === 'mph' ? wv * 1.60934 : wv;
-      const gustKmh = S.speedUnit === 'mph' ? gv * 1.60934 : gv;
-      const strongWind = windKmh >= 40 || gustKmh >= 55;
-      const heavyRain = rr >= 4 || (rr >= 1.5 && prob >= 70);
-      const steadyRain = rr >= 0.4 || prob >= 60;
-      const hot = tc != null && tc > 30;
-      const strongSun = (uv[i] || 0) >= 6 && isDay[i];
+    for (const g of S.warnings.groups) {
+      if (!g.enabled) continue;
+      const enabledKinds = new Set((g.rules || []).filter(r => r.enabled).map(r => r.kind));
+      const enabledRules = (g.rules || []).filter(r => r.enabled);
 
-      // STOP: <3°C & falling / steady rain / heavy rain / >30 / strong sun / drying wind
-      if (tc != null && tc < 3 && (falling || tc <= prev)) add('STOP: cold (<3°C)', i, 'forget');
-      if (heavyRain) add('STOP: heavy rain', i, 'forget');
-      else if (steadyRain) add('STOP: steady rain', i, 'high');
-      if (hot) add('STOP: heat (>30°C)', i, 'high');
-      if (strongSun) add('STOP: strong sun', i, 'slight');
-      if (strongWind) add('STOP: drying wind', i, 'high');
+      // Bricklaying preset kinds
+      if (g.preset === 'brick' || enabledKinds.has('brick-cold')) {
+        for (let i = 0; i < n; i++) {
+          const tc = temp[i];
+          const prev = i > 0 ? temp[i - 1] : tc;
+          const falling = tc != null && prev != null && tc < prev - 0.2;
+          const rising = tc != null && prev != null && tc > prev + 0.2;
+          const rr = rain[i] || 0;
+          const prob = rp[i] || 0;
+          const wv = wind[i] || 0;
+          const gv = gust[i] || 0;
+          const windKmh = S.speedUnit === 'mph' ? wv * 1.60934 : wv;
+          const gustKmh = S.speedUnit === 'mph' ? gv * 1.60934 : gv;
+          const ruleOn = k => enabledRules.some(r => r.kind === k);
 
-      // START: >2 & rising
-      if (tc != null && tc > 2 && rising) add('START: warming (>2°C rising)', i, 'clear');
+          if (ruleOn('brick-cold') && tc != null && tc < 3 && (falling || tc <= prev))
+            add('STOP: cold (<3°C)', i, 'forget', g.name);
+          if (ruleOn('brick-heavy-rain') && (rr >= 4 || (rr >= 1.5 && prob >= 70)))
+            add('STOP: heavy rain', i, 'forget', g.name);
+          else if (ruleOn('brick-steady-rain') && (rr >= 0.4 || prob >= 60))
+            add('STOP: steady rain', i, 'high', g.name);
+          if (ruleOn('brick-hot') && tc != null && tc > 30)
+            add('STOP: heat (>30°C)', i, 'high', g.name);
+          if (ruleOn('brick-sun') && (uv[i] || 0) >= 6 && isDay[i])
+            add('STOP: strong sun', i, 'slight', g.name);
+          if (ruleOn('brick-wind') && (windKmh >= 40 || gustKmh >= 55))
+            add('STOP: drying wind', i, 'high', g.name);
+          if (ruleOn('brick-start') && tc != null && tc > 2 && rising)
+            add('START: warming (>2°C rising)', i, 'clear', g.name);
+          if (ruleOn('brick-mortar') && tc != null && tc < 4)
+            add('MORTAR DRYING risk (<4°C)', i, 'slight', g.name);
+        }
+      }
 
-      // MORTAR DRYING: <4
-      if (tc != null && tc < 4) add('MORTAR DRYING risk (<4°C)', i, 'slight');
+      // Simple metric rules (sailing + future custom)
+      for (const r of enabledRules) {
+        if (r.kind !== 'simple') continue;
+        for (let i = 0; i < n; i++) {
+          const val = sampleMetric(data, r.metric, i);
+          if (cmp(r.op, val, r.value)) {
+            add(r.label || (r.metric + ' ' + r.op + ' ' + r.value), i, r.severity || 'slight', g.name);
+            break; // first time in window
+          }
+        }
+      }
     }
 
-    // de-dupe consecutive same labels
     const dedup = [];
     for (const it of items) {
       const last = dedup[dedup.length - 1];
@@ -1121,36 +1316,92 @@ canvas { width: 100%; height: 100%; display: block; }
     if (dedup.some(x => x.severity === 'forget')) level = 'forget';
     else if (dedup.some(x => x.severity === 'high')) level = 'high';
     else if (dedup.some(x => x.severity === 'slight')) level = 'slight';
-    return { level, items: dedup.slice(0, 12) };
+    return { level, items: dedup.slice(0, 16) };
   }
 
-  function updateTradeUI() {
-    const row = $('tradeBtnRow');
-    const btn = $('tradeBtn');
+  function warningsActive() {
+    ensureWarnings();
+    return !!(S.warnings.master && S.warnings.groups.some(g => g.enabled && (g.rules || []).some(r => r.enabled)));
+  }
+
+  function updateCustomUI() {
+    ensureWarnings();
+    const btn = $('customTopBtn');
+    if (btn) btn.classList.toggle('has-warn', warningsActive());
+    if ($('warnMaster')) $('warnMaster').checked = !!S.warnings.master;
+    renderWarnGroups();
     const ov = $('tradeOverlay');
-    if (!row || !btn) return;
-    if (S.trade === 'brick') {
-      row.style.display = '';
-      btn.textContent = '🧱 Bricklaying';
-      btn.classList.toggle('on', !!S.tradeOpen);
-    } else {
-      row.style.display = 'none';
-      S.tradeOpen = false;
-    }
     if (ov) {
-      ov.classList.toggle('open', !!S.tradeOpen && S.trade === 'brick');
-      ov.setAttribute('aria-hidden', S.tradeOpen ? 'false' : 'true');
+      ov.classList.toggle('open', !!S.warnOpen);
+      ov.setAttribute('aria-hidden', S.warnOpen ? 'false' : 'true');
     }
-    if (S.tradeOpen && S.trade === 'brick') renderTradeOverlay();
+    if (S.warnOpen) renderWarnOverlay();
   }
 
-  function renderTradeOverlay() {
+  function renderWarnGroups() {
+    const host = $('warnGroups');
+    if (!host) return;
+    ensureWarnings();
+    host.innerHTML = '';
+    if (!S.warnings.groups.length) {
+      host.innerHTML = '<p style="color:var(--muted);font-size:13px">No groups yet. Add a preset below.</p>';
+      return;
+    }
+    S.warnings.groups.forEach((g, gi) => {
+      const box = document.createElement('div');
+      box.className = 'warn-group';
+      const head = document.createElement('div');
+      head.className = 'warn-group-head';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!g.enabled;
+      cb.addEventListener('change', () => {
+        g.enabled = cb.checked;
+        saveSettings();
+        updateCustomUI();
+      });
+      const title = document.createElement('strong');
+      title.textContent = g.name;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = 'Remove';
+      del.addEventListener('click', () => {
+        S.warnings.groups.splice(gi, 1);
+        saveSettings();
+        updateCustomUI();
+      });
+      head.appendChild(cb);
+      head.appendChild(title);
+      head.appendChild(del);
+      box.appendChild(head);
+      (g.rules || []).forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'warn-rule';
+        const rcb = document.createElement('input');
+        rcb.type = 'checkbox';
+        rcb.checked = !!r.enabled;
+        rcb.addEventListener('change', () => {
+          r.enabled = rcb.checked;
+          saveSettings();
+          updateCustomUI();
+        });
+        const lab = document.createElement('span');
+        lab.textContent = r.label + (r.severity ? ' · ' + r.severity : '');
+        row.appendChild(rcb);
+        row.appendChild(lab);
+        box.appendChild(row);
+      });
+      host.appendChild(box);
+    });
+  }
+
+  function renderWarnOverlay() {
     const data = activeData() || S.data1;
-    const res = evalBricklaying(data);
+    const res = evalWarnings(data);
     const levelEl = $('tradeLevel');
     const list = $('tradeList');
     const title = $('tradeTitle');
-    if (title) title.textContent = 'Bricklaying';
+    if (title) title.textContent = 'Custom warnings';
     if (levelEl) {
       levelEl.className = 'trade-level ' + res.level;
       levelEl.textContent = ({
@@ -1159,31 +1410,29 @@ canvas { width: 100%; height: 100%; display: block; }
     }
     if (list) {
       list.innerHTML = '';
+      const legend = document.createElement('div');
+      legend.style.cssText = 'font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.35';
+      legend.textContent = 'Times show when each condition starts in this window. Close with ✕ or Show active warnings again.';
+      list.appendChild(legend);
       if (!res.items.length) {
-        list.innerHTML = '<div class="trade-item"><span>No timed warnings in this window</span></div>';
+        const empty = document.createElement('div');
+        empty.className = 'trade-item';
+        empty.innerHTML = '<span>No timed warnings (or master/groups off)</span>';
+        list.appendChild(empty);
       } else {
         res.items.forEach(it => {
           const div = document.createElement('div');
           div.className = 'trade-item';
-          div.innerHTML = '<span>' + it.label + '</span><span class="when">' + it.when + '</span>';
+          div.innerHTML = '<span>' + it.label + '</span><span class="when">' + (it.whenLabel || ('from ' + it.when)) + '</span>';
           list.appendChild(div);
         });
       }
     }
   }
 
-  let tradeCloseTimer = null;
-  function toggleTradeOverlay() {
-    if (S.trade !== 'brick') return;
-    S.tradeOpen = !S.tradeOpen;
-    updateTradeUI();
-    if (tradeCloseTimer) clearTimeout(tradeCloseTimer);
-    if (S.tradeOpen) {
-      tradeCloseTimer = setTimeout(() => {
-        S.tradeOpen = false;
-        updateTradeUI();
-      }, 5000);
-    }
+  function toggleWarnOverlay() {
+    S.warnOpen = !S.warnOpen;
+    updateCustomUI();
   }
 
   async function backgroundSourceCheck() {
@@ -1906,6 +2155,7 @@ canvas { width: 100%; height: 100%; display: block; }
 
     // ----- TEMP -----
     if (key === 'temp') {
+      const pal = graphPal('temp');
       const t = seriesTemp(d1.temp);
       const f = seriesTemp(d1.feels);
       const all = t.concat(f).filter(v => v != null);
@@ -1914,17 +2164,15 @@ canvas { width: 100%; height: 100%; display: block; }
       if (maxV > 50 && S.tempUnit === 'C') maxV = 50;
       yAt = v => padT + (1 - (v - minV) / (maxV - minV || 1)) * gH;
 
-      // zero shading
       if (minV < 0 && maxV > 0) {
         const y0 = yAt(0);
         ctx.fillStyle = 'rgba(52,152,219,0.12)';
         ctx.fillRect(padL, y0, gW, padT + gH - y0);
       }
-      if (!focusDashed) fillUnder(t, 'rgba(231,76,60,0.15)', yAt(minV));
-      line(t, '#e74c3c', 2, focusDashed);
-      line(f, '#e67e22', 1.5, focusDashed);
+      if (!focusDashed) fillUnder(t, pal.fill, yAt(minV));
+      line(t, pal.main, 2, focusDashed);
+      line(f, pal.sec, 1.5, focusDashed);
 
-      // high / low of actual (no degree symbol – unit already by icon)
       let hi = -Infinity, lo = Infinity, hiI = 0, loI = 0;
       t.forEach((v, i) => {
         if (v == null) return;
@@ -1933,12 +2181,11 @@ canvas { width: 100%; height: 100%; display: block; }
       });
       if (hi > -Infinity) {
         const txt = (S.tempUnit === 'C' && hi >= 50) ? '50+' : String(Math.round(hi));
-        addPill(xAt(hiI), yAt(hi), txt, '#e74c3c');
+        addPill(xAt(hiI), yAt(hi), txt, pal.main);
       }
       if (lo < Infinity && lo !== hi) {
-        addPill(xAt(loI), yAt(lo), String(Math.round(lo)), '#e74c3c');
+        addPill(xAt(loI), yAt(lo), String(Math.round(lo)), pal.main);
       }
-      // feels max diff
       let maxDiff = 0, diffI = 0, diffSign = 0;
       for (let i = 0; i < n; i++) {
         if (t[i] == null || f[i] == null) continue;
@@ -1947,10 +2194,8 @@ canvas { width: 100%; height: 100%; display: block; }
       }
       if (maxDiff !== 0) {
         const arrow = diffSign > 0 ? '▲' : '▼';
-        addPill(xAt(diffI), yAt(f[diffI]), arrow + '\u2002' + Math.round(Math.abs(maxDiff)), '#e67e22', true);
+        addPill(xAt(diffI), yAt(f[diffI]), arrow + '\u2002' + Math.round(Math.abs(maxDiff)), pal.sec, true);
       }
-
-      // overlay
       if (d2) {
         const t2 = seriesTemp(d2.temp);
         line(t2, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
@@ -1959,23 +2204,22 @@ canvas { width: 100%; height: 100%; display: block; }
 
     // ----- RAIN / HUMIDITY -----
     else if (key === 'rain') {
+      const pal = graphPal('rain');
       minV = 0; maxV = 100;
-      // leave extra top room so 100% sits below icon row
       const rainTop = padT + 14;
       const rainH = Math.max(20, gH - 14);
       yAt = v => rainTop + (1 - (v - minV) / 100) * rainH;
       const rp = d1.rainProb.map(v => v == null ? null : Math.min(100, v));
       const hu = d1.humidity;
-      if (!focusDashed) fillUnder(rp, 'rgba(52,152,219,0.2)', yAt(0));
-      line(rp, '#3498db', 2, focusDashed);
-      line(hu, '#1abc9c', 2, focusDashed);
+      if (!focusDashed) fillUnder(rp, pal.fill, yAt(0));
+      line(rp, pal.main, 2, focusDashed);
+      line(hu, pal.sec, 2, focusDashed);
 
-      // place peak first (bottom), then High/Low prefer up if near bottom so they don't hide behind peak
       const precip = d1.precip || [];
       let peak = 0, total = 0, peakI = 0;
       precip.forEach((v, i) => { if (v != null) { if (v > peak) { peak = v; peakI = i; } total += v; } });
       if (peak > 0) {
-        addPill(xAt(peakI), H - 12, t().peak + ' ' + peak.toFixed(1) + t().mmh, '#3498db', true, 'side');
+        addPill(xAt(peakI), H - 12, t().peak + ' ' + peak.toFixed(1) + t().mmh, pal.main, true, 'side');
       }
 
       let hiR = -1, loR = 101, hiRi = 0, loRi = 0;
@@ -1986,11 +2230,11 @@ canvas { width: 100%; height: 100%; display: block; }
       });
       if (hiR >= 0) {
         const y = yAt(hiR);
-        addPill(xAt(hiRi), y, Math.round(hiR), '#3498db', false, y > H * 0.55 ? 'up' : 'line');
+        addPill(xAt(hiRi), y, Math.round(hiR), pal.main, false, y > H * 0.55 ? 'up' : 'line');
       }
       if (loR <= 100 && loR !== hiR) {
         const y = yAt(loR);
-        addPill(xAt(loRi), y, Math.round(loR), '#3498db', false, y > H * 0.55 ? 'up' : 'line');
+        addPill(xAt(loRi), y, Math.round(loR), pal.main, false, y > H * 0.55 ? 'up' : 'line');
       }
 
       let hiH = -1, loH = 101, hiHi = 0, loHi = 0;
@@ -2001,19 +2245,18 @@ canvas { width: 100%; height: 100%; display: block; }
       });
       if (hiH >= 0) {
         const y = yAt(hiH);
-        addPill(xAt(hiHi), y, Math.round(hiH), '#1abc9c', false, y > H * 0.55 ? 'up' : 'line');
+        addPill(xAt(hiHi), y, Math.round(hiH), pal.sec, false, y > H * 0.55 ? 'up' : 'line');
       }
       if (loH <= 100 && loH !== hiH) {
         const y = yAt(loH);
-        addPill(xAt(loHi), y, Math.round(loH), '#1abc9c', false, y > H * 0.55 ? 'up' : 'line');
+        addPill(xAt(loHi), y, Math.round(loH), pal.sec, false, y > H * 0.55 ? 'up' : 'line');
       }
       if (total > 0) {
-        // level with icon, just below time labels, above 100% humidity line
         const p = document.createElement('div');
         p.className = 'pill sec' + (focusDashed ? ' dotted' : '');
         p.textContent = total.toFixed(1) + t().mm24;
-        p.style.borderColor = '#3498db';
-        p.style.color = '#3498db';
+        p.style.borderColor = pal.main;
+        p.style.color = pal.main;
         p.style.visibility = 'hidden';
         card.appendChild(p);
         const pw = p.offsetWidth || 64;
@@ -2046,6 +2289,7 @@ canvas { width: 100%; height: 100%; display: block; }
 
     // ----- WIND -----
     else if (key === 'wind') {
+      const pal = graphPal('wind');
       const w = seriesWind(d1.wind);
       const g = seriesWind(d1.gust);
       const all = w.concat(g).filter(v => v != null);
@@ -2054,9 +2298,9 @@ canvas { width: 100%; height: 100%; display: block; }
       if (maxV > 75) maxV = 75;
       yAt = v => padT + (1 - (v - minV) / (maxV - minV || 1)) * gH;
 
-      if (!focusDashed) fillUnder(w, 'rgba(180,180,190,0.18)', yAt(0));
-      line(w, '#e8e8ec', 2.2, focusDashed);
-      line(g, '#a0a0a8', 1.6, focusDashed);
+      if (!focusDashed) fillUnder(w, pal.fill, yAt(0));
+      line(w, pal.main, 2.2, focusDashed);
+      line(g, pal.sec, 1.6, focusDashed);
 
       // 35 mph / ~56 kmh warning only if gust actually reaches it
       const warn = S.speedUnit === 'mph' ? 35 : 56;
@@ -2081,16 +2325,15 @@ canvas { width: 100%; height: 100%; display: block; }
       });
       if (hiW >= 0) {
         const txt = hiW >= 75 ? '75+' : String(Math.round(hiW));
-        addPill(xAt(hiWi), yAt(hiW), txt, '#e8e8ec');
+        addPill(xAt(hiWi), yAt(hiW), txt, pal.main);
       }
       if (loW < 1e9 && loW !== hiW && loW < 75) {
-        addPill(xAt(loWi), yAt(loW), String(Math.round(loW)), '#c8c8d0');
+        addPill(xAt(loWi), yAt(loW), String(Math.round(loW)), pal.soft || pal.sec);
       }
 
       let hiG = -1, hiGi = 0;
       g.forEach((v, i) => { if (v != null && v > hiG) { hiG = v; hiGi = i; } });
-      // gust secondary – prefer up to avoid sitting on wind High
-      if (hiG >= 0) addPill(xAt(hiGi), yAt(hiG), String(Math.round(hiG)), '#a0a0a8', true, 'up');
+      if (hiG >= 0) addPill(xAt(hiGi), yAt(hiG), String(Math.round(hiG)), pal.sec, true, 'up');
 
       // direction arrows
       const da = $('da-' + key);
@@ -2114,23 +2357,23 @@ canvas { width: 100%; height: 100%; display: block; }
 
     // ----- VISIBILITY -----
     else if (key === 'vis') {
+      const pal = graphPal('vis');
       const v = seriesVis(d1.vis);
       minV = 0;
       maxV = S.speedUnit === 'mph' ? 20 : 32;
       yAt = val => padT + (1 - (val - minV) / (maxV - minV || 1)) * gH;
 
-      // amber/orange early-warning band 0–3 km, red under 1 km
       const thr3 = S.speedUnit === 'mph' ? 1.86 : 3;
       const thr1 = S.speedUnit === 'mph' ? 0.62 : 1;
       const y3 = yAt(thr3);
-      ctx.fillStyle = 'rgba(243,156,18,0.28)'; // stronger amber
+      ctx.fillStyle = 'rgba(243,156,18,0.28)';
       ctx.fillRect(padL, y3, gW, H - y3);
       const y1 = yAt(thr1);
       ctx.fillStyle = 'rgba(231,76,60,0.28)';
       ctx.fillRect(padL, y1, gW, H - y1);
 
-      if (!focusDashed) fillUnder(v.map(x => x == null ? null : Math.min(x, maxV)), 'rgba(46,204,113,0.15)', yAt(0));
-      line(v.map(x => x == null ? null : Math.min(x, maxV)), '#2ecc71', 2, focusDashed);
+      if (!focusDashed) fillUnder(v.map(x => x == null ? null : Math.min(x, maxV)), pal.fill, yAt(0));
+      line(v.map(x => x == null ? null : Math.min(x, maxV)), pal.main, 2, focusDashed);
 
       let hi = -1, lo = 1e9, hiI = 0, loI = 0;
       v.forEach((val, i) => {
@@ -2140,11 +2383,10 @@ canvas { width: 100%; height: 100%; display: block; }
       });
       if (hi >= 0) {
         const txt = hi >= maxV ? (maxV + '+') : String(Math.round(hi));
-        addPill(xAt(hiI), yAt(Math.min(hi, maxV)), txt, '#2ecc71');
+        addPill(xAt(hiI), yAt(Math.min(hi, maxV)), txt, pal.main);
       }
       if (lo < 1e9 && lo !== hi) {
-        const col = lo < thr1 ? '#e74c3c' : (lo < thr3 ? '#e67e22' : '#2ecc71');
-        // integer only
+        const col = lo < thr1 ? '#e74c3c' : (lo < thr3 ? '#e67e22' : pal.main);
         addPill(xAt(loI), yAt(lo), String(Math.round(lo)), col);
       }
 
@@ -2156,13 +2398,14 @@ canvas { width: 100%; height: 100%; display: block; }
 
     // ----- PRESSURE -----
     else if (key === 'pressure') {
+      const pal = graphPal('pressure');
       const p = d1.pressure;
       const valid = p.filter(v => v != null);
       if (!valid.length) return;
       minV = Math.min(...valid) - 10;
       maxV = Math.max(...valid) + 10;
       yAt = v => padT + (1 - (v - minV) / (maxV - minV || 1)) * gH;
-      line(p, '#9b59b6', 2, focusDashed);
+      line(p, pal.main, 2, focusDashed);
 
       let hi = -1, lo = 1e9, hiI = 0, loI = 0;
       p.forEach((v, i) => {
@@ -2170,15 +2413,14 @@ canvas { width: 100%; height: 100%; display: block; }
         if (v > hi) { hi = v; hiI = i; }
         if (v < lo) { lo = v; loI = i; }
       });
-      if (hi >= 0) addPill(xAt(hiI), yAt(hi), Math.round(hi), '#9b59b6');
-      if (lo < 1e9 && lo !== hi) addPill(xAt(loI), yAt(lo), Math.round(lo), '#9b59b6');
+      if (hi >= 0) addPill(xAt(hiI), yAt(hi), Math.round(hi), pal.main);
+      if (lo < 1e9 && lo !== hi) addPill(xAt(loI), yAt(lo), Math.round(lo), pal.main);
 
-      // 3 hPa in 3 h change
       for (let i = 3; i < n; i++) {
         if (p[i] == null || p[i-3] == null) continue;
         const d = p[i] - p[i-3];
         if (Math.abs(d) >= 3) {
-          addPill(xAt(i), yAt(p[i]), (d > 0 ? '+' : '') + d.toFixed(0) + ' ' + t().in3h, '#9b59b6', true);
+          addPill(xAt(i), yAt(p[i]), (d > 0 ? '+' : '') + d.toFixed(0) + ' ' + t().in3h, pal.main, true);
           break;
         }
       }
@@ -2189,15 +2431,14 @@ canvas { width: 100%; height: 100%; display: block; }
 
     // ----- UV -----
     else if (key === 'uv') {
+      const pal = graphPal('uv');
       const u = d1.uv.map(v => (v == null || v < 0) ? 0 : v);
       minV = 0; maxV = 12;
       yAt = v => padT + (1 - v / 12) * gH;
-      // only day
       const dayU = u.map((v, i) => (d1.isDay[i] ? v : 0));
-      fillUnder(dayU, 'rgba(243,156,18,0.2)', yAt(0));
-      line(dayU, '#f39c12', 2, focusDashed);
+      fillUnder(dayU, pal.fill, yAt(0));
+      line(dayU, pal.main, 2, focusDashed);
 
-      // thresholds
       [3, 5].forEach(th => {
         const y = yAt(th);
         ctx.beginPath();
@@ -2210,7 +2451,7 @@ canvas { width: 100%; height: 100%; display: block; }
 
       let hi = -1, hiI = 0;
       dayU.forEach((v, i) => { if (v > hi) { hi = v; hiI = i; } });
-      if (hi > 0) addPill(xAt(hiI), yAt(hi), hi.toFixed(1), '#f39c12');
+      if (hi > 0) addPill(xAt(hiI), yAt(hi), hi.toFixed(1), pal.main);
       if (d2 && d2.uv) {
         const u2 = d2.uv.map(v => (v == null || v < 0) ? 0 : v);
         const dayU2 = u2.map((v, i) => (d2.isDay && d2.isDay[i] ? v : v));
@@ -2337,7 +2578,7 @@ canvas { width: 100%; height: 100%; display: block; }
       updateViewButton();
       updateTzCue();
       updateLocLabel();
-      updateTradeUI();
+      updateCustomUI();
       drawAll();
       // Priority 2: quiet source check in background (does not block UI)
       setTimeout(() => { backgroundSourceCheck(); }, 50);
@@ -2364,6 +2605,10 @@ canvas { width: 100%; height: 100%; display: block; }
   function closeExp() {
     document.querySelectorAll('.expander').forEach(e => e.classList.remove('open'));
     document.querySelectorAll('.top-btn').forEach(b => b.classList.remove('active'));
+    if (S.warnOpen) {
+      S.warnOpen = false;
+      updateCustomUI();
+    }
   }
 
   document.querySelectorAll('.top-btn').forEach(btn => {
@@ -2454,29 +2699,37 @@ canvas { width: 100%; height: 100%; display: block; }
   $('timeFmt').addEventListener('change', e => { S.timeFmt = e.target.value; $('ts').textContent = fmtDate(S.now); updateLocLabel(); saveSettings(); drawAll(); });
   $('speedUnit').addEventListener('change', e => { S.speedUnit = e.target.value; saveSettings(); drawAll(); });
   $('tempUnit').addEventListener('change', e => { S.tempUnit = e.target.value; saveSettings(); drawAll(); });
-  if ($('tradeSel')) {
-    $('tradeSel').value = S.trade || '';
-    $('tradeSel').addEventListener('change', e => {
-      S.trade = e.target.value || '';
-      S.tradeOpen = false;
+  if ($('resetColors')) $('resetColors').addEventListener('click', () => resetGraphColors());
+  if ($('warnMaster')) {
+    $('warnMaster').addEventListener('change', () => {
+      ensureWarnings();
+      S.warnings.master = $('warnMaster').checked;
       saveSettings();
-      updateTradeUI();
+      updateCustomUI();
     });
   }
-  if ($('tradeBtn')) $('tradeBtn').addEventListener('click', () => toggleTradeOverlay());
-  document.querySelectorAll('.appear-chip').forEach(ch => {
-    ch.addEventListener('click', () => {
-      const gs = ch.getAttribute('data-gs');
-      const pal = ch.getAttribute('data-pal');
-      if (gs === '0') S.greyscale = false;
-      if (gs === '1') S.greyscale = true;
-      if (pal === 'reset') { S.palette = 'red'; S.greyscale = false; }
-      else if (pal) S.palette = pal;
-      applyAppearance();
+  if ($('warnAddPreset')) {
+    $('warnAddPreset').addEventListener('click', () => {
+      ensureWarnings();
+      const key = $('warnPreset') && $('warnPreset').value;
+      if (!key) return;
+      const g = presetGroup(key);
+      if (!g) return;
+      // avoid exact duplicate names stacking endlessly without user intent — still allow multiple
+      S.warnings.groups.push(g);
+      S.warnings.master = true;
+      if ($('warnPreset')) $('warnPreset').value = '';
       saveSettings();
-      drawAll();
+      updateCustomUI();
     });
-  });
+  }
+  if ($('warnShowNow')) {
+    $('warnShowNow').addEventListener('click', () => {
+      closeExp();
+      S.warnOpen = true;
+      updateCustomUI();
+    });
+  }
 
   $('toggleSet').addEventListener('click', () => {
     S.showExtra = !S.showExtra;
@@ -2488,15 +2741,40 @@ canvas { width: 100%; height: 100%; display: block; }
   // graph order list
   function renderOrderList() {
     const ul = $('orderList');
+    if (!ul) return;
+    ensureGraphColors();
     ul.innerHTML = '';
+    const opts = [
+      ['red','Red'],['blue','Blue'],['green','Green'],['purple','Purple'],
+      ['orange','Orange'],['yellow','Yellow'],['grey','Greyscale']
+    ];
     S.graphOrder.forEach((k, i) => {
       const li = document.createElement('li');
       const lab = GRAPH_DEFS[k]?.label[S.lang] || k;
-      li.innerHTML = `<span>${i < 4 ? '★ ' : ''}${lab}</span>
-        <span>
-          <button class="up" data-i="${i}">↑</button>
-          <button class="down" data-i="${i}">↓</button>
-        </span>`;
+      const cur = S.graphColors[k] || DEFAULT_GRAPH_COLORS[k] || 'grey';
+      const sel = document.createElement('select');
+      sel.className = 'graph-col';
+      sel.dataset.key = k;
+      opts.forEach(([val, name]) => {
+        const o = document.createElement('option');
+        o.value = val; o.textContent = name;
+        if (val === cur) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', () => {
+        S.graphColors[k] = sel.value;
+        saveSettings();
+        drawAll();
+      });
+      const labSpan = document.createElement('span');
+      labSpan.className = 'ord-lab';
+      labSpan.textContent = (i < 4 ? '★ ' : '') + lab;
+      const btns = document.createElement('span');
+      btns.className = 'ord-btns';
+      btns.innerHTML = `<button type="button" class="up" data-i="${i}">↑</button><button type="button" class="down" data-i="${i}">↓</button>`;
+      li.appendChild(labSpan);
+      li.appendChild(sel);
+      li.appendChild(btns);
       ul.appendChild(li);
     });
     ul.querySelectorAll('.up').forEach(b => b.onclick = () => {
@@ -2532,8 +2810,7 @@ canvas { width: 100%; height: 100%; display: block; }
     if ($('speedUnit')) $('speedUnit').value = S.speedUnit;
     if ($('tempUnit')) $('tempUnit').value = S.tempUnit;
     if ($('showOverlay')) $('showOverlay').checked = !!S.showOverlay;
-    if ($('tradeSel')) $('tradeSel').value = S.trade || '';
-    updateTradeUI();
+    updateCustomUI();
     if (S.loc1) {
       $('loc1Input').value = S.loc1.name || '';
       $('nick1').value = S.loc1.nick || '';
