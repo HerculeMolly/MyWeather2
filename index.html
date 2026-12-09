@@ -648,7 +648,7 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="close-exp">✕</button>
     <h3 id="t-custom">Custom warnings</h3>
     <p style="font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.4">
-      Build groups of weather rules (or start from a preset). Toggle groups or single rules. Does not change display settings.
+      All alert thresholds live here (presets or your own rules). Graphs stay pure forecast. Toggle groups or rules; ⚠ lights when something in the current window is near or met.
     </p>
     <div class="row">
       <input type="checkbox" id="warnMaster">
@@ -659,6 +659,7 @@ canvas { width: 100%; height: 100%; display: block; }
     <div class="warn-presets">
       <button type="button" id="addBrick" data-preset="brick">+ Bricklaying</button>
       <button type="button" id="addSailing" data-preset="sailing">+ Sailing</button>
+      <button type="button" id="addSun" data-preset="sun">+ Sun / skin</button>
     </div>
     <div class="warn-add" id="warnAddBox">
       <strong style="font-size:13px">Add a simple rule</strong>
@@ -907,7 +908,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '<p>Toggle between the two in the header to see full metrics for the 2nd place with <b>their</b> clock, daylight and midnight. Times sit above each name; zones sit by each place.</p>' +
         '<p>Graphs start at <b>Now</b> and look forward 3, 6, 12 or 24 hours. Time labels always show clean clock times.</p>' +
         '<p><b>📍</b> places · <b>⚙️</b> UI settings · <b>🔧</b> custom rule groups · <b>⚠</b> (when armed) toggles live warnings · <b>📖</b> guide · <b>▼</b> main ↔ extra graphs.</p>' +
-        '<p>Yellow band = daylight for the active view. Wind is estimated near surface (~0.85 × 10 m). Warnings are for planning only.</p>'
+        '<p>Yellow band = daylight for the active view. Wind is estimated near surface (~0.85 × 10 m). Graphs show forecast only; all alert thresholds live under 🔧 Custom (opt-in). Warnings are for planning only — not medical advice.</p>'
     },
     fr: {
       loc: 'Lieux', loc1: 'Premier lieu (Moi)', loc2: 'Deuxième lieu (Eux)',
@@ -1348,6 +1349,16 @@ canvas { width: 100%; height: 100%; display: block; }
         ]
       };
     }
+    if (key === 'sun') {
+      return {
+        id: uid(), name: 'Sun / skin', enabled: true, preset: 'sun',
+        rules: [
+          { id: uid(), label: 'UV ≥ 3 (moderate — seek shade midday)', enabled: true, severity: 'slight', kind: 'simple', metric: 'uv', op: 'gte', value: 3 },
+          { id: uid(), label: 'UV ≥ 6 (high — limit strong sun)', enabled: true, severity: 'high', kind: 'simple', metric: 'uv', op: 'gte', value: 6 },
+          { id: uid(), label: 'UV ≥ 8 (very high — extra protection)', enabled: true, severity: 'forget', kind: 'simple', metric: 'uv', op: 'gte', value: 8 }
+        ]
+      };
+    }
     return null;
   }
   function defaultWarningsWithPreset(key) {
@@ -1381,6 +1392,7 @@ canvas { width: 100%; height: 100%; display: block; }
     if (metric === 'gust') return toMph(data.gust ? data.gust[i] : null);
     if (metric === 'vis_km') return toKm(null);
     if (metric === 'uv') return data.uv ? data.uv[i] : null;
+    if (metric === 'aqi') return data.aqi ? data.aqi[i] : null;
     if (metric === 'humidity') return data.humidity ? data.humidity[i] : null;
     return null;
   }
@@ -1416,13 +1428,33 @@ canvas { width: 100%; height: 100%; display: block; }
     function tAt(i) {
       try { return fmtTime(data.times[i], S.timeFmt); } catch (_) { return ''; }
     }
+    function dayKeyInTz(d, tz) {
+      try {
+        const fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: tz || undefined, year: 'numeric', month: '2-digit', day: '2-digit'
+        });
+        return fmt.format(d);
+      } catch (_) {
+        return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+      }
+    }
+    function whenLabelFor(i) {
+      const tm = data.times[i];
+      const clock = tAt(i);
+      if (!(tm instanceof Date)) return 'from ' + clock;
+      const tz = data.timezone || locTZ();
+      const nowDay = dayKeyInTz(S.now, tz);
+      const eventDay = dayKeyInTz(tm, tz);
+      if (eventDay > nowDay) return 'from ' + clock + ' tom';
+      return 'from ' + clock;
+    }
     function add(key, label, i, sev, groupName) {
       const sk = (groupName || '') + '|' + key;
       if (seen.has(sk)) return;
       seen.add(sk);
       items.push({
         label: (groupName ? groupName + ': ' : '') + label,
-        when: tAt(i), whenLabel: 'from ' + tAt(i), severity: sev, i
+        when: tAt(i), whenLabel: whenLabelFor(i), severity: sev, i
       });
     }
     function markNear() { near = true; }
@@ -1889,7 +1921,41 @@ canvas { width: 100%; height: 100%; display: block; }
     if (!r.ok) throw new Error('om-http');
     const j = await r.json();
     if (!j.hourly || !j.hourly.time) throw new Error('om-empty');
-    return normaliseOM(j);
+    const base = normaliseOM(j);
+    // AQ in parallel path — never fail the main forecast
+    try {
+      await mergeAirQuality(base, lat, lon);
+    } catch (_) {}
+    return base;
+  }
+
+  async function mergeAirQuality(data, lat, lon) {
+    if (!data || !data.times || !data.times.length) return data;
+    const params = new URLSearchParams({
+      latitude: lat, longitude: lon,
+      hourly: 'european_aqi,pm2_5',
+      timezone: 'auto',
+      forecast_days: 3
+    });
+    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?${params}`;
+    const r = await fetch(url, { signal: fetchTimeout(8000) });
+    if (!r.ok) return data;
+    const j = await r.json();
+    if (!j.hourly || !j.hourly.time) return data;
+    const off = j.utc_offset_seconds != null ? j.utc_offset_seconds : (data.utcOffset || 0);
+    const aqTimes = (j.hourly.time || []).map(t => parseOMLocal(t, off));
+    const eaqi = j.hourly.european_aqi || [];
+    // map AQ samples onto forecast hours (nearest hour)
+    data.aqi = data.times.map(t => {
+      if (!(t instanceof Date) || isNaN(+t)) return null;
+      let best = null, bestD = 1e15;
+      for (let i = 0; i < aqTimes.length; i++) {
+        const d = Math.abs(+aqTimes[i] - +t);
+        if (d < bestD) { bestD = d; best = eaqi[i]; }
+      }
+      return bestD <= 90 * 60 * 1000 ? best : null; // within 90 min
+    });
+    return data;
   }
 
   async function fetchMET(lat, lon) {
@@ -1945,6 +2011,7 @@ canvas { width: 100%; height: 100%; display: block; }
       uv: h.uv_index || Array(n).fill(null),
       cloud: h.cloud_cover || Array(n).fill(null),
       isDay: h.is_day || Array(n).fill(1),
+      aqi: Array(n).fill(null),
       sun,
       timezone: j.timezone || null,
       utcOffset: off,
@@ -2021,8 +2088,11 @@ canvas { width: 100%; height: 100%; display: block; }
       vis: pick(data.vis),
       pressure: pick(data.pressure),
       uv: pick(data.uv),
+      aqi: pick(data.aqi || []),
       isDay: pick(data.isDay),
       sun: data.sun || [],
+      timezone: data.timezone || null,
+      utcOffset: data.utcOffset,
       t0: idx.length ? data.times[idx[0]].getTime() : now.getTime(),
       t1: idx.length ? data.times[idx[idx.length - 1]].getTime() : end.getTime(),
       source: data.source
@@ -2550,21 +2620,6 @@ canvas { width: 100%; height: 100%; display: block; }
       line(w, pal.main, 2.2, focusDashed);
       line(g, pal.sec, 1.6, focusDashed);
 
-      // 35 mph / ~56 kmh warning only if gust actually reaches it
-      const warn = S.speedUnit === 'mph' ? 35 : 56;
-      const maxGust = Math.max(...g.filter(v => v != null), 0);
-      if (maxGust >= warn) {
-        const yw = yAt(warn);
-        ctx.beginPath();
-        ctx.strokeStyle = 'rgba(231,76,60,0.55)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 3]);
-        ctx.moveTo(padL, yw); ctx.lineTo(padL + gW, yw);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        addPill(padL + 18, yw, String(warn), '#e74c3c', true);
-      }
-
       let hiW = -1, loW = 1e9, hiWi = 0, loWi = 0;
       w.forEach((v, i) => {
         if (v == null) return;
@@ -2611,15 +2666,6 @@ canvas { width: 100%; height: 100%; display: block; }
       maxV = S.speedUnit === 'mph' ? 20 : 32;
       yAt = val => padT + (1 - (val - minV) / (maxV - minV || 1)) * gH;
 
-      const thr3 = S.speedUnit === 'mph' ? 1.86 : 3;
-      const thr1 = S.speedUnit === 'mph' ? 0.62 : 1;
-      const y3 = yAt(thr3);
-      ctx.fillStyle = 'rgba(243,156,18,0.28)';
-      ctx.fillRect(padL, y3, gW, H - y3);
-      const y1 = yAt(thr1);
-      ctx.fillStyle = 'rgba(231,76,60,0.28)';
-      ctx.fillRect(padL, y1, gW, H - y1);
-
       if (!focusDashed) fillUnder(v.map(x => x == null ? null : Math.min(x, maxV)), pal.fill, yAt(0));
       line(v.map(x => x == null ? null : Math.min(x, maxV)), pal.main, 2, focusDashed);
 
@@ -2634,8 +2680,7 @@ canvas { width: 100%; height: 100%; display: block; }
         addPill(xAt(hiI), yAt(Math.min(hi, maxV)), txt, pal.main);
       }
       if (lo < 1e9 && lo !== hi) {
-        const col = lo < thr1 ? '#e74c3c' : (lo < thr3 ? '#e67e22' : pal.main);
-        addPill(xAt(loI), yAt(lo), String(Math.round(lo)), col);
+        addPill(xAt(loI), yAt(lo), String(Math.round(lo)), pal.main);
       }
 
       if (d2) {
@@ -2687,34 +2732,52 @@ canvas { width: 100%; height: 100%; display: block; }
       fillUnder(dayU, pal.fill, yAt(0));
       line(dayU, pal.main, 2, focusDashed);
 
-      [3, 5].forEach(th => {
-        const y = yAt(th);
-        ctx.beginPath();
-        ctx.strokeStyle = th >= 5 ? '#e74c3c' : 'rgba(230,126,34,0.6)';
-        ctx.lineWidth = th >= 5 ? 1.5 : 1;
-        ctx.moveTo(padL, y); ctx.lineTo(padL + gW, y);
-        ctx.stroke();
-      });
-      addPill(padL + 30, yAt(5), '5', '#e74c3c', true);
-
+      function fmtUv(v) {
+        if (v == null || v <= 0) return '0';
+        if (v < 1) return '<1';
+        return String(Math.round(v));
+      }
       let hi = -1, hiI = 0;
       dayU.forEach((v, i) => { if (v > hi) { hi = v; hiI = i; } });
-      if (hi > 0) addPill(xAt(hiI), yAt(hi), hi.toFixed(1), pal.main);
+      if (hi > 0) addPill(xAt(hiI), yAt(hi), fmtUv(hi), pal.main);
       if (d2 && d2.uv) {
         const u2 = d2.uv.map(v => (v == null || v < 0) ? 0 : v);
-        const dayU2 = u2.map((v, i) => (d2.isDay && d2.isDay[i] ? v : v));
+        const dayU2 = u2.map((v, i) => (d2.isDay && d2.isDay[i] ? v : 0));
         line(dayU2, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
       }
     }
 
-    // ----- AQ (simplified) -----
+    // ----- AQ (European AQI from Open-Meteo air-quality API) -----
     else if (key === 'aq') {
-      // Open-Meteo air quality would need separate endpoint; show placeholder message
-      ctx.fillStyle = '#666';
-      ctx.font = '12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(t().aqTitle, W/2, H/2 - 8);
-      ctx.fillText(t().aqSub, W/2, H/2 + 10);
+      const pal = graphPal('aq');
+      const series = (d1.aqi || []).map(v => v == null ? null : v);
+      const valid = series.filter(v => v != null);
+      if (!valid.length) {
+        ctx.fillStyle = '#666';
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t().aqTitle || 'Air quality', W/2, H/2 - 8);
+        ctx.fillText(t().aqSub || 'No data for this place', W/2, H/2 + 10);
+      } else {
+        minV = 0;
+        maxV = Math.max(100, ...valid);
+        if (maxV > 200) maxV = 200;
+        yAt = v => padT + (1 - (v - minV) / (maxV - minV || 1)) * gH;
+        if (!focusDashed) fillUnder(series.map(v => v == null ? null : Math.min(v, maxV)), pal.fill, yAt(0));
+        line(series.map(v => v == null ? null : Math.min(v, maxV)), pal.main, 2, focusDashed);
+        let hi = -1, lo = 1e9, hiI = 0, loI = 0;
+        series.forEach((v, i) => {
+          if (v == null) return;
+          if (v > hi) { hi = v; hiI = i; }
+          if (v < lo) { lo = v; loI = i; }
+        });
+        if (hi >= 0) addPill(xAt(hiI), yAt(Math.min(hi, maxV)), String(Math.round(hi)), pal.main);
+        if (lo < 1e9 && lo !== hi) addPill(xAt(loI), yAt(lo), String(Math.round(lo)), pal.main);
+        if (d2 && d2.aqi) {
+          const s2 = d2.aqi.map(v => v == null ? null : Math.min(v, maxV));
+          line(s2, '#5dade2', otherSolidBlue ? 2 : 1.5, !otherSolidBlue);
+        }
+      }
     }
 
     // midnight vertical line at continuous midX
@@ -2967,6 +3030,7 @@ canvas { width: 100%; height: 100%; display: block; }
   }
   if ($('addBrick')) $('addBrick').addEventListener('click', () => addPresetGroup('brick'));
   if ($('addSailing')) $('addSailing').addEventListener('click', () => addPresetGroup('sailing'));
+  if ($('addSun')) $('addSun').addEventListener('click', () => addPresetGroup('sun'));
   if ($('wrAddBtn')) {
     $('wrAddBtn').addEventListener('click', () => {
       ensureWarnings();
