@@ -32,6 +32,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body {
   height: 100%;
+  height: 100dvh;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -43,10 +44,14 @@ html, body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  height: 100dvh;
   max-width: 560px;
   margin: 0 auto;
-  padding: var(--safe-top) 8px var(--safe-bottom);
+  padding: max(var(--safe-top), 8px) 8px max(var(--safe-bottom), 8px);
+  padding-top: max(var(--safe-top), 12px);
   position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 /* Header */
 .header {
@@ -180,19 +185,19 @@ html, body {
   padding-top: 14px; align-self: flex-start;
 }
 .loc-warn-btn {
-  display: none; flex-shrink: 0; align-self: center;
+  display: flex; flex-shrink: 0; align-self: center; align-items: center; justify-content: center;
   width: 36px; height: 36px; margin-left: auto;
   border-radius: 10px; border: 1.5px solid var(--border);
-  background: #222228; color: #888; font-size: 16px;
-  cursor: pointer; padding: 0;
+  background: #222228; color: #666; font-size: 16px;
+  cursor: pointer; padding: 0; opacity: 0.55;
 }
-.loc-warn-btn.show { display: flex; align-items: center; justify-content: center; }
 .loc-warn-btn.near {
-  color: #e8b84a; border-color: #e8b84a; background: #2a2418;
+  color: #e8b84a; border-color: #e8b84a; background: #2a2418; opacity: 1;
 }
 .loc-warn-btn.hit {
-  color: #ff6b6b; border-color: #e74c3c; background: #2a1818;
+  color: #ff6b6b; border-color: #e74c3c; background: #2a1818; opacity: 1;
 }
+.loc-warn-btn.on { box-shadow: 0 0 0 1px rgba(255,255,255,0.12); opacity: 1; }
 .loc-warn-btn.on.near { box-shadow: 0 0 0 1px rgba(232,184,74,0.45); }
 .loc-warn-btn.on.hit { box-shadow: 0 0 0 1px rgba(231,76,60,0.5); }
 .loc-warn-btn:active { transform: scale(0.95); }
@@ -260,9 +265,10 @@ html, body {
   font-weight: 700; font-size: 12px; margin-bottom: 10px;
 }
 .trade-level.clear { background: #1e3d2f; color: #2ecc71; }
-.trade-level.slight { background: #3d3518; color: #f1c40f; }
-.trade-level.high { background: #3d2818; color: #e67e22; }
-.trade-level.forget { background: #3d1818; color: #e74c3c; }
+.trade-level.slight { background: #1e3d28; color: #a8e6a0; }
+.trade-level.high { background: #3d1818; color: #e74c3c; }
+.trade-level.forget { background: #4a1010; color: #ff6b6b; }
+.trade-level.near { background: #3d3518; color: #e8b84a; }
 .trade-item {
   font-size: 13px; padding: 6px 0; border-bottom: 1px solid #2a2a30;
   display: flex; justify-content: space-between; gap: 8px;
@@ -316,16 +322,23 @@ html, body {
   flex-shrink: 0; font-size: 10px; font-weight: 700;
   text-transform: uppercase; opacity: 0.75; padding-top: 2px;
 }
-.warn-presets {
-  display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px;
+.warn-presets { margin: 8px 0 10px; }
+.warn-group.collapsed .warn-rules { display: none; }
+.warn-group-head .chev {
+  width: 28px; height: 28px; padding: 0; margin: 0; border-radius: 8px;
+  border: 1px solid var(--border); background: #222; color: var(--text);
+  cursor: pointer; font-size: 12px;
 }
-.warn-presets button {
-  width: auto; flex: 1 1 120px; margin: 0; padding: 10px 12px;
-  border-radius: 10px; border: 1px solid var(--border);
-  background: #222; color: var(--text); font-size: 13px; font-weight: 600;
-  cursor: pointer;
+.warn-group-head .del-g {
+  width: auto; padding: 6px 10px; margin: 0; font-size: 12px;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: #2a1a1a; color: #e8a0a0; cursor: pointer;
 }
-.warn-presets button:active { transform: scale(0.98); }
+.warn-daylight {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--muted); margin: 4px 0 0; padding-left: 26px;
+}
+.warn-daylight input { width: 16px; height: 16px; }
 /* Time buttons */
 .time-btns {
   display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -656,53 +669,50 @@ canvas { width: 100%; height: 100%; display: block; }
     </div>
     <div id="warnGroups"></div>
     <label style="margin-top:12px">Add preset group</label>
-    <div class="warn-presets">
-      <button type="button" id="addBrick" data-preset="brick">+ Bricklaying</button>
-      <button type="button" id="addSailing" data-preset="sailing">+ Sailing</button>
-      <button type="button" id="addSun" data-preset="sun">+ Sun / skin</button>
-    </div>
+    <label>Add preset</label>
+    <select id="warnPresetSel">
+      <option value="">Choose preset…</option>
+      <option value="brick">Bricklaying</option>
+      <option value="sailing">Sailing</option>
+      <option value="sun">Sun / skin</option>
+    </select>
     <div class="warn-add" id="warnAddBox">
-      <strong style="font-size:13px">Add a simple rule</strong>
-      <p style="font-size:12px;color:var(--muted);margin:4px 0 8px">Creates or uses a group named “My rules”. Thresholds for temp are in °C.</p>
-      <div class="grid">
-        <div>
-          <label>Metric</label>
-          <select id="wrMetric">
-            <option value="temp">Temp (°C)</option>
-            <option value="precip">Rain mm/h</option>
-            <option value="rainProb">Rain chance %</option>
-            <option value="wind">Wind (display unit)</option>
-            <option value="gust">Gust (display unit)</option>
-            <option value="vis_km">Visibility km</option>
-            <option value="uv">UV</option>
-            <option value="humidity">Humidity %</option>
-          </select>
-        </div>
-        <div>
-          <label>When</label>
-          <select id="wrOp">
-            <option value="lt">&lt;</option>
-            <option value="lte">≤</option>
-            <option value="gt">&gt;</option>
-            <option value="gte">≥</option>
-          </select>
-        </div>
-        <div>
-          <label>Value</label>
-          <input type="number" id="wrVal" step="any" value="4">
-        </div>
-        <div>
-          <label>Severity</label>
-          <select id="wrSev">
-            <option value="slight">Slight</option>
-            <option value="high">High</option>
-            <option value="forget">Forget it</option>
-            <option value="clear">Info / Start</option>
-          </select>
-        </div>
+      <div class="row" style="margin:0 0 8px;gap:6px">
+        <input type="text" id="wrGroupName" placeholder="Group name (default My rules)" style="flex:1;margin:0">
       </div>
-      <label style="margin-top:8px">Label</label>
-      <input type="text" id="wrLabel" placeholder="e.g. Too cold for site">
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px">Adds/uses named group · temp thresholds in °C</p>
+      <div class="grid">
+        <select id="wrMetric">
+          <option value="">Metric…</option>
+          <option value="temp">Temp (°C)</option>
+          <option value="precip">Rain mm/h</option>
+          <option value="rainProb">Rain chance %</option>
+          <option value="wind">Wind (display unit)</option>
+          <option value="gust">Gust (display unit)</option>
+          <option value="vis_km">Visibility km</option>
+          <option value="uv">UV</option>
+          <option value="humidity">Humidity %</option>
+        </select>
+        <select id="wrOp">
+          <option value="">When…</option>
+          <option value="lt">&lt;</option>
+          <option value="lte">≤</option>
+          <option value="gt">&gt;</option>
+          <option value="gte">≥</option>
+        </select>
+        <input type="number" id="wrVal" step="any" placeholder="Value…">
+        <select id="wrSev">
+          <option value="">Severity…</option>
+          <option value="slight">Slight (light green)</option>
+          <option value="high">High (red)</option>
+          <option value="forget">Forget it (red)</option>
+          <option value="clear">Info / Start (green)</option>
+        </select>
+      </div>
+      <input type="text" id="wrLabel" placeholder="Label…" style="margin-top:8px">
+      <label class="warn-daylight" style="padding-left:0;margin-top:8px">
+        <input type="checkbox" id="wrDaylight"> Daylight only (keep if still true after sunrise)
+      </label>
       <button type="button" class="action" id="wrAddBtn" style="margin-top:8px">Add rule</button>
     </div>
     <button type="button" class="action" id="warnShowNow" style="margin-top:8px;background:#2a2a32;color:var(--text)">Show active warnings now</button>
@@ -907,8 +917,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '<p><b>1st location (you)</b> = solid line. <b>2nd location (them)</b> = dotted line.</p>' +
         '<p>Toggle between the two in the header to see full metrics for the 2nd place with <b>their</b> clock, daylight and midnight. Times sit above each name; zones sit by each place.</p>' +
         '<p>Graphs start at <b>Now</b> and look forward 3, 6, 12 or 24 hours. Time labels always show clean clock times.</p>' +
-        '<p><b>📍</b> places · <b>⚙️</b> UI settings · <b>🔧</b> custom rule groups · <b>⚠</b> (when armed) toggles live warnings · <b>📖</b> guide · <b>▼</b> main ↔ extra graphs.</p>' +
-        '<p>Yellow band = daylight for the active view. Wind is estimated near surface (~0.85 × 10 m). Graphs show forecast only; all alert thresholds live under 🔧 Custom (opt-in). Warnings are for planning only — not medical advice.</p>'
+        '<p><b>📍</b> places · <b>⚙️</b> UI settings · <b>🔧</b> custom rule groups · <b>⚠</b> always opens warnings (grey = calm, amber = near, red = hit) · <b>📖</b> guide · <b>▼</b> main ↔ extra graphs.</p>' +
+        '<p>Yellow band = daylight for the active view. Wind ≈ 0.85 × 10 m. Graphs = forecast only (colours from Settings). Soft vis bands at ~3 km / ~1 km are scale, not alerts. All alert thresholds are under 🔧. Forecast is for the selected point/area — a single property can differ slightly. Planning only — not medical advice.</p>'
     },
     fr: {
       loc: 'Lieux', loc1: 'Premier lieu (Moi)', loc2: 'Deuxième lieu (Eux)',
@@ -1448,7 +1458,16 @@ canvas { width: 100%; height: 100%; display: block; }
       if (eventDay > nowDay) return 'from ' + clock + ' tom';
       return 'from ' + clock;
     }
-    function add(key, label, i, sev, groupName) {
+    // Daylight-only: allow if daytime, OR condition held overnight into a day hour
+    function daylightOk(i, daylightOnly) {
+      if (!daylightOnly) return true;
+      if (isDay[i]) return true;
+      // still true into daylight: previous hour dark, this still fails daylight test but
+      // we only skip pure-night hits; if any later day hour also matches, that add will pass
+      return false;
+    }
+    function add(key, label, i, sev, groupName, daylightOnly) {
+      if (!daylightOk(i, daylightOnly)) return;
       const sk = (groupName || '') + '|' + key;
       if (seen.has(sk)) return;
       seen.add(sk);
@@ -1463,6 +1482,10 @@ canvas { width: 100%; height: 100%; display: block; }
       if (!g.enabled) continue;
       const enabledRules = (g.rules || []).filter(r => r.enabled);
       const ruleOn = k => enabledRules.some(r => r.kind === k);
+      const ruleDL = k => {
+        const r = enabledRules.find(x => x.kind === k);
+        return !!(r && r.daylightOnly) || !!g.daylightOnly;
+      };
 
       if (g.preset === 'brick' || enabledRules.some(r => String(r.kind || '').startsWith('brick-'))) {
         for (let i = 0; i < n; i++) {
@@ -1477,38 +1500,37 @@ canvas { width: 100%; height: 100%; display: block; }
           const windKmh = wv == null ? 0 : (S.speedUnit === 'mph' ? wv * 1.60934 : wv);
           const gustKmh = gv == null ? 0 : (S.speedUnit === 'mph' ? gv * 1.60934 : gv);
 
-          // Full hits (°C thresholds)
           if (ruleOn('brick-cold') && tc != null && tc < 3 && (prev == null || falling || tc <= prev))
-            add('brick-cold', 'STOP: cold (<3°C)', i, 'forget', g.name);
+            add('brick-cold', 'STOP: cold (<3°C)', i, 'forget', g.name, ruleDL('brick-cold'));
           else if (ruleOn('brick-cold') && tc != null && tc >= 3 && tc < 5) markNear();
 
           if (ruleOn('brick-heavy-rain') && (rr >= 4 || (rr >= 1.5 && prob >= 70)))
-            add('brick-heavy-rain', 'STOP: heavy rain', i, 'forget', g.name);
+            add('brick-heavy-rain', 'STOP: heavy rain', i, 'forget', g.name, ruleDL('brick-heavy-rain'));
           else if (ruleOn('brick-heavy-rain') && (rr >= 2 || (rr >= 0.8 && prob >= 55))) markNear();
 
           if (ruleOn('brick-steady-rain') && (rr >= 0.4 || prob >= 60))
-            add('brick-steady-rain', 'STOP: steady rain', i, 'high', g.name);
+            add('brick-steady-rain', 'STOP: steady rain', i, 'high', g.name, ruleDL('brick-steady-rain'));
           else if (ruleOn('brick-steady-rain') && (rr >= 0.15 || prob >= 45)) markNear();
 
           if (ruleOn('brick-hot') && tc != null && tc > 30)
-            add('brick-hot', 'STOP: heat (>30°C)', i, 'high', g.name);
+            add('brick-hot', 'STOP: heat (>30°C)', i, 'high', g.name, ruleDL('brick-hot'));
           else if (ruleOn('brick-hot') && tc != null && tc > 28 && tc <= 30) markNear();
 
           if (ruleOn('brick-sun') && (uv[i] || 0) >= 6 && isDay[i])
-            add('brick-sun', 'STOP: strong sun', i, 'slight', g.name);
+            add('brick-sun', 'STOP: strong sun', i, 'slight', g.name, ruleDL('brick-sun'));
           else if (ruleOn('brick-sun') && (uv[i] || 0) >= 4.5 && isDay[i]) markNear();
 
           if (ruleOn('brick-wind') && (windKmh >= 40 || gustKmh >= 55))
-            add('brick-wind', 'STOP: drying wind', i, 'high', g.name);
+            add('brick-wind', 'STOP: drying wind', i, 'high', g.name, ruleDL('brick-wind'));
           else if (ruleOn('brick-wind') && (windKmh >= 32 || gustKmh >= 45)) markNear();
 
           if (ruleOn('brick-start') && tc != null && prev != null && prev < 2 && tc >= 2 && rising)
-            add('brick-start', 'START: was <2°C, now ≥2°C and rising', i, 'clear', g.name);
+            add('brick-start', 'START: was <2°C, now ≥2°C and rising', i, 'clear', g.name, ruleDL('brick-start'));
           else if (ruleOn('brick-start') && tc != null && prev != null && prev < 2.5 && tc >= 1.5 && rising)
             markNear();
 
           if (ruleOn('brick-mortar') && tc != null && tc < 4)
-            add('brick-mortar', 'MORTAR DRYING risk (<4°C)', i, 'slight', g.name);
+            add('brick-mortar', 'MORTAR DRYING risk (<4°C)', i, 'slight', g.name, ruleDL('brick-mortar'));
           else if (ruleOn('brick-mortar') && tc != null && tc >= 4 && tc < 6) markNear();
         }
       }
@@ -1516,11 +1538,12 @@ canvas { width: 100%; height: 100%; display: block; }
       for (const r of enabledRules) {
         if (r.kind !== 'simple') continue;
         const band = Math.max(0.15 * Math.abs(r.value || 0), r.metric === 'temp' ? 1.5 : 0.3);
+        const dl = !!(r.daylightOnly || g.daylightOnly);
         let hit = false;
         for (let i = 0; i < n; i++) {
           const val = sampleMetric(data, r.metric, i);
           if (cmp(r.op, val, r.value)) {
-            add('simple-' + r.id, r.label || (r.metric + ' ' + r.op + ' ' + r.value), i, r.severity || 'slight', g.name);
+            add('simple-' + r.id, r.label || (r.metric + ' ' + r.op + ' ' + r.value), i, r.severity || 'slight', g.name, dl);
             hit = true;
             break;
           }
@@ -1529,7 +1552,7 @@ canvas { width: 100%; height: 100%; display: block; }
           for (let i = 0; i < n; i++) {
             const val = sampleMetric(data, r.metric, i);
             if (val == null) continue;
-            // near: within band of threshold on the correct side approach
+            if (dl && !isDay[i]) continue;
             if (r.op === 'lt' || r.op === 'lte') {
               if (val > r.value && val <= r.value + band) { markNear(); break; }
             } else {
@@ -1545,7 +1568,6 @@ canvas { width: 100%; height: 100%; display: block; }
     if (items.some(x => x.severity === 'forget')) level = 'forget';
     else if (items.some(x => x.severity === 'high')) level = 'high';
     else if (items.some(x => x.severity === 'slight')) level = 'slight';
-    // near only if nothing fully fired
     if (items.length) near = false;
     return { level, items: items.slice(0, 16), near: !!near };
   }
@@ -1561,21 +1583,22 @@ canvas { width: 100%; height: 100%; display: block; }
     if (btn) btn.classList.toggle('has-warn', warningsActive());
     const wbtn = $('locWarnBtn');
     if (wbtn) {
-      const armed = warningsActive();
-      wbtn.classList.toggle('show', armed);
+      // Always visible: grey calm, amber near, red hit — refresh with hours window
+      wbtn.classList.remove('near', 'hit', 'show');
       wbtn.classList.toggle('on', !!S.warnOpen);
-      wbtn.classList.remove('near', 'hit');
       let title = 'Warnings';
-      if (armed) {
+      if (!S.warnings.master || !warningsActive()) {
+        title = 'Warnings (off or no rules) — tap to open';
+      } else {
         const res = evalWarnings(activeData() || S.data1);
         if (res.items && res.items.length) {
-          wbtn.classList.add('hit'); // red — criteria met
-          title = 'Warnings active — tap to view';
+          wbtn.classList.add('hit');
+          title = 'Alert in this window — tap to view';
         } else if (res.near) {
-          wbtn.classList.add('near'); // amber — close but not met
-          title = 'Near a warning threshold — tap to view';
+          wbtn.classList.add('near');
+          title = 'Near a threshold in this window — tap to view';
         } else {
-          title = 'Warnings on — nothing triggered';
+          title = 'Clear in this window — tap to view';
         }
       }
       wbtn.title = S.warnOpen ? 'Hide warnings' : title;
@@ -1596,36 +1619,75 @@ canvas { width: 100%; height: 100%; display: block; }
     ensureWarnings();
     host.innerHTML = '';
     if (!S.warnings.groups.length) {
-      host.innerHTML = '<p style="color:var(--muted);font-size:13px">No groups yet. Add a preset below.</p>';
+      host.innerHTML = '<p style="color:var(--muted);font-size:13px">No groups yet. Add a preset or a rule below.</p>';
       return;
     }
     S.warnings.groups.forEach((g, gi) => {
+      if (g.collapsed == null) g.collapsed = true; // default closed
       const box = document.createElement('div');
-      box.className = 'warn-group';
+      box.className = 'warn-group' + (g.collapsed ? ' collapsed' : '');
       const head = document.createElement('div');
       head.className = 'warn-group-head';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.checked = !!g.enabled;
+      cb.title = 'Use this group';
       cb.addEventListener('change', () => {
         g.enabled = cb.checked;
         saveSettings();
         updateCustomUI();
       });
+      const chev = document.createElement('button');
+      chev.type = 'button';
+      chev.className = 'chev';
+      chev.textContent = g.collapsed ? '▸' : '▾';
+      chev.title = g.collapsed ? 'Expand' : 'Collapse';
+      chev.addEventListener('click', () => {
+        g.collapsed = !g.collapsed;
+        saveSettings();
+        renderWarnGroups();
+      });
       const title = document.createElement('strong');
       title.textContent = g.name;
+      title.style.cursor = 'pointer';
+      title.title = 'Rename';
+      title.addEventListener('click', () => {
+        const n = prompt('Group name', g.name);
+        if (n && n.trim()) { g.name = n.trim(); saveSettings(); renderWarnGroups(); }
+      });
       const del = document.createElement('button');
       del.type = 'button';
-      del.textContent = 'Remove';
+      del.className = 'del-g';
+      del.textContent = 'Delete';
+      del.title = 'Permanently remove this group';
       del.addEventListener('click', () => {
+        if (!confirm('Delete group “' + g.name + '”? This cannot be undone (re-add from preset if needed).')) return;
         S.warnings.groups.splice(gi, 1);
         saveSettings();
         updateCustomUI();
       });
       head.appendChild(cb);
+      head.appendChild(chev);
       head.appendChild(title);
       head.appendChild(del);
       box.appendChild(head);
+
+      const dlRow = document.createElement('label');
+      dlRow.className = 'warn-daylight';
+      const dlCb = document.createElement('input');
+      dlCb.type = 'checkbox';
+      dlCb.checked = !!g.daylightOnly;
+      dlCb.addEventListener('change', () => {
+        g.daylightOnly = dlCb.checked;
+        saveSettings();
+        updateCustomUI();
+      });
+      dlRow.appendChild(dlCb);
+      dlRow.appendChild(document.createTextNode(' Daylight only for this group'));
+      box.appendChild(dlRow);
+
+      const rulesWrap = document.createElement('div');
+      rulesWrap.className = 'warn-rules';
       (g.rules || []).forEach(r => {
         const row = document.createElement('div');
         row.className = 'warn-rule';
@@ -1647,19 +1709,20 @@ canvas { width: 100%; height: 100%; display: block; }
         row.appendChild(lab);
         row.appendChild(sev);
         if (r.kind === 'simple') {
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'del-rule';
-          del.textContent = 'Del';
-          del.addEventListener('click', () => {
+          const delR = document.createElement('button');
+          delR.type = 'button';
+          delR.className = 'del-rule';
+          delR.textContent = 'Delete';
+          delR.addEventListener('click', () => {
             g.rules = (g.rules || []).filter(x => x.id !== r.id);
             saveSettings();
             updateCustomUI();
           });
-          row.appendChild(del);
+          row.appendChild(delR);
         }
-        box.appendChild(row);
+        rulesWrap.appendChild(row);
       });
+      box.appendChild(rulesWrap);
       host.appendChild(box);
     });
   }
@@ -2666,6 +2729,17 @@ canvas { width: 100%; height: 100%; display: block; }
       maxV = S.speedUnit === 'mph' ? 20 : 32;
       yAt = val => padT + (1 - (val - minV) / (maxV - minV || 1)) * gH;
 
+      // Soft scale bands (like temp below-zero): part of the graph, not Custom alerts
+      // ~3 km early band, ~1 km denser band (mi equivalents when unit is mph)
+      const thr3 = S.speedUnit === 'mph' ? 1.86 : 3;
+      const thr1 = S.speedUnit === 'mph' ? 0.62 : 1;
+      const y3 = yAt(thr3);
+      ctx.fillStyle = 'rgba(243,156,18,0.22)';
+      ctx.fillRect(padL, y3, gW, Math.max(0, H - y3));
+      const y1 = yAt(thr1);
+      ctx.fillStyle = 'rgba(231,76,60,0.20)';
+      ctx.fillRect(padL, y1, gW, Math.max(0, H - y1));
+
       if (!focusDashed) fillUnder(v.map(x => x == null ? null : Math.min(x, maxV)), pal.fill, yAt(0));
       line(v.map(x => x == null ? null : Math.min(x, maxV)), pal.main, 2, focusDashed);
 
@@ -2946,6 +3020,7 @@ canvas { width: 100%; height: 100%; display: block; }
       document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       S.hours = +btn.dataset.h;
+      updateCustomUI();
       drawAll();
     });
   });
@@ -3028,31 +3103,39 @@ canvas { width: 100%; height: 100%; display: block; }
     saveSettings();
     updateCustomUI();
   }
-  if ($('addBrick')) $('addBrick').addEventListener('click', () => addPresetGroup('brick'));
-  if ($('addSailing')) $('addSailing').addEventListener('click', () => addPresetGroup('sailing'));
-  if ($('addSun')) $('addSun').addEventListener('click', () => addPresetGroup('sun'));
+  if ($('warnPresetSel')) {
+    $('warnPresetSel').addEventListener('change', () => {
+      const key = $('warnPresetSel').value;
+      if (!key) return;
+      addPresetGroup(key);
+      $('warnPresetSel').value = '';
+    });
+  }
   if ($('wrAddBtn')) {
     $('wrAddBtn').addEventListener('click', () => {
       ensureWarnings();
       const metric = $('wrMetric').value;
       const op = $('wrOp').value;
       const value = parseFloat($('wrVal').value);
-      const severity = $('wrSev').value;
+      const severity = $('wrSev').value || 'slight';
       let label = ($('wrLabel').value || '').trim();
-      if (!Number.isFinite(value)) return;
+      const gName = (($('wrGroupName') && $('wrGroupName').value) || '').trim() || 'My rules';
+      const daylightOnly = !!( $('wrDaylight') && $('wrDaylight').checked );
+      if (!metric || !op || !Number.isFinite(value)) return;
       if (!label) {
         const opSym = ({ lt: '<', lte: '≤', gt: '>', gte: '≥' })[op] || op;
         label = metric + ' ' + opSym + ' ' + value;
       }
-      let g = S.warnings.groups.find(x => x.name === 'My rules');
+      let g = S.warnings.groups.find(x => x.name === gName);
       if (!g) {
-        g = { id: uid(), name: 'My rules', enabled: true, preset: null, rules: [] };
+        g = { id: uid(), name: gName, enabled: true, preset: null, rules: [], collapsed: false };
         S.warnings.groups.push(g);
       }
       g.enabled = true;
+      g.collapsed = false;
       g.rules.push({
         id: uid(), label, enabled: true, severity, kind: 'simple',
-        metric, op, value
+        metric, op, value, daylightOnly
       });
       S.warnings.master = true;
       saveSettings();
@@ -3070,10 +3153,7 @@ canvas { width: 100%; height: 100%; display: block; }
   if ($('locWarnBtn')) {
     $('locWarnBtn').addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!warningsActive()) {
-        openExp('custom');
-        return;
-      }
+      // Always toggle warnings panel; grey still usable
       S.warnOpen = !S.warnOpen;
       updateCustomUI();
     });
@@ -3141,10 +3221,15 @@ canvas { width: 100%; height: 100%; display: block; }
 
   // resize
   let resizeT;
-  window.addEventListener('resize', () => {
+  function relayout() {
     clearTimeout(resizeT);
-    resizeT = setTimeout(drawAll, 150);
-  });
+    resizeT = setTimeout(() => { drawAll(); updateCustomUI(); }, 150);
+  }
+  window.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', relayout);
+  }
 
   // boot – catch any startup error so we never show a blank page
   try {
