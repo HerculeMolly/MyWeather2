@@ -481,6 +481,9 @@ html, body {
 .now-next .nn-temp {
   font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+.now-next .nn-feels {
+  font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 4px;
+}
 .now-next .nn-sep { color: #555; flex-shrink: 0; }
 .now-next .nn-next {
   color: #c8c8d0; font-variant-numeric: tabular-nums; min-width: 0;
@@ -759,7 +762,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U15</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U16</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -2133,7 +2136,7 @@ canvas { width: 100%; height: 100%; display: block; }
     nameEl.textContent = label;
 
     if (!raw || !raw.times || !raw.times.length) {
-      tempEl.textContent = '—';
+      tempEl.innerHTML = '—';
       nextEl.textContent = '—';
       warnEl.className = 'nn-warn none';
       return;
@@ -2141,16 +2144,24 @@ canvas { width: 100%; height: 100%; display: block; }
 
     const d = sliceData(raw, S.hours) || raw;
     const n = d.times ? d.times.length : 0;
-    // Temp at first sample in window (updated-time hour)
+    const unit = S.tempUnit === 'F' ? '°F' : '°C';
     let t0 = (d.temp && d.temp.length) ? d.temp[0] : null;
+    let f0 = (d.feels && d.feels.length) ? d.feels[0] : null;
     if (t0 != null) {
-      const shown = S.tempUnit === 'F' ? Math.round(cToF(t0)) : Math.round(t0);
-      tempEl.textContent = shown + (S.tempUnit === 'F' ? '°F' : '°C');
+      const tShown = Math.round(S.tempUnit === 'F' ? cToF(t0) : t0);
+      let htmlT = tShown + unit;
+      // Feels only when meaningfully different (≥2° in display units)
+      if (f0 != null) {
+        const fShown = Math.round(S.tempUnit === 'F' ? cToF(f0) : f0);
+        if (Math.abs(fShown - tShown) >= 2) {
+          htmlT += '<span class="nn-feels">feels ' + fShown + unit + '</span>';
+        }
+      }
+      tempEl.innerHTML = htmlT;
     } else {
-      tempEl.textContent = '—';
+      tempEl.innerHTML = '—';
     }
 
-    // Next rain / dry / steady inside window
     const precip = d.precip || [];
     const rp = d.rainProb || [];
     function isWet(i) {
@@ -2164,7 +2175,6 @@ canvas { width: 100%; height: 100%; display: block; }
       try {
         const tm = d.times[i];
         if (!(tm instanceof Date)) return '';
-        // reuse whenLabel style: tom after midnight in active TZ
         const clock = fmtTime(tm, S.timeFmt);
         try {
           const tz = d.timezone || (loc && loc.timezone) || undefined;
@@ -2177,41 +2187,54 @@ canvas { width: 100%; height: 100%; display: block; }
       } catch (_) { return ''; }
     }
 
+    // Rain / dry phrase + index of the event (−1 if none)
     let nextTxt = 'steady';
+    let rainI = -1;
     if (n > 0) {
       const wet0 = isWet(0);
       if (!wet0) {
-        // find first wet later
-        let rainI = -1;
         for (let i = 1; i < n; i++) {
           if (isWet(i)) { rainI = i; break; }
         }
         if (rainI >= 0) nextTxt = 'rain ' + clockAt(rainI);
-        else {
-          // currently dry whole window
-          nextTxt = 'dry';
-        }
+        else nextTxt = 'dry';
       } else {
-        // wet now — find when it dries, or say rain now
         let dryI = -1;
         for (let i = 1; i < n; i++) {
           if (!isWet(i)) { dryI = i; break; }
         }
-        if (dryI >= 0) nextTxt = 'dry from ' + clockAt(dryI);
+        if (dryI >= 0) { rainI = dryI; nextTxt = 'dry from ' + clockAt(dryI); }
         else nextTxt = 'rain through window';
       }
     }
-    nextEl.textContent = nextTxt;
 
-    // Warning colour for active view window
+    // Warnings: colour + optional onset as "next" when it's the top story
     let wLevel = 'none';
+    let warnRes = null;
     if (S.warnings && S.warnings.master && warningsActive()) {
       try {
-        const res = evalWarnings(raw);
-        if (res.level === 'high') wLevel = 'high';
-        else if (res.level === 'medium') wLevel = 'medium';
+        warnRes = evalWarnings(raw);
+        if (warnRes.level === 'high') wLevel = 'high';
+        else if (warnRes.level === 'medium') wLevel = 'medium';
       } catch (_) {}
     }
+    if (warnRes && warnRes.items && warnRes.items.length) {
+      const it = warnRes.items[0];
+      const wi = (typeof it.i === 'number') ? it.i : 0;
+      let lab = (it.label || 'warning').replace(/^[^:]+:\s*/, ''); // drop group prefix if present
+      if (lab.length > 28) lab = lab.slice(0, 26) + '…';
+      const wClock = it.whenLabel ? it.whenLabel.replace(/^from\s+/, '') : clockAt(wi);
+      const wTxt = lab + ' ' + wClock;
+      const rainIsQuiet = (nextTxt === 'steady' || nextTxt === 'dry' || nextTxt === 'rain through window');
+      const warnFirst = rainI < 0 || wi <= rainI;
+      const warnHigh = normSev(it.severity) === 'high';
+      // Prefer warning onset when no sharp rain story, or it starts first, or high risk at/before rain
+      if (rainIsQuiet || warnFirst || (warnHigh && wi <= (rainI < 0 ? n : rainI))) {
+        nextTxt = wTxt;
+      }
+    }
+
+    nextEl.textContent = nextTxt;
     warnEl.className = 'nn-warn ' + wLevel;
     warnEl.title = wLevel === 'high' ? 'High risk in window' : (wLevel === 'medium' ? 'Medium risk in window' : 'No warnings in window');
   }
