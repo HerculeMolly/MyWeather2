@@ -626,6 +626,14 @@ canvas { width: 100%; height: 100%; display: block; }
 .search-results li:last-child { border-bottom: none; }
 .search-results li:active, .search-results li:hover { background: #2a2a32; }
 .search-results li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.search-results li.recent-h {
+  font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+  letter-spacing: 0.04em; padding: 8px 12px 4px; cursor: default; background: transparent;
+}
+.search-results li.recent-h:active, .search-results li.recent-h:hover { background: transparent; }
+.search-results li.recent-item .nick {
+  color: var(--accent); font-weight: 600; margin-right: 4px;
+}
 .close-exp {
   position: absolute; top: 10px; right: 12px;
   width: 36px; height: 36px; border-radius: 50%;
@@ -762,7 +770,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U16</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U17</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -1087,7 +1095,8 @@ canvas { width: 100%; height: 100%; display: block; }
     // per-graph colour family: red|blue|green|purple|orange|yellow|grey
     graphColors: null,
     warnings: null, // { master, groups:[{id,name,enabled,preset,rules:[{id,label,enabled,severity,kind,...}]}] }
-    warnOpen: false
+    warnOpen: false,
+    recent: [] // last 6 applied places {lat,lon,name,nick,timezone}
   };
 
   const DEFAULT_GRAPH_COLORS = {
@@ -1131,7 +1140,8 @@ canvas { width: 100%; height: 100%; display: block; }
         loc1: S.loc1, loc2: S.loc2, showOverlay: S.showOverlay, view: S.view,
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
         tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours,
-        graphColors: S.graphColors, warnings: S.warnings
+        graphColors: S.graphColors, warnings: S.warnings,
+        recent: S.recent || []
       }));
     } catch (e) {}
   }
@@ -1152,6 +1162,7 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.hours) S.hours = o.hours;
       if (o.graphColors && typeof o.graphColors === 'object') S.graphColors = o.graphColors;
       if (o.warnings && typeof o.warnings === 'object') S.warnings = o.warnings;
+      if (Array.isArray(o.recent)) S.recent = o.recent;
       // migrate old single-trade setting
       if (!S.warnings && o.trade === 'brick') {
         S.warnings = defaultWarningsWithPreset('brick');
@@ -2786,16 +2797,102 @@ canvas { width: 100%; height: 100%; display: block; }
           li.addEventListener('click', () => {
             input.value = p.label;
             list.innerHTML = '';
-            if (which === 1) {
-              S.loc1 = { lat: p.lat, lon: p.lon, name: p.label, nick: $('nick1').value.trim() || null, timezone: p.timezone };
-            } else {
-              S.loc2 = { lat: p.lat, lon: p.lon, name: p.label, nick: $('nick2').value.trim() || null, timezone: p.timezone };
-            }
+            const locObj = { lat: p.lat, lon: p.lon, name: p.label, nick: (which === 1 ? $('nick1') : $('nick2')).value.trim() || null, timezone: p.timezone };
+            if (which === 1) S.loc1 = locObj;
+            else S.loc2 = locObj;
+            pushRecent(locObj);
             updateLocLabel();
+            saveSettings();
           });
           list.appendChild(li);
         });
       }, 280);
+    });
+  }
+
+
+  function ensureRecent() {
+    if (!Array.isArray(S.recent)) S.recent = [];
+  }
+  function pushRecent(loc) {
+    if (!loc || loc.lat == null || loc.lon == null) return;
+    ensureRecent();
+    const lat = +loc.lat, lon = +loc.lon;
+    const entry = {
+      lat, lon,
+      name: loc.name || loc.label || (lat.toFixed(3) + ', ' + lon.toFixed(3)),
+      nick: loc.nick || null,
+      timezone: loc.timezone || null
+    };
+    // dedupe ~1 km
+    S.recent = S.recent.filter(r => {
+      if (!r || r.lat == null) return false;
+      return Math.abs(r.lat - lat) > 0.01 || Math.abs(r.lon - lon) > 0.01;
+    });
+    S.recent.unshift(entry);
+    if (S.recent.length > 6) S.recent = S.recent.slice(0, 6);
+    saveSettings();
+  }
+  function applyRecentToSlot(which, p) {
+    const loc = {
+      lat: p.lat, lon: p.lon,
+      name: p.name || '',
+      nick: p.nick || null,
+      timezone: p.timezone || null
+    };
+    if (which === 1) {
+      S.loc1 = loc;
+      if ($('loc1Input')) $('loc1Input').value = loc.name;
+      if ($('nick1')) $('nick1').value = loc.nick || '';
+      if ($('loc1Results')) $('loc1Results').innerHTML = '';
+    } else {
+      S.loc2 = loc;
+      if ($('loc2Input')) $('loc2Input').value = loc.name;
+      if ($('nick2')) $('nick2').value = loc.nick || '';
+      if ($('loc2Results')) $('loc2Results').innerHTML = '';
+    }
+    updateLocLabel();
+    saveSettings();
+  }
+  function showRecentList(which) {
+    ensureRecent();
+    const list = $(which === 1 ? 'loc1Results' : 'loc2Results');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!S.recent.length) return;
+    const head = document.createElement('li');
+    head.className = 'recent-h';
+    head.textContent = 'Recent';
+    list.appendChild(head);
+    S.recent.forEach(p => {
+      const li = document.createElement('li');
+      li.className = 'recent-item';
+      const title = (p.nick ? '<span class="nick">' + escapeHtml(p.nick) + '</span> ' : '') + escapeHtml(p.name || '');
+      li.innerHTML = title + (p.timezone ? '<small>' + escapeHtml(p.timezone) + '</small>' : '');
+      li.addEventListener('mousedown', (e) => {
+        // mousedown so it fires before blur clears the list
+        e.preventDefault();
+        applyRecentToSlot(which, p);
+      });
+      list.appendChild(li);
+    });
+  }
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function bindRecentFields() {
+    const pairs = [
+      [1, 'loc1Input', 'nick1'],
+      [2, 'loc2Input', 'nick2']
+    ];
+    pairs.forEach(([which, locId, nickId]) => {
+      [locId, nickId].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        // Click/focus on place or nickname always offers recent; typing 2+ chars runs search instead
+        el.addEventListener('focus', () => { showRecentList(which); });
+        el.addEventListener('click', () => { showRecentList(which); });
+      });
     });
   }
 
@@ -3894,6 +3991,8 @@ canvas { width: 100%; height: 100%; display: block; }
         S.loc2 = null;
       }
       S.showOverlay = $('showOverlay').checked;
+      if (S.loc1) pushRecent(S.loc1);
+      if (S.loc2) pushRecent(S.loc2);
       updateLocLabel();
       saveSettings();
       closeExp();
@@ -3907,7 +4006,8 @@ canvas { width: 100%; height: 100%; display: block; }
     try {
       const g = await getGps();
       S.loc1 = g;
-      $('loc1Input').value = '';
+      $('loc1Input').value = g.name || '';
+      pushRecent(g);
       updateLocLabel();
       saveSettings();
       closeExp();
@@ -4165,6 +4265,13 @@ canvas { width: 100%; height: 100%; display: block; }
     applyAppearance();
     bindPlaceSearch('loc1Input', 'loc1Results', 1);
     bindPlaceSearch('loc2Input', 'loc2Results', 2);
+    bindRecentFields();
+    ensureRecent();
+    // seed recent from current locs if empty
+    if (!S.recent.length) {
+      if (S.loc1) pushRecent(S.loc1);
+      if (S.loc2) pushRecent(S.loc2);
+    }
     // restore form controls from saved settings
     if ($('langSel')) $('langSel').value = S.lang;
     if ($('timeFmt')) $('timeFmt').value = S.timeFmt;
