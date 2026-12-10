@@ -62,6 +62,7 @@ html, body {
   flex-shrink: 0;
 }
 .header-left { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.app-ver { font-size: 10px; font-weight: 600; color: var(--muted); margin-left: 6px; opacity: 0.75; letter-spacing: 0.04em; }
 .header-title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .app-name { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
 .timestamp { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -538,7 +539,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U8</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -1863,37 +1864,72 @@ canvas { width: 100%; height: 100%; display: block; }
     }];
   }
 
-  function parseLatLonText(raw) {
-    // Strip common paste noise
+  function validLL(lat, lon) {
+    return Number.isFinite(lat) && Number.isFinite(lon) &&
+      Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
+  }
+
+  function parseLatLonText(raw, opts) {
+    // opts.fromUrl: allow matching coords embedded anywhere (map links)
+    const fromUrl = opts && opts.fromUrl;
     let s = String(raw || '').trim();
+    try { s = decodeURIComponent(s); } catch (_) {}
+    s = s.replace(/%2C/gi, ',').replace(/%20/g, ' ').replace(/\+/g, ' ');
     s = s.replace(/[()[\]{}]/g, ' ');
     s = s.replace(/[，；]/g, ',');
-    // Google / query fragments
-    let m = s.match(/[?&](?:q|ll|query)=(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/i);
-    if (m) return { lat: +m[1], lon: +m[2] };
-    m = s.match(/@(-?\d+\.?\d+)\s*,\s*(-?\d+\.?\d+)/);
-    if (m) return { lat: +m[1], lon: +m[2] };
-    m = s.match(/!3d(-?\d+\.?\d+)!4d(-?\d+\.?\d+)/);
-    if (m) return { lat: +m[1], lon: +m[2] };
-    m = s.match(/[?&]lat=(-?\d+\.?\d*).*?[?&](?:lng|lon)=(-?\d+\.?\d*)/i);
-    if (m) return { lat: +m[1], lon: +m[2] };
+    s = s.replace(/\s+/g, ' ').trim();
 
-    // Only accept lat/lon when the string is essentially coordinates (not a postcode/name)
-    // 35.04N 80.74W
-    m = s.match(/^\s*(-?\d+\.?\d*)\s*°?\s*([NnSs])?\s*[,\s/;]+\s*(-?\d+\.?\d*)\s*°?\s*([EeWw])?\s*$/);
+    const tryPair = (a, b) => {
+      const lat = parseFloat(a), lon = parseFloat(b);
+      if (validLL(lat, lon)) return { lat, lon };
+      return null;
+    };
+
+    // --- URL / embedded patterns (search anywhere in string) ---
+    let m;
+    // @35.0447,-80.7431,17z  or  @35.0447,-80.7431
+    m = s.match(/@(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/);
+    if (m) { const p = tryPair(m[1], m[2]); if (p) return p; }
+    // !3d35.04!4d-80.74  (Google place marker)
+    m = s.match(/!3d(-?\d+\.?\d+)!4d(-?\d+\.?\d+)/);
+    if (m) { const p = tryPair(m[1], m[2]); if (p) return p; }
+    // ?q=35.04,-80.74  or  &ll=  or  query=
+    m = s.match(/[?&](?:q|ll|query)=(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/i);
+    if (m) { const p = tryPair(m[1], m[2]); if (p) return p; }
+    // destination= or center=
+    m = s.match(/[?&](?:destination|center|cbll)=(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/i);
+    if (m) { const p = tryPair(m[1], m[2]); if (p) return p; }
+    // lat= & lng= / lon=
+    m = s.match(/[?&]lat=(-?\d+\.?\d*)/i);
+    if (m) {
+      const m2 = s.match(/[?&](?:lng|lon|longitude)=(-?\d+\.?\d*)/i);
+      if (m2) { const p = tryPair(m[1], m2[1]); if (p) return p; }
+    }
+    // /maps/35.04,-80.74/ or /dir/35.04,-80.74/
+    m = s.match(/\/(?:maps\/|dir\/)?(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)(?:[\/?&]|$)/);
+    if (m) { const p = tryPair(m[1], m[2]); if (p) return p; }
+    // Apple maps style ll=
+    m = s.match(/ll=(-?\d+\.?\d*)%2C(-?\d+\.?\d*)/i) || s.match(/ll=(-?\d+\.?\d*),(-?\d+\.?\d*)/i);
+    if (m) { const p = tryPair(m[1], m[2]); if (p) return p; }
+
+    if (fromUrl) return null; // don't treat rest of URL path as plain coords
+
+    // --- Whole-string coordinate pastes only ---
+    // 35.04N, 80.74W  |  35.04 N 80.74 W
+    m = s.match(/^\s*(-?\d+\.?\d*)\s*°?\s*([NnSs])?\s*[,;\s/]+\s*(-?\d+\.?\d*)\s*°?\s*([EeWw])?\s*$/);
     if (m) {
       let lat = parseFloat(m[1]), lon = parseFloat(m[3]);
       if (m[2] && /[Ss]/.test(m[2])) lat = -Math.abs(lat);
       if (m[2] && /[Nn]/.test(m[2])) lat = Math.abs(lat);
       if (m[4] && /[Ww]/.test(m[4])) lon = -Math.abs(lon);
       if (m[4] && /[Ee]/.test(m[4])) lon = Math.abs(lon);
-      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon };
+      if (validLL(lat, lon)) return { lat, lon };
     }
-    // plain pair only if whole string
+    // (35.04, -80.74) already had brackets stripped → plain pair
     m = s.match(/^\s*(-?\d+\.?\d*)\s*[,;\s/]+\s*(-?\d+\.?\d*)\s*$/);
     if (m) {
-      const lat = +m[1], lon = +m[2];
-      if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon };
+      const p = tryPair(m[1], m[2]);
+      if (p) return p;
     }
     return null;
   }
@@ -1969,8 +2005,8 @@ canvas { width: 100%; height: 100%; display: block; }
     }
 
     // 2) Google Maps / Apple-style URLs or embedded coords
-    if (/https?:\/\//i.test(raw) || /maps\.google|goo\.gl|maps\.app\.goo/i.test(raw)) {
-      const ll = parseLatLonText(raw);
+    if (/https?:\/\//i.test(raw) || /maps\.google|google\.com\/maps|goo\.gl|maps\.app\.goo|maps\.apple\.com/i.test(raw)) {
+      const ll = parseLatLonText(raw, { fromUrl: true });
       if (ll) {
         const label = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5) + ' (from map link)';
         return pointResult(ll.lat, ll.lon, label);
@@ -1978,9 +2014,9 @@ canvas { width: 100%; height: 100%; display: block; }
       if (/maps\.app\.goo\.gl|goo\.gl\//i.test(raw)) return [];
     }
 
-    // 3) Lat/lon in many formats (skip if text still looks like a postcode)
+    // 3) Lat/lon paste (skip postcodes)
     if (!isUkPostcode(raw)) {
-      const ll = parseLatLonText(raw);
+      const ll = parseLatLonText(raw, { fromUrl: false });
       if (ll) {
         const label = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5);
         return pointResult(ll.lat, ll.lon, label);
