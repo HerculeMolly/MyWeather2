@@ -256,7 +256,9 @@ html, body {
 .trade-overlay {
   display: none; position: absolute; left: 8px; right: 8px;
   top: 120px; z-index: 25;
-  background: rgba(18,18,22,0.97); border: 1px solid var(--border);
+  background: rgba(18,18,22,0.97);
+  border: 2px solid #e74c3c;
+  box-shadow: inset 0 0 0 2px #e67e22, 0 8px 28px rgba(0,0,0,0.45);
   border-radius: 14px; padding: 14px; max-height: 55vh; overflow-y: auto;
 }
 .trade-overlay.open { display: block; }
@@ -335,11 +337,12 @@ html, body {
 }
 .warn-group-head .sun-tog {
   width: 36px; height: 36px; min-width: 36px; padding: 0; margin: 0; border-radius: 10px;
-  border: 1px solid var(--border); background: #222; color: #666;
+  border: 1px solid var(--border); background: #222; color: #555;
   cursor: pointer; font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  opacity: 0.7;
 }
 .warn-group-head .sun-tog.on {
-  color: #e8b84a; border-color: #e8b84a; background: #2a2418;
+  color: #e8b84a; border-color: #e8b84a; background: #2a2418; opacity: 1;
 }
 .warn-group-head .del-g {
   width: auto; padding: 6px 10px; margin: 0; font-size: 12px;
@@ -359,17 +362,35 @@ html, body {
 @media (max-width: 380px) {
   .warn-add .grid-4 { grid-template-columns: 1fr 1fr; }
 }
-.warn-add .row-dl {
-  display: flex; align-items: center; gap: 8px; margin-top: 8px;
+.warn-add .label-sun-row {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+}
+.warn-add .label-sun-row input[type=text] {
+  flex: 1; min-width: 0; margin: 0;
 }
 .warn-add .sun-tog-inline {
-  width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
-  background: #222; color: #666; font-size: 16px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; min-width: 36px; border-radius: 10px; border: 1px solid var(--border);
+  background: #222; color: #555; font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; opacity: 0.7;
 }
 .warn-add .sun-tog-inline.on {
-  color: #e8b84a; border-color: #e8b84a; background: #2a2418;
+  color: #e8b84a; border-color: #e8b84a; background: #2a2418; opacity: 1;
 }
+.warn-master-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0;
+}
+.warn-master-row .row { margin: 0; flex: 1; min-width: 140px; }
+.warn-show-now {
+  width: auto !important; margin: 0 !important; padding: 8px 12px !important;
+  font-size: 12px !important; white-space: nowrap;
+  background: #2a2a32 !important; color: var(--text) !important;
+  border-radius: 10px; border: 1px solid var(--border);
+  cursor: pointer; font-weight: 600;
+}
+.warn-rule-text.editable {
+  cursor: pointer; text-decoration: underline dotted transparent;
+}
+.warn-rule-text.editable:active { text-decoration-color: var(--muted); }
 /* Time buttons */
 .time-btns {
   display: grid; grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -569,7 +590,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U9</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U10</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -694,9 +715,12 @@ canvas { width: 100%; height: 100%; display: block; }
     <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.35">
       Warnings trigger the triangle above the graphs. Colour shows the highest triggered risk: red = high, amber = medium, grey = none.
     </p>
-    <div class="row">
-      <input type="checkbox" id="warnMaster">
-      <label for="warnMaster" id="t-warnMaster">Warnings on/off</label>
+    <div class="warn-master-row">
+      <div class="row">
+        <input type="checkbox" id="warnMaster">
+        <label for="warnMaster" id="t-warnMaster">Warnings on/off</label>
+      </div>
+      <button type="button" class="warn-show-now" id="warnShowNow">Show warnings now</button>
     </div>
     <div id="warnGroups"></div>
     <div class="warn-section">
@@ -710,7 +734,11 @@ canvas { width: 100%; height: 100%; display: block; }
     <div class="warn-section">
       <div class="warn-add" id="warnAddBox">
         <input type="text" id="wrGroupName" placeholder="Group name (default My rules)" style="margin:0 0 6px">
-        <input type="text" id="wrLabel" placeholder="Label…" style="margin:0 0 8px">
+        <div class="label-sun-row">
+          <input type="text" id="wrLabel" placeholder="Label…">
+          <button type="button" class="sun-tog-inline" id="wrDaylightBtn" title="Daylight only" aria-pressed="false">☼</button>
+          <input type="checkbox" id="wrDaylight" style="display:none">
+        </div>
         <div class="grid-4">
           <select id="wrMetric">
             <option value="">Metric…</option>
@@ -737,15 +765,9 @@ canvas { width: 100%; height: 100%; display: block; }
             <option value="high">High risk</option>
           </select>
         </div>
-        <div class="row-dl">
-          <button type="button" class="sun-tog-inline" id="wrDaylightBtn" title="Daylight only" aria-pressed="false">☀</button>
-          <span style="font-size:12px;color:var(--muted)">Daylight only</span>
-          <input type="checkbox" id="wrDaylight" style="display:none">
-        </div>
         <button type="button" class="action" id="wrAddBtn" style="margin-top:8px">Add rule</button>
       </div>
     </div>
-    <button type="button" class="action" id="warnShowNow" style="margin-top:12px;background:#2a2a32;color:var(--text)">Show active warnings now</button>
   </div>
 
   <div class="expander" id="exp-guide">
@@ -1707,7 +1729,10 @@ canvas { width: 100%; height: 100%; display: block; }
       del.textContent = 'Delete';
       del.title = 'Permanently remove this group';
       del.addEventListener('click', () => {
-        if (!confirm('Delete group “' + g.name + '”? This cannot be undone (re-add from preset if needed).')) return;
+        const delHint = g.preset
+          ? ' This cannot be undone (you can re-add the preset if needed).'
+          : ' This cannot be undone.';
+        if (!confirm('Delete group “' + g.name + '”?' + delHint)) return;
         S.warnings.groups.splice(gi, 1);
         saveSettings();
         updateCustomUI();
@@ -1715,7 +1740,7 @@ canvas { width: 100%; height: 100%; display: block; }
       const sun = document.createElement('button');
       sun.type = 'button';
       sun.className = 'sun-tog' + (g.daylightOnly ? ' on' : '');
-      sun.textContent = '☀';
+      sun.textContent = g.daylightOnly ? '☀' : '☼';
       sun.title = g.daylightOnly ? 'Daylight only: on' : 'Daylight only: off';
       sun.setAttribute('aria-pressed', g.daylightOnly ? 'true' : 'false');
       sun.addEventListener('click', () => {
@@ -1745,8 +1770,14 @@ canvas { width: 100%; height: 100%; display: block; }
           updateCustomUI();
         });
         const lab = document.createElement('span');
-        lab.className = 'warn-rule-text';
+        lab.className = 'warn-rule-text' + (r.kind === 'simple' ? ' editable' : '');
         lab.textContent = r.label || '';
+        if (r.kind === 'simple') {
+          lab.title = 'Tap to edit this rule';
+          lab.addEventListener('click', () => {
+            loadRuleIntoForm(g, r);
+          });
+        }
         const sev = document.createElement('span');
         const ns = normSev(r.severity);
         sev.className = 'warn-sev ' + ns;
@@ -1761,6 +1792,7 @@ canvas { width: 100%; height: 100%; display: block; }
           delR.textContent = 'Delete';
           delR.addEventListener('click', () => {
             g.rules = (g.rules || []).filter(x => x.id !== r.id);
+            if (S._editRuleId === r.id) clearRuleForm();
             saveSettings();
             updateCustomUI();
           });
@@ -3330,6 +3362,51 @@ canvas { width: 100%; height: 100%; display: block; }
       $('warnPresetSel').value = '';
     });
   }
+  function metricLabel(metric) {
+    return ({
+      temp: 'Temp (°C)', precip: 'Rain mm/h', rainProb: 'Rain chance %',
+      wind: 'Wind', gust: 'Gust', vis_km: 'Vis km', uv: 'UV', humidity: 'Humidity %'
+    })[metric] || metric;
+  }
+  function defaultRuleLabel(metric, op, value) {
+    const opSym = ({ lt: '<', lte: '≤', gt: '>', gte: '≥' })[op] || op;
+    return metricLabel(metric) + ' ' + opSym + ' ' + value;
+  }
+  function syncWrSun() {
+    if (!$('wrDaylightBtn') || !$('wrDaylight')) return;
+    const on = !!$('wrDaylight').checked;
+    $('wrDaylightBtn').classList.toggle('on', on);
+    $('wrDaylightBtn').textContent = on ? '☀' : '☼';
+    $('wrDaylightBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function clearRuleForm() {
+    S._editRuleId = null;
+    S._editGroupId = null;
+    if ($('wrLabel')) $('wrLabel').value = '';
+    if ($('wrMetric')) $('wrMetric').value = '';
+    if ($('wrOp')) $('wrOp').value = '';
+    if ($('wrVal')) $('wrVal').value = '';
+    if ($('wrSev')) $('wrSev').value = '';
+    if ($('wrDaylight')) $('wrDaylight').checked = false;
+    if ($('wrAddBtn')) $('wrAddBtn').textContent = 'Add rule';
+    syncWrSun();
+  }
+  function loadRuleIntoForm(g, r) {
+    ensureWarnings();
+    S._editRuleId = r.id;
+    S._editGroupId = g.id;
+    if ($('wrGroupName')) $('wrGroupName').value = g.name || '';
+    if ($('wrLabel')) $('wrLabel').value = r.label || '';
+    if ($('wrMetric')) $('wrMetric').value = r.metric || '';
+    if ($('wrOp')) $('wrOp').value = r.op || '';
+    if ($('wrVal')) $('wrVal').value = (r.value != null ? r.value : '');
+    if ($('wrSev')) $('wrSev').value = normSev(r.severity || 'medium');
+    if ($('wrDaylight')) $('wrDaylight').checked = !!r.daylightOnly;
+    if ($('wrAddBtn')) $('wrAddBtn').textContent = 'Amend rule';
+    syncWrSun();
+    const box = $('warnAddBox');
+    if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
   if ($('wrAddBtn')) {
     $('wrAddBtn').addEventListener('click', () => {
       ensureWarnings();
@@ -3341,9 +3418,37 @@ canvas { width: 100%; height: 100%; display: block; }
       const gName = (($('wrGroupName') && $('wrGroupName').value) || '').trim() || 'My rules';
       const daylightOnly = !!( $('wrDaylight') && $('wrDaylight').checked );
       if (!metric || !op || !Number.isFinite(value)) return;
-      if (!label) {
-        const opSym = ({ lt: '<', lte: '≤', gt: '>', gte: '≥' })[op] || op;
-        label = metric + ' ' + opSym + ' ' + value;
+      // Always keep metric in the label for consistency with presets (user can still edit)
+      const auto = defaultRuleLabel(metric, op, value);
+      if (!label) label = auto;
+      else if (label.indexOf(metricLabel(metric).split(' ')[0]) === -1 && label.indexOf(String(value)) === -1) {
+        label = label + ' (' + auto + ')';
+      }
+      // Amend existing simple rule?
+      if (S._editRuleId) {
+        let found = null, foundG = null;
+        for (const gg of S.warnings.groups) {
+          const rr = (gg.rules || []).find(x => x.id === S._editRuleId);
+          if (rr) { found = rr; foundG = gg; break; }
+        }
+        if (found && found.kind === 'simple') {
+          found.label = label;
+          found.metric = metric;
+          found.op = op;
+          found.value = value;
+          found.severity = severity;
+          found.daylightOnly = daylightOnly;
+          if (foundG && gName && foundG.name !== gName && !foundG.preset) {
+            foundG.name = gName;
+          }
+          foundG.enabled = true;
+          foundG.collapsed = false;
+          S.warnings.master = true;
+          saveSettings();
+          clearRuleForm();
+          updateCustomUI();
+          return;
+        }
       }
       let g = S.warnings.groups.find(x => x.name === gName);
       if (!g) {
@@ -3358,8 +3463,8 @@ canvas { width: 100%; height: 100%; display: block; }
       });
       S.warnings.master = true;
       saveSettings();
+      clearRuleForm();
       updateCustomUI();
-      if ($('wrLabel')) $('wrLabel').value = '';
     });
   }
   if ($('warnShowNow')) {
@@ -3370,16 +3475,11 @@ canvas { width: 100%; height: 100%; display: block; }
     });
   }
   if ($('wrDaylightBtn') && $('wrDaylight')) {
-    const syncSun = () => {
-      const on = !!$('wrDaylight').checked;
-      $('wrDaylightBtn').classList.toggle('on', on);
-      $('wrDaylightBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
-    };
     $('wrDaylightBtn').addEventListener('click', () => {
       $('wrDaylight').checked = !$('wrDaylight').checked;
-      syncSun();
+      syncWrSun();
     });
-    syncSun();
+    syncWrSun();
   }
   if ($('locWarnBtn')) {
     $('locWarnBtn').addEventListener('click', (e) => {
