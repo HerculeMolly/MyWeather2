@@ -274,11 +274,29 @@ html, body {
 .trade-level.medium { background: #3d3518; color: #e8b84a; }
 .trade-level.high { background: #3d1818; color: #e74c3c; }
 .trade-item {
-  font-size: 13px; padding: 6px 0; border-bottom: 1px solid #2a2a30;
-  display: flex; justify-content: space-between; gap: 8px;
+  font-size: 13px; padding: 8px 0; border-bottom: 1px solid #2a2a30;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
 }
 .trade-item:last-child { border-bottom: none; }
-.trade-item .when { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trade-item .when { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
+.trade-item .ti-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.sev-pill {
+  display: inline-block; padding: 2px 8px; border-radius: 6px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+  flex-shrink: 0;
+}
+.sev-pill.medium { background: #3d3518; color: #e8b84a; border: 1px solid #e8b84a; }
+.sev-pill.high { background: #3d1818; color: #ff6b6b; border: 1px solid #e74c3c; }
+.set-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px;
+}
+.set-grid select {
+  width: 100%; margin: 0; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: #222; color: var(--text); font-size: 15px;
+}
+.order-hint {
+  text-align: center; font-size: 12px; color: var(--muted); margin: 0 0 10px; line-height: 1.4;
+}
 
 /* Top buttons */
 .top-btns {
@@ -331,18 +349,41 @@ html, body {
 .warn-presets { margin: 8px 0 10px; }
 .warn-group.collapsed .warn-rules { display: none; }
 .warn-group-head .chev {
-  width: 36px; height: 36px; min-width: 36px; padding: 0; margin: 0; border-radius: 10px;
+  width: 44px; height: 44px; min-width: 44px; padding: 0; margin: 0; border-radius: 12px;
   border: 1px solid var(--border); background: #222; color: var(--text);
-  cursor: pointer; font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 22px; line-height: 1; display: flex; align-items: center; justify-content: center;
+}
+@media (max-width: 420px) {
+  .warn-group-head .chev {
+    width: 52px; height: 52px; min-width: 52px; font-size: 28px; border-radius: 14px;
+  }
 }
 .warn-group-head .sun-tog {
-  width: 36px; height: 36px; min-width: 36px; padding: 0; margin: 0; border-radius: 10px;
-  border: 1px solid var(--border); background: #222; color: #555;
-  cursor: pointer; font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center;
-  opacity: 0.7;
+  width: 40px; height: 40px; min-width: 40px; padding: 0; margin: 0; border-radius: 10px;
+  border: 1.5px solid #6a6a72; background: #1e1e24;
+  cursor: pointer; font-size: 0; line-height: 1; display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.warn-group-head .sun-tog::before {
+  content: '';
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid #8a8a92; background: transparent;
+  box-shadow:
+    0 -9px 0 -3px #8a8a92, 0 9px 0 -3px #8a8a92,
+    9px 0 0 -3px #8a8a92, -9px 0 0 -3px #8a8a92,
+    6.5px 6.5px 0 -3px #8a8a92, -6.5px 6.5px 0 -3px #8a8a92,
+    6.5px -6.5px 0 -3px #8a8a92, -6.5px -6.5px 0 -3px #8a8a92;
 }
 .warn-group-head .sun-tog.on {
-  color: #e8b84a; border-color: #e8b84a; background: #2a2418; opacity: 1;
+  border-color: #e8b84a; background: #2a2418;
+}
+.warn-group-head .sun-tog.on::before {
+  border-color: #e8b84a; background: #e8b84a;
+  box-shadow:
+    0 -9px 0 -3px #e8b84a, 0 9px 0 -3px #e8b84a,
+    9px 0 0 -3px #e8b84a, -9px 0 0 -3px #e8b84a,
+    6.5px 6.5px 0 -3px #e8b84a, -6.5px 6.5px 0 -3px #e8b84a,
+    6.5px -6.5px 0 -3px #e8b84a, -6.5px -6.5px 0 -3px #e8b84a;
 }
 .warn-group-head .del-g {
   width: auto; padding: 6px 10px; margin: 0; font-size: 12px;
@@ -369,12 +410,32 @@ html, body {
   flex: 1; min-width: 0; margin: 0;
 }
 .warn-add .sun-tog-inline {
-  width: 36px; height: 36px; min-width: 36px; border-radius: 10px; border: 1px solid var(--border);
-  background: #222; color: #555; font-size: 16px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; opacity: 0.7;
+  width: 40px; height: 40px; min-width: 40px; border-radius: 10px;
+  border: 1.5px solid #6a6a72; background: #1e1e24;
+  font-size: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.warn-add .sun-tog-inline::before {
+  content: '';
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid #8a8a92; background: transparent;
+  box-shadow:
+    0 -9px 0 -3px #8a8a92, 0 9px 0 -3px #8a8a92,
+    9px 0 0 -3px #8a8a92, -9px 0 0 -3px #8a8a92,
+    6.5px 6.5px 0 -3px #8a8a92, -6.5px 6.5px 0 -3px #8a8a92,
+    6.5px -6.5px 0 -3px #8a8a92, -6.5px -6.5px 0 -3px #8a8a92;
 }
 .warn-add .sun-tog-inline.on {
-  color: #e8b84a; border-color: #e8b84a; background: #2a2418; opacity: 1;
+  border-color: #e8b84a; background: #2a2418;
+}
+.warn-add .sun-tog-inline.on::before {
+  border-color: #e8b84a; background: #e8b84a;
+  box-shadow:
+    0 -9px 0 -3px #e8b84a, 0 9px 0 -3px #e8b84a,
+    9px 0 0 -3px #e8b84a, -9px 0 0 -3px #e8b84a,
+    6.5px 6.5px 0 -3px #e8b84a, -6.5px 6.5px 0 -3px #e8b84a,
+    6.5px -6.5px 0 -3px #e8b84a, -6.5px -6.5px 0 -3px #e8b84a;
 }
 .warn-master-row {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0;
@@ -590,7 +651,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U10</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U11</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -681,30 +742,27 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="expander" id="exp-set">
     <button class="close-exp">✕</button>
     <h3 id="t-set">Settings</h3>
-    <label id="t-lang">Language</label>
-    <select id="langSel">
-      <option value="en">English</option>
-      <option value="fr">Français</option>
-      <option value="de">Deutsch</option>
-      <option value="es">Español</option>
-    </select>
-    <label id="t-timefmt">Time format</label>
-    <select id="timeFmt">
-      <option value="24">24-hour</option>
-      <option value="12">12-hour</option>
-    </select>
-    <label id="t-speed">Wind speed</label>
-    <select id="speedUnit">
-      <option value="mph">mph</option>
-      <option value="kmh">km/h</option>
-    </select>
-    <label id="t-temp">Temperature</label>
-    <select id="tempUnit">
-      <option value="C">°C</option>
-      <option value="F">°F</option>
-    </select>
-    <label id="t-order">Graph order &amp; colours (top 4 shown)</label>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Each graph: colour family or greyscale. Change if neighbouring graphs look the same.</p>
+    <div class="set-grid">
+      <select id="langSel" title="Language" aria-label="Language">
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="es">Español</option>
+      </select>
+      <select id="timeFmt" title="Time format" aria-label="Time format">
+        <option value="24">24-hour</option>
+        <option value="12">12-hour</option>
+      </select>
+      <select id="speedUnit" title="Wind speed" aria-label="Wind speed">
+        <option value="mph">mph</option>
+        <option value="kmh">km/h</option>
+      </select>
+      <select id="tempUnit" title="Temperature" aria-label="Temperature">
+        <option value="C">°C</option>
+        <option value="F">°F</option>
+      </select>
+    </div>
+    <p class="order-hint" id="t-order">Main screen shows top 4 graphs<br>Selectable colours &amp; order</p>
     <ul class="order-list" id="orderList"></ul>
     <button type="button" class="appear-reset" id="resetColors">Reset graph colours</button>
   </div>
@@ -736,7 +794,7 @@ canvas { width: 100%; height: 100%; display: block; }
         <input type="text" id="wrGroupName" placeholder="Group name (default My rules)" style="margin:0 0 6px">
         <div class="label-sun-row">
           <input type="text" id="wrLabel" placeholder="Label…">
-          <button type="button" class="sun-tog-inline" id="wrDaylightBtn" title="Daylight only" aria-pressed="false">☼</button>
+          <button type="button" class="sun-tog-inline" id="wrDaylightBtn" title="Daylight only" aria-pressed="false"></button>
           <input type="checkbox" id="wrDaylight" style="display:none">
         </div>
         <div class="grid-4">
@@ -1223,11 +1281,11 @@ canvas { width: 100%; height: 100%; display: block; }
     $('t-loc2').textContent = tr.loc2;
     $('t-overlay').textContent = tr.overlay;
     $('t-set').textContent = tr.set;
-    $('t-lang').textContent = tr.lang;
-    $('t-timefmt').textContent = tr.timefmt;
-    $('t-speed').textContent = tr.speed;
-    $('t-temp').textContent = tr.temp;
-    $('t-order').textContent = tr.order;
+    if ($('t-lang')) $('t-lang').textContent = tr.lang;
+    if ($('t-timefmt')) $('t-timefmt').textContent = tr.timefmt;
+    if ($('t-speed')) $('t-speed').textContent = tr.speed;
+    if ($('t-temp')) $('t-temp').textContent = tr.temp;
+    if ($('t-order')) $('t-order').innerHTML = 'Main screen shows top 4 graphs<br>Selectable colours &amp; order';
     $('t-guide').textContent = tr.guide;
     $('t-extra').textContent = tr.extra;
     $('applyLoc').textContent = tr.apply;
@@ -1740,7 +1798,7 @@ canvas { width: 100%; height: 100%; display: block; }
       const sun = document.createElement('button');
       sun.type = 'button';
       sun.className = 'sun-tog' + (g.daylightOnly ? ' on' : '');
-      sun.textContent = g.daylightOnly ? '☀' : '☼';
+      sun.textContent = '';
       sun.title = g.daylightOnly ? 'Daylight only: on' : 'Daylight only: off';
       sun.setAttribute('aria-pressed', g.daylightOnly ? 'true' : 'false');
       sun.addEventListener('click', () => {
@@ -1829,8 +1887,9 @@ canvas { width: 100%; height: 100%; display: block; }
           const div = document.createElement('div');
           div.className = 'trade-item';
           const sev = normSev(it.severity);
-          const tag = sev === 'high' ? ' · high' : (sev === 'medium' ? ' · medium' : '');
-          div.innerHTML = '<span>' + it.label + tag + '</span><span class="when">' + (it.whenLabel || ('from ' + it.when)) + '</span>';
+          const pillCls = sev === 'high' ? 'high' : 'medium';
+          const pillTxt = sev === 'high' ? 'high' : 'medium';
+          div.innerHTML = '<span class="ti-main"><span class="sev-pill ' + pillCls + '">' + pillTxt + '</span><span>' + it.label + '</span></span><span class="when">' + (it.whenLabel || ('from ' + it.when)) + '</span>';
           list.appendChild(div);
         });
       }
@@ -3376,7 +3435,7 @@ canvas { width: 100%; height: 100%; display: block; }
     if (!$('wrDaylightBtn') || !$('wrDaylight')) return;
     const on = !!$('wrDaylight').checked;
     $('wrDaylightBtn').classList.toggle('on', on);
-    $('wrDaylightBtn').textContent = on ? '☀' : '☼';
+    $('wrDaylightBtn').textContent = '';
     $('wrDaylightBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   function clearRuleForm() {
