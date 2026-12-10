@@ -633,6 +633,86 @@ canvas { width: 100%; height: 100%; display: block; }
   background: var(--accent); color: #111; font-weight: 600; font-size: 15px;
 }
 .hidden { display: none !important; }
+
+
+.guide-glist { margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.guide-grow {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px;
+  padding: 6px 8px; border-radius: 8px; background: #16161a;
+  border: 1px solid #2a2a30; font-size: 12px; line-height: 1.35; color: #c8c8d0;
+}
+.guide-grow .gi { font-size: 14px; flex-shrink: 0; }
+.guide-grow .gn { font-weight: 700; color: var(--text); margin-right: 2px; }
+.guide-gpill {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  font-size: 10px; font-weight: 700; border: 1.5px solid; line-height: 1.3;
+  background: rgba(20,20,24,0.75);
+}
+.guide-gpill.red { color: #e74c3c; border-color: #e74c3c; }
+.guide-gpill.orange { color: #e67e22; border-color: #e67e22; }
+.guide-gpill.blue { color: #3498db; border-color: #3498db; }
+.guide-gpill.teal { color: #1abc9c; border-color: #1abc9c; }
+.guide-gpill.grey { color: #c8c8d0; border-color: #888; }
+.guide-gpill.purple { color: #9b59b6; border-color: #9b59b6; }
+.guide-gpill.green { color: #2ecc71; border-color: #2ecc71; }
+.guide-shade {
+  display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600;
+  background: rgba(52,152,219,0.18); color: #8ec4e8;
+  border: 0.5px solid rgba(52,152,219,0.22);
+  box-shadow: inset 0 0 0 0.5px rgba(52,152,219,0.12);
+}
+.guide-shade.amber {
+  background: rgba(243,156,18,0.20); color: #e0b86a;
+  border-color: rgba(243,156,18,0.22);
+  box-shadow: inset 0 0 0 0.5px rgba(243,156,18,0.12);
+}
+.guide-shade.softred {
+  background: rgba(231,76,60,0.18); color: #e8a0a0;
+  border-color: rgba(231,76,60,0.22);
+  box-shadow: inset 0 0 0 0.5px rgba(231,76,60,0.12);
+}
+
+/* Guide cards — app-like sections */
+.guide-body { font-size: 13px; line-height: 1.4; color: #ccc; }
+.guide-card {
+  background: #1a1a1e; border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 12px; margin: 0 0 8px;
+}
+.guide-card h4 {
+  margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--text);
+  display: flex; align-items: center; gap: 6px;
+}
+.guide-card p { margin: 0 0 4px; color: #c8c8d0; }
+.guide-card p:last-child { margin-bottom: 0; }
+.guide-row {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0;
+}
+.guide-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  background: #222228; border: 1px solid var(--border); color: var(--text);
+}
+.guide-chip .k { color: var(--muted); font-weight: 500; }
+.guide-line {
+  display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 12px;
+}
+.guide-swatch {
+  width: 22px; height: 3px; border-radius: 2px; flex-shrink: 0;
+}
+.guide-swatch.solid { background: #e74c3c; }
+.guide-swatch.dotted {
+  background: repeating-linear-gradient(90deg, #5dade2 0 4px, transparent 4px 7px);
+  height: 3px;
+}
+.guide-swatch.amber { background: #e8b84a; height: 10px; width: 14px; border-radius: 3px; opacity: 0.85; }
+.guide-risk {
+  display: inline-block; padding: 2px 7px; border-radius: 6px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+}
+.guide-risk.none { background: #2a2a30; color: #8a8a90; }
+.guide-risk.medium { background: #3d3518; color: #e8b84a; border: 1px solid #e8b84a; }
+.guide-risk.high { background: #3d1818; color: #ff6b6b; border: 1px solid #e74c3c; }
+.guide-muted { color: var(--muted); font-size: 12px; }
 /* Graph order list */
 .order-list { list-style: none; }
 .order-list li {
@@ -651,7 +731,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U11</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U14</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -830,16 +910,77 @@ canvas { width: 100%; height: 100%; display: block; }
 
   <div class="expander" id="exp-guide">
     <button class="close-exp">✕</button>
-    <h3 id="t-guide">Quick guide</h3>
-    <div id="guideBody" style="font-size:14px;line-height:1.5;color:#ccc">
-      <p><b>Me &amp; Them</b> – Slot 1 is always you; slot 2 is the other place. Tap a name in the header to switch <b>view</b> (whose clock, daylight and midnight you use).</p>
-      <p><b>Lines</b> – Me is always <b>solid</b>; Them is always <b>dotted</b>. In Their view, Them still gets full colours and pills (dotted); you become the solid blue overlay.</p>
-      <p><b>Timezone chip</b> – under the time. Amber means the active view is not your device clock.</p>
-      <p><b>3 / 6 / 12 / 24</b> – hours ahead. Labels are clean clock times in the active view’s zone.</p>
-      <p><b>📍</b> – search places (dropdown). Nicknames optional. “Show other place” draws the second location on the graphs.</p>
-      <p><b>⚙️</b> – language, units, graph order (top four are the main set).</p>
-      <p><b>▼</b> – main graphs ↔ extra (pressure, UV, air quality).</p>
-      <p>Yellow band = daylight for the place whose view is active. Pills mark highs/lows and peaks.</p>
+    <h3 id="t-guide">Guide</h3>
+    <div id="guideBody">
+
+<div class="guide-body">
+  <div class="guide-card">
+    <h4>MyWeather</h4>
+    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>
+  </div>
+
+  <div class="guide-card">
+    <h4>Screen</h4>
+    <div class="guide-row">
+      <span class="guide-chip">📍 <span class="k">places</span></span>
+      <span class="guide-chip">⚙️ <span class="k">settings</span></span>
+      <span class="guide-chip">🔧 <span class="k">rules</span></span>
+      <span class="guide-chip">⚠ <span class="k">warnings</span></span>
+      <span class="guide-chip">▼ <span class="k">extra graphs</span></span>
+    </div>
+    <p class="guide-muted">3 / 6 / 12 / 24 = hours ahead from the updated time.</p>
+  </div>
+
+  <div class="guide-card">
+    <h4>Me &amp; Them</h4>
+    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>
+    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>
+    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>
+    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>
+  </div>
+
+  <div class="guide-card">
+    <h4>Graphs</h4>
+    <div class="guide-line"><span class="guide-swatch amber"></span> Yellow band = daylight (active view)</div>
+    <p>Pills = values in the window. Colours below = defaults (change in ⚙️). Top 4 = main screen; ▼ = extra.</p>
+    <p class="guide-muted">Forecast only. Alerts under 🔧 / ⚠. Wind ≈ 0.85 × 10 m.</p>
+    <div class="guide-glist">
+      <div class="guide-grow"><span class="gi">🌡️</span><span class="gn">Temp</span><span class="guide-gpill red">High/Low</span><span class="guide-gpill orange">Feels Like</span><span class="guide-shade">below 0</span></div>
+      <div class="guide-grow"><span class="gi">☔</span><span class="gn">Rain</span><span class="guide-gpill blue">chance %</span><span class="guide-gpill teal">humidity</span><span class="guide-muted">peak mm/h · window total</span></div>
+      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>
+      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>
+      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>
+      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>
+      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>
+    </div>
+  </div>
+
+  <div class="guide-card">
+    <h4>📍 Locations</h4>
+    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>
+    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>
+    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>
+  </div>
+
+  <div class="guide-card">
+    <h4>⚙️ Settings</h4>
+    <p>Language · time format · wind unit · temperature unit.</p>
+    <p>Reorder graphs; pick a colour family per graph. Top 4 appear on the main screen.</p>
+  </div>
+
+  <div class="guide-card">
+    <h4>🔧 ⚠ Warnings</h4>
+    <p>Master on/off. Groups of rules (presets or your own). Triangle colour = highest risk in the current hours window:</p>
+    <div class="guide-row" style="margin-top:6px">
+      <span class="guide-risk none">none</span>
+      <span class="guide-risk medium">medium</span>
+      <span class="guide-risk high">high</span>
+    </div>
+    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>
+    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>
+  </div>
+</div>
+    
     </div>
   </div>
 
@@ -999,7 +1140,7 @@ canvas { width: 100%; height: 100%; display: block; }
       overlay: 'Show other place on graph', set: 'Settings',
       lang: 'Language', timefmt: 'Time format', speed: 'Wind speed',
       temp: 'Temperature', order: 'Graph order (top 4 shown)',
-      guide: 'Quick guide', extra: 'Graphs',
+      guide: 'Guide', extra: 'Graphs',
       apply: 'Apply', gps: 'Use my location',
       getting: 'Getting location…', home: 'Home', them: 'Them',
       viewMe: 'View: Me', viewOf: 'View: ',
@@ -1026,18 +1167,80 @@ canvas { width: 100%; height: 100%; display: block; }
       gpsDenied: 'Location denied',
       gpsDeniedBody: 'Allow location access in your browser settings, or type a place name instead.',
       guideHtml:
-        '<p><b>1st location (you)</b> = solid line. <b>2nd location (them)</b> = dotted line.</p>' +
-        '<p>Toggle between the two in the header to see full metrics for the 2nd place with <b>their</b> clock, daylight and midnight. Times sit above each name; zones sit by each place.</p>' +
-        '<p>Graphs start at <b>Now</b> and look forward 3, 6, 12 or 24 hours. Time labels always show clean clock times.</p>' +
-        '<p><b>📍</b> places · <b>⚙️</b> UI settings · <b>🔧</b> custom rule groups · <b>⚠</b> always opens warnings (grey = none, amber = medium risk, red = high risk) · <b>📖</b> guide · <b>▼</b> main ↔ extra graphs.</p>' +
-        '<p>Yellow band = daylight for the active view. Wind ≈ 0.85 × 10 m. Graphs = forecast only (colours from Settings). Soft vis bands at ~3 km / ~1 km are scale, not alerts. All alert thresholds are under 🔧. Search accepts place names, UK postcodes, lat/lon (messy paste OK), plus codes, and full Google Maps links. Forecast is for the selected point/area — a single property can differ slightly. Planning only — not medical advice.</p>'
+        '<div class="guide-body">\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>MyWeather</h4>\n' +
+        '    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Screen</h4>\n' +
+        '    <div class="guide-row">\n' +
+        '      <span class="guide-chip">📍 <span class="k">places</span></span>\n' +
+        '      <span class="guide-chip">⚙️ <span class="k">settings</span></span>\n' +
+        '      <span class="guide-chip">🔧 <span class="k">rules</span></span>\n' +
+        '      <span class="guide-chip">⚠ <span class="k">warnings</span></span>\n' +
+        '      <span class="guide-chip">▼ <span class="k">extra graphs</span></span>\n' +
+        '    </div>\n' +
+        '    <p class="guide-muted">3 / 6 / 12 / 24 = hours ahead from the updated time.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Me &amp; Them</h4>\n' +
+        '    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>\n' +
+        '    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>\n' +
+        '    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>\n' +
+        '    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Graphs</h4>\n' +
+        '    <div class="guide-line"><span class="guide-swatch amber"></span> Yellow band = daylight (active view)</div>\n' +
+        '    <p>Pills = values in the window. Colours below = defaults (change in ⚙️). Top 4 = main screen; ▼ = extra.</p>\n' +
+        '    <p class="guide-muted">Forecast only. Alerts under 🔧 / ⚠. Wind ≈ 0.85 × 10 m.</p>\n' +
+        '    <div class="guide-glist">\n' +
+        '      <div class="guide-grow"><span class="gi">🌡️</span><span class="gn">Temp</span><span class="guide-gpill red">High/Low</span><span class="guide-gpill orange">Feels Like</span><span class="guide-shade">below 0</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☔</span><span class="gn">Rain</span><span class="guide-gpill blue">chance %</span><span class="guide-gpill teal">humidity</span><span class="guide-muted">peak mm/h · window total</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>\n' +
+        '    </div>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>📍 Locations</h4>\n' +
+        '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
+        '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
+        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>⚙️ Settings</h4>\n' +
+        '    <p>Language · time format · wind unit · temperature unit.</p>\n' +
+        '    <p>Reorder graphs; pick a colour family per graph. Top 4 appear on the main screen.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>🔧 ⚠ Warnings</h4>\n' +
+        '    <p>Master on/off. Groups of rules (presets or your own). Triangle colour = highest risk in the current hours window:</p>\n' +
+        '    <div class="guide-row" style="margin-top:6px">\n' +
+        '      <span class="guide-risk none">none</span>\n' +
+        '      <span class="guide-risk medium">medium</span>\n' +
+        '      <span class="guide-risk high">high</span>\n' +
+        '    </div>\n' +
+        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '  </div>\n' +
+        '</div>\n'
     },
     fr: {
       loc: 'Lieux', loc1: 'Premier lieu (Moi)', loc2: 'Deuxième lieu (Eux)',
       overlay: 'Afficher l’autre lieu sur le graphique', set: 'Réglages',
       lang: 'Langue', timefmt: 'Format heure', speed: 'Vent',
       temp: 'Température', order: 'Ordre des graphiques (4 premiers)',
-      guide: 'Guide rapide', extra: 'Graphiques',
+      guide: 'Guide', extra: 'Graphiques',
       apply: 'Appliquer', gps: 'Ma position',
       getting: 'Localisation…', home: 'Maison', them: 'Eux',
       viewMe: 'Vue : Moi', viewOf: 'Vue : ',
@@ -1064,21 +1267,80 @@ canvas { width: 100%; height: 100%; display: block; }
       gpsDenied: 'Position refusée',
       gpsDeniedBody: 'Autorisez la localisation dans le navigateur, ou saisissez un lieu.',
       guideHtml:
-        '<p><b>Moi &amp; Eux</b> – Le créneau 1 est toujours vous ; le 2 est l’autre lieu. Touchez un nom en en-tête pour changer de <b>vue</b> (horloge, jour, minuit).</p>' +
-        '<p><b>Traits</b> – Moi = <b>plein</b> ; Eux = <b>pointillés</b>. En vue Eux, ils gardent couleurs et pastilles (pointillés) ; vous devenez le trait bleu plein en surimpression.</p>' +
-        '<p><b>Fuseau</b> – sous l’heure. Ambre = la vue active n’est pas votre horloge locale.</p>' +
-        '<p><b>3 / 6 / 12 / 24</b> – heures à venir, labels ronds dans le fuseau de la vue.</p>' +
-        '<p><b>📍</b> – recherche (liste). Surnoms optionnels.</p>' +
-        '<p><b>⚙️</b> – langue, unités, ordre des graphiques.</p>' +
-        '<p><b>▼</b> – principaux ↔ extra (pression, UV, air).</p>' +
-        '<p>Bande jaune = jour pour le lieu de la vue active. Pastilles = max/min et pointes.</p>'
+        '<div class="guide-body">\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>MyWeather</h4>\n' +
+        '    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Screen</h4>\n' +
+        '    <div class="guide-row">\n' +
+        '      <span class="guide-chip">📍 <span class="k">places</span></span>\n' +
+        '      <span class="guide-chip">⚙️ <span class="k">settings</span></span>\n' +
+        '      <span class="guide-chip">🔧 <span class="k">rules</span></span>\n' +
+        '      <span class="guide-chip">⚠ <span class="k">warnings</span></span>\n' +
+        '      <span class="guide-chip">▼ <span class="k">extra graphs</span></span>\n' +
+        '    </div>\n' +
+        '    <p class="guide-muted">3 / 6 / 12 / 24 = hours ahead from the updated time.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Me &amp; Them</h4>\n' +
+        '    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>\n' +
+        '    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>\n' +
+        '    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>\n' +
+        '    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Graphs</h4>\n' +
+        '    <div class="guide-line"><span class="guide-swatch amber"></span> Yellow band = daylight (active view)</div>\n' +
+        '    <p>Pills = values in the window. Colours below = defaults (change in ⚙️). Top 4 = main screen; ▼ = extra.</p>\n' +
+        '    <p class="guide-muted">Forecast only. Alerts under 🔧 / ⚠. Wind ≈ 0.85 × 10 m.</p>\n' +
+        '    <div class="guide-glist">\n' +
+        '      <div class="guide-grow"><span class="gi">🌡️</span><span class="gn">Temp</span><span class="guide-gpill red">High/Low</span><span class="guide-gpill orange">Feels Like</span><span class="guide-shade">below 0</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☔</span><span class="gn">Rain</span><span class="guide-gpill blue">chance %</span><span class="guide-gpill teal">humidity</span><span class="guide-muted">peak mm/h · window total</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>\n' +
+        '    </div>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>📍 Locations</h4>\n' +
+        '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
+        '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
+        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>⚙️ Settings</h4>\n' +
+        '    <p>Language · time format · wind unit · temperature unit.</p>\n' +
+        '    <p>Reorder graphs; pick a colour family per graph. Top 4 appear on the main screen.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>🔧 ⚠ Warnings</h4>\n' +
+        '    <p>Master on/off. Groups of rules (presets or your own). Triangle colour = highest risk in the current hours window:</p>\n' +
+        '    <div class="guide-row" style="margin-top:6px">\n' +
+        '      <span class="guide-risk none">none</span>\n' +
+        '      <span class="guide-risk medium">medium</span>\n' +
+        '      <span class="guide-risk high">high</span>\n' +
+        '    </div>\n' +
+        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '  </div>\n' +
+        '</div>\n'
     },
     de: {
       loc: 'Orte', loc1: 'Erster Ort (Ich)', loc2: 'Zweiter Ort (Sie)',
       overlay: 'Anderen Ort im Diagramm zeigen', set: 'Einstellungen',
       lang: 'Sprache', timefmt: 'Zeitformat', speed: 'Wind',
       temp: 'Temperatur', order: 'Grafik-Reihenfolge (obere 4)',
-      guide: 'Kurzanleitung', extra: 'Grafiken',
+      guide: 'Guide', extra: 'Grafiken',
       apply: 'Übernehmen', gps: 'Mein Standort',
       getting: 'Standort…', home: 'Zuhause', them: 'Sie',
       viewMe: 'Ansicht: Ich', viewOf: 'Ansicht: ',
@@ -1105,21 +1367,80 @@ canvas { width: 100%; height: 100%; display: block; }
       gpsDenied: 'Standort verweigert',
       gpsDeniedBody: 'Standort im Browser erlauben oder einen Ortsnamen eingeben.',
       guideHtml:
-        '<p><b>Ich &amp; Sie</b> – Platz 1 ist immer Sie; Platz 2 der andere Ort. Tippen Sie im Kopf auf einen Namen, um die <b>Ansicht</b> zu wechseln (Uhr, Tageslicht, Mitternacht).</p>' +
-        '<p><b>Linien</b> – Ich = <b>durchgezogen</b>; Sie = <b>gepunktet</b>. In Ihrer Ansicht bleiben Farben und Pillen (gepunktet); Sie werden zur blauen durchgezogenen Overlay-Linie.</p>' +
-        '<p><b>Zeitzone</b> – unter der Uhrzeit. Bernstein = aktive Ansicht ist nicht Ihre Geräteuhr.</p>' +
-        '<p><b>3 / 6 / 12 / 24</b> – Stunden voraus, klare Marken in der Ansichts-Zeitzone.</p>' +
-        '<p><b>📍</b> – Suche (Liste). Spitznamen optional.</p>' +
-        '<p><b>⚙️</b> – Sprache, Einheiten, Reihenfolge.</p>' +
-        '<p><b>▼</b> – Haupt ↔ Extra (Druck, UV, Luft).</p>' +
-        '<p>Gelbes Band = Tageslicht des aktiven Orts. Pillen = Hoch/Tief und Spitzen.</p>'
+        '<div class="guide-body">\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>MyWeather</h4>\n' +
+        '    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Screen</h4>\n' +
+        '    <div class="guide-row">\n' +
+        '      <span class="guide-chip">📍 <span class="k">places</span></span>\n' +
+        '      <span class="guide-chip">⚙️ <span class="k">settings</span></span>\n' +
+        '      <span class="guide-chip">🔧 <span class="k">rules</span></span>\n' +
+        '      <span class="guide-chip">⚠ <span class="k">warnings</span></span>\n' +
+        '      <span class="guide-chip">▼ <span class="k">extra graphs</span></span>\n' +
+        '    </div>\n' +
+        '    <p class="guide-muted">3 / 6 / 12 / 24 = hours ahead from the updated time.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Me &amp; Them</h4>\n' +
+        '    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>\n' +
+        '    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>\n' +
+        '    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>\n' +
+        '    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Graphs</h4>\n' +
+        '    <div class="guide-line"><span class="guide-swatch amber"></span> Yellow band = daylight (active view)</div>\n' +
+        '    <p>Pills = values in the window. Colours below = defaults (change in ⚙️). Top 4 = main screen; ▼ = extra.</p>\n' +
+        '    <p class="guide-muted">Forecast only. Alerts under 🔧 / ⚠. Wind ≈ 0.85 × 10 m.</p>\n' +
+        '    <div class="guide-glist">\n' +
+        '      <div class="guide-grow"><span class="gi">🌡️</span><span class="gn">Temp</span><span class="guide-gpill red">High/Low</span><span class="guide-gpill orange">Feels Like</span><span class="guide-shade">below 0</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☔</span><span class="gn">Rain</span><span class="guide-gpill blue">chance %</span><span class="guide-gpill teal">humidity</span><span class="guide-muted">peak mm/h · window total</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>\n' +
+        '    </div>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>📍 Locations</h4>\n' +
+        '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
+        '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
+        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>⚙️ Settings</h4>\n' +
+        '    <p>Language · time format · wind unit · temperature unit.</p>\n' +
+        '    <p>Reorder graphs; pick a colour family per graph. Top 4 appear on the main screen.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>🔧 ⚠ Warnings</h4>\n' +
+        '    <p>Master on/off. Groups of rules (presets or your own). Triangle colour = highest risk in the current hours window:</p>\n' +
+        '    <div class="guide-row" style="margin-top:6px">\n' +
+        '      <span class="guide-risk none">none</span>\n' +
+        '      <span class="guide-risk medium">medium</span>\n' +
+        '      <span class="guide-risk high">high</span>\n' +
+        '    </div>\n' +
+        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '  </div>\n' +
+        '</div>\n'
     },
     es: {
       loc: 'Ubicaciones', loc1: 'Primera ubicación (Yo)', loc2: 'Segunda ubicación (Ellos)',
       overlay: 'Mostrar el otro lugar en el gráfico', set: 'Ajustes',
       lang: 'Idioma', timefmt: 'Formato hora', speed: 'Viento',
       temp: 'Temperatura', order: 'Orden de gráficos (4 primeros)',
-      guide: 'Guía rápida', extra: 'Gráficos',
+      guide: 'Guide', extra: 'Gráficos',
       apply: 'Aplicar', gps: 'Mi ubicación',
       getting: 'Obteniendo ubicación…', home: 'Casa', them: 'Ellos',
       viewMe: 'Vista: Yo', viewOf: 'Vista: ',
@@ -1146,14 +1467,73 @@ canvas { width: 100%; height: 100%; display: block; }
       gpsDenied: 'Ubicación denegada',
       gpsDeniedBody: 'Permite la ubicación en el navegador, o escribe un nombre de lugar.',
       guideHtml:
-        '<p><b>Yo &amp; Ellos</b> – La ranura 1 eres siempre tú; la 2 es el otro lugar. Toca un nombre en la cabecera para cambiar la <b>vista</b> (reloj, luz del día, medianoche).</p>' +
-        '<p><b>Líneas</b> – Yo = <b>continua</b>; Ellos = <b>punteada</b>. En su vista, conservan colores y pastillas (punteadas); tú pasas a la superposición azul continua.</p>' +
-        '<p><b>Zona horaria</b> – bajo la hora. Ámbar = la vista activa no es tu reloj del dispositivo.</p>' +
-        '<p><b>3 / 6 / 12 / 24</b> – horas adelante, marcas redondas en la zona de la vista.</p>' +
-        '<p><b>📍</b> – búsqueda (lista). Apodos opcionales.</p>' +
-        '<p><b>⚙️</b> – idioma, unidades, orden.</p>' +
-        '<p><b>▼</b> – principales ↔ extra (presión, UV, aire).</p>' +
-        '<p>Banda amarilla = luz del día del lugar de la vista activa. Pastillas = máximos/mínimos y picos.</p>'
+        '<div class="guide-body">\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>MyWeather</h4>\n' +
+        '    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Screen</h4>\n' +
+        '    <div class="guide-row">\n' +
+        '      <span class="guide-chip">📍 <span class="k">places</span></span>\n' +
+        '      <span class="guide-chip">⚙️ <span class="k">settings</span></span>\n' +
+        '      <span class="guide-chip">🔧 <span class="k">rules</span></span>\n' +
+        '      <span class="guide-chip">⚠ <span class="k">warnings</span></span>\n' +
+        '      <span class="guide-chip">▼ <span class="k">extra graphs</span></span>\n' +
+        '    </div>\n' +
+        '    <p class="guide-muted">3 / 6 / 12 / 24 = hours ahead from the updated time.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Me &amp; Them</h4>\n' +
+        '    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>\n' +
+        '    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>\n' +
+        '    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>\n' +
+        '    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>Graphs</h4>\n' +
+        '    <div class="guide-line"><span class="guide-swatch amber"></span> Yellow band = daylight (active view)</div>\n' +
+        '    <p>Pills = values in the window. Colours below = defaults (change in ⚙️). Top 4 = main screen; ▼ = extra.</p>\n' +
+        '    <p class="guide-muted">Forecast only. Alerts under 🔧 / ⚠. Wind ≈ 0.85 × 10 m.</p>\n' +
+        '    <div class="guide-glist">\n' +
+        '      <div class="guide-grow"><span class="gi">🌡️</span><span class="gn">Temp</span><span class="guide-gpill red">High/Low</span><span class="guide-gpill orange">Feels Like</span><span class="guide-shade">below 0</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☔</span><span class="gn">Rain</span><span class="guide-gpill blue">chance %</span><span class="guide-gpill teal">humidity</span><span class="guide-muted">peak mm/h · window total</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>\n' +
+        '    </div>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>📍 Locations</h4>\n' +
+        '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
+        '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
+        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>⚙️ Settings</h4>\n' +
+        '    <p>Language · time format · wind unit · temperature unit.</p>\n' +
+        '    <p>Reorder graphs; pick a colour family per graph. Top 4 appear on the main screen.</p>\n' +
+        '  </div>\n' +
+        '\n' +
+        '  <div class="guide-card">\n' +
+        '    <h4>🔧 ⚠ Warnings</h4>\n' +
+        '    <p>Master on/off. Groups of rules (presets or your own). Triangle colour = highest risk in the current hours window:</p>\n' +
+        '    <div class="guide-row" style="margin-top:6px">\n' +
+        '      <span class="guide-risk none">none</span>\n' +
+        '      <span class="guide-risk medium">medium</span>\n' +
+        '      <span class="guide-risk high">high</span>\n' +
+        '    </div>\n' +
+        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '  </div>\n' +
+        '</div>\n'
     }
   };
   function t() { return T[S.lang] || T.en; }

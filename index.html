@@ -466,6 +466,34 @@ html, body {
 .time-btn.active {
   background: var(--accent); color: #111; border-color: var(--accent);
 }
+
+/* Now / next strip */
+.now-next {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px 8px; margin: 0 2px 6px;
+  background: #16161a; border: 1px solid var(--border); border-radius: 10px;
+  font-size: 13px; line-height: 1.25; color: var(--text);
+  flex-shrink: 0;
+}
+.now-next .nn-name {
+  font-weight: 700; max-width: 28%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.now-next .nn-temp {
+  font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.now-next .nn-sep { color: #555; flex-shrink: 0; }
+.now-next .nn-next {
+  color: #c8c8d0; font-variant-numeric: tabular-nums; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+}
+.now-next .nn-warn {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  background: #555; border: 1px solid #666; margin-left: auto;
+}
+.now-next .nn-warn.medium { background: #e8b84a; border-color: #e8b84a; }
+.now-next .nn-warn.high { background: #e74c3c; border-color: #e74c3c; }
+.now-next .nn-warn.none { background: #3a3a42; border-color: #555; opacity: 0.7; }
+
 /* Graphs area */
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
@@ -731,7 +759,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U14</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U15</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -778,6 +806,14 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="time-btn" data-h="6">6 h</button>
     <button class="time-btn" data-h="12">12 h</button>
     <button class="time-btn active" data-h="24">24 h</button>
+  </div>
+
+  <div class="now-next" id="nowNext" aria-live="polite">
+    <span class="nn-name" id="nnName">—</span>
+    <span class="nn-temp" id="nnTemp">—</span>
+    <span class="nn-sep">·</span>
+    <span class="nn-next" id="nnNext">—</span>
+    <span class="nn-warn none" id="nnWarn" title="Warnings"></span>
   </div>
 
   <div class="graphs-wrap" id="graphs">
@@ -2083,6 +2119,103 @@ canvas { width: 100%; height: 100%; display: block; }
     return !!(S.warnings.master && S.warnings.groups.some(g => g.enabled && (g.rules || []).some(r => r.enabled)));
   }
 
+
+  function updateNowNext() {
+    const nameEl = $('nnName');
+    const tempEl = $('nnTemp');
+    const nextEl = $('nnNext');
+    const warnEl = $('nnWarn');
+    if (!nameEl || !tempEl || !nextEl || !warnEl) return;
+
+    const loc = S.view === 'them' && S.loc2 ? S.loc2 : S.loc1;
+    const raw = activeData() || S.data1;
+    const label = loc ? (loc.nick || loc.name || (S.view === 'them' ? 'Them' : 'Me')) : '—';
+    nameEl.textContent = label;
+
+    if (!raw || !raw.times || !raw.times.length) {
+      tempEl.textContent = '—';
+      nextEl.textContent = '—';
+      warnEl.className = 'nn-warn none';
+      return;
+    }
+
+    const d = sliceData(raw, S.hours) || raw;
+    const n = d.times ? d.times.length : 0;
+    // Temp at first sample in window (updated-time hour)
+    let t0 = (d.temp && d.temp.length) ? d.temp[0] : null;
+    if (t0 != null) {
+      const shown = S.tempUnit === 'F' ? Math.round(cToF(t0)) : Math.round(t0);
+      tempEl.textContent = shown + (S.tempUnit === 'F' ? '°F' : '°C');
+    } else {
+      tempEl.textContent = '—';
+    }
+
+    // Next rain / dry / steady inside window
+    const precip = d.precip || [];
+    const rp = d.rainProb || [];
+    function isWet(i) {
+      const p = precip[i];
+      const r = rp[i];
+      if (p != null && p >= 0.2) return true;
+      if (r != null && r >= 50 && (p == null || p > 0)) return true;
+      return false;
+    }
+    function clockAt(i) {
+      try {
+        const tm = d.times[i];
+        if (!(tm instanceof Date)) return '';
+        // reuse whenLabel style: tom after midnight in active TZ
+        const clock = fmtTime(tm, S.timeFmt);
+        try {
+          const tz = d.timezone || (loc && loc.timezone) || undefined;
+          const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+          const nowDay = fmt.format(S.now);
+          const eventDay = fmt.format(tm);
+          if (eventDay > nowDay) return clock + ' tom';
+        } catch (_) {}
+        return clock;
+      } catch (_) { return ''; }
+    }
+
+    let nextTxt = 'steady';
+    if (n > 0) {
+      const wet0 = isWet(0);
+      if (!wet0) {
+        // find first wet later
+        let rainI = -1;
+        for (let i = 1; i < n; i++) {
+          if (isWet(i)) { rainI = i; break; }
+        }
+        if (rainI >= 0) nextTxt = 'rain ' + clockAt(rainI);
+        else {
+          // currently dry whole window
+          nextTxt = 'dry';
+        }
+      } else {
+        // wet now — find when it dries, or say rain now
+        let dryI = -1;
+        for (let i = 1; i < n; i++) {
+          if (!isWet(i)) { dryI = i; break; }
+        }
+        if (dryI >= 0) nextTxt = 'dry from ' + clockAt(dryI);
+        else nextTxt = 'rain through window';
+      }
+    }
+    nextEl.textContent = nextTxt;
+
+    // Warning colour for active view window
+    let wLevel = 'none';
+    if (S.warnings && S.warnings.master && warningsActive()) {
+      try {
+        const res = evalWarnings(raw);
+        if (res.level === 'high') wLevel = 'high';
+        else if (res.level === 'medium') wLevel = 'medium';
+      } catch (_) {}
+    }
+    warnEl.className = 'nn-warn ' + wLevel;
+    warnEl.title = wLevel === 'high' ? 'High risk in window' : (wLevel === 'medium' ? 'Medium risk in window' : 'No warnings in window');
+  }
+
   function updateCustomUI() {
     ensureWarnings();
     const btn = $('customTopBtn');
@@ -2117,6 +2250,7 @@ canvas { width: 100%; height: 100%; display: block; }
       ov.setAttribute('aria-hidden', S.warnOpen ? 'false' : 'true');
     }
     if (S.warnOpen) renderWarnOverlay();
+    updateNowNext();
   }
 
   function renderWarnGroups() {
@@ -2897,6 +3031,7 @@ canvas { width: 100%; height: 100%; display: block; }
       graphsEl.appendChild(card);
       requestAnimationFrame(() => paintGraph(key, dFocus, dOther, focusDashed, otherSolidBlue));
     });
+    updateNowNext();
   }
 
   function paintGraph(key, d1, d2, focusDashed, otherSolidBlue) {
