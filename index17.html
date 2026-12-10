@@ -481,6 +481,9 @@ html, body {
 .now-next .nn-temp {
   font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+.now-next .nn-feels {
+  font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 4px;
+}
 .now-next .nn-sep { color: #555; flex-shrink: 0; }
 .now-next .nn-next {
   color: #c8c8d0; font-variant-numeric: tabular-nums; min-width: 0;
@@ -623,6 +626,14 @@ canvas { width: 100%; height: 100%; display: block; }
 .search-results li:last-child { border-bottom: none; }
 .search-results li:active, .search-results li:hover { background: #2a2a32; }
 .search-results li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.search-results li.recent-h {
+  font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+  letter-spacing: 0.04em; padding: 8px 12px 4px; cursor: default; background: transparent;
+}
+.search-results li.recent-h:active, .search-results li.recent-h:hover { background: transparent; }
+.search-results li.recent-item .nick {
+  color: var(--accent); font-weight: 600; margin-right: 4px;
+}
 .close-exp {
   position: absolute; top: 10px; right: 12px;
   width: 36px; height: 36px; border-radius: 50%;
@@ -759,7 +770,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U15</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U17</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -1084,7 +1095,8 @@ canvas { width: 100%; height: 100%; display: block; }
     // per-graph colour family: red|blue|green|purple|orange|yellow|grey
     graphColors: null,
     warnings: null, // { master, groups:[{id,name,enabled,preset,rules:[{id,label,enabled,severity,kind,...}]}] }
-    warnOpen: false
+    warnOpen: false,
+    recent: [] // last 6 applied places {lat,lon,name,nick,timezone}
   };
 
   const DEFAULT_GRAPH_COLORS = {
@@ -1128,7 +1140,8 @@ canvas { width: 100%; height: 100%; display: block; }
         loc1: S.loc1, loc2: S.loc2, showOverlay: S.showOverlay, view: S.view,
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
         tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours,
-        graphColors: S.graphColors, warnings: S.warnings
+        graphColors: S.graphColors, warnings: S.warnings,
+        recent: S.recent || []
       }));
     } catch (e) {}
   }
@@ -1149,6 +1162,7 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.hours) S.hours = o.hours;
       if (o.graphColors && typeof o.graphColors === 'object') S.graphColors = o.graphColors;
       if (o.warnings && typeof o.warnings === 'object') S.warnings = o.warnings;
+      if (Array.isArray(o.recent)) S.recent = o.recent;
       // migrate old single-trade setting
       if (!S.warnings && o.trade === 'brick') {
         S.warnings = defaultWarningsWithPreset('brick');
@@ -2133,7 +2147,7 @@ canvas { width: 100%; height: 100%; display: block; }
     nameEl.textContent = label;
 
     if (!raw || !raw.times || !raw.times.length) {
-      tempEl.textContent = '—';
+      tempEl.innerHTML = '—';
       nextEl.textContent = '—';
       warnEl.className = 'nn-warn none';
       return;
@@ -2141,16 +2155,24 @@ canvas { width: 100%; height: 100%; display: block; }
 
     const d = sliceData(raw, S.hours) || raw;
     const n = d.times ? d.times.length : 0;
-    // Temp at first sample in window (updated-time hour)
+    const unit = S.tempUnit === 'F' ? '°F' : '°C';
     let t0 = (d.temp && d.temp.length) ? d.temp[0] : null;
+    let f0 = (d.feels && d.feels.length) ? d.feels[0] : null;
     if (t0 != null) {
-      const shown = S.tempUnit === 'F' ? Math.round(cToF(t0)) : Math.round(t0);
-      tempEl.textContent = shown + (S.tempUnit === 'F' ? '°F' : '°C');
+      const tShown = Math.round(S.tempUnit === 'F' ? cToF(t0) : t0);
+      let htmlT = tShown + unit;
+      // Feels only when meaningfully different (≥2° in display units)
+      if (f0 != null) {
+        const fShown = Math.round(S.tempUnit === 'F' ? cToF(f0) : f0);
+        if (Math.abs(fShown - tShown) >= 2) {
+          htmlT += '<span class="nn-feels">feels ' + fShown + unit + '</span>';
+        }
+      }
+      tempEl.innerHTML = htmlT;
     } else {
-      tempEl.textContent = '—';
+      tempEl.innerHTML = '—';
     }
 
-    // Next rain / dry / steady inside window
     const precip = d.precip || [];
     const rp = d.rainProb || [];
     function isWet(i) {
@@ -2164,7 +2186,6 @@ canvas { width: 100%; height: 100%; display: block; }
       try {
         const tm = d.times[i];
         if (!(tm instanceof Date)) return '';
-        // reuse whenLabel style: tom after midnight in active TZ
         const clock = fmtTime(tm, S.timeFmt);
         try {
           const tz = d.timezone || (loc && loc.timezone) || undefined;
@@ -2177,41 +2198,54 @@ canvas { width: 100%; height: 100%; display: block; }
       } catch (_) { return ''; }
     }
 
+    // Rain / dry phrase + index of the event (−1 if none)
     let nextTxt = 'steady';
+    let rainI = -1;
     if (n > 0) {
       const wet0 = isWet(0);
       if (!wet0) {
-        // find first wet later
-        let rainI = -1;
         for (let i = 1; i < n; i++) {
           if (isWet(i)) { rainI = i; break; }
         }
         if (rainI >= 0) nextTxt = 'rain ' + clockAt(rainI);
-        else {
-          // currently dry whole window
-          nextTxt = 'dry';
-        }
+        else nextTxt = 'dry';
       } else {
-        // wet now — find when it dries, or say rain now
         let dryI = -1;
         for (let i = 1; i < n; i++) {
           if (!isWet(i)) { dryI = i; break; }
         }
-        if (dryI >= 0) nextTxt = 'dry from ' + clockAt(dryI);
+        if (dryI >= 0) { rainI = dryI; nextTxt = 'dry from ' + clockAt(dryI); }
         else nextTxt = 'rain through window';
       }
     }
-    nextEl.textContent = nextTxt;
 
-    // Warning colour for active view window
+    // Warnings: colour + optional onset as "next" when it's the top story
     let wLevel = 'none';
+    let warnRes = null;
     if (S.warnings && S.warnings.master && warningsActive()) {
       try {
-        const res = evalWarnings(raw);
-        if (res.level === 'high') wLevel = 'high';
-        else if (res.level === 'medium') wLevel = 'medium';
+        warnRes = evalWarnings(raw);
+        if (warnRes.level === 'high') wLevel = 'high';
+        else if (warnRes.level === 'medium') wLevel = 'medium';
       } catch (_) {}
     }
+    if (warnRes && warnRes.items && warnRes.items.length) {
+      const it = warnRes.items[0];
+      const wi = (typeof it.i === 'number') ? it.i : 0;
+      let lab = (it.label || 'warning').replace(/^[^:]+:\s*/, ''); // drop group prefix if present
+      if (lab.length > 28) lab = lab.slice(0, 26) + '…';
+      const wClock = it.whenLabel ? it.whenLabel.replace(/^from\s+/, '') : clockAt(wi);
+      const wTxt = lab + ' ' + wClock;
+      const rainIsQuiet = (nextTxt === 'steady' || nextTxt === 'dry' || nextTxt === 'rain through window');
+      const warnFirst = rainI < 0 || wi <= rainI;
+      const warnHigh = normSev(it.severity) === 'high';
+      // Prefer warning onset when no sharp rain story, or it starts first, or high risk at/before rain
+      if (rainIsQuiet || warnFirst || (warnHigh && wi <= (rainI < 0 ? n : rainI))) {
+        nextTxt = wTxt;
+      }
+    }
+
+    nextEl.textContent = nextTxt;
     warnEl.className = 'nn-warn ' + wLevel;
     warnEl.title = wLevel === 'high' ? 'High risk in window' : (wLevel === 'medium' ? 'Medium risk in window' : 'No warnings in window');
   }
@@ -2763,16 +2797,102 @@ canvas { width: 100%; height: 100%; display: block; }
           li.addEventListener('click', () => {
             input.value = p.label;
             list.innerHTML = '';
-            if (which === 1) {
-              S.loc1 = { lat: p.lat, lon: p.lon, name: p.label, nick: $('nick1').value.trim() || null, timezone: p.timezone };
-            } else {
-              S.loc2 = { lat: p.lat, lon: p.lon, name: p.label, nick: $('nick2').value.trim() || null, timezone: p.timezone };
-            }
+            const locObj = { lat: p.lat, lon: p.lon, name: p.label, nick: (which === 1 ? $('nick1') : $('nick2')).value.trim() || null, timezone: p.timezone };
+            if (which === 1) S.loc1 = locObj;
+            else S.loc2 = locObj;
+            pushRecent(locObj);
             updateLocLabel();
+            saveSettings();
           });
           list.appendChild(li);
         });
       }, 280);
+    });
+  }
+
+
+  function ensureRecent() {
+    if (!Array.isArray(S.recent)) S.recent = [];
+  }
+  function pushRecent(loc) {
+    if (!loc || loc.lat == null || loc.lon == null) return;
+    ensureRecent();
+    const lat = +loc.lat, lon = +loc.lon;
+    const entry = {
+      lat, lon,
+      name: loc.name || loc.label || (lat.toFixed(3) + ', ' + lon.toFixed(3)),
+      nick: loc.nick || null,
+      timezone: loc.timezone || null
+    };
+    // dedupe ~1 km
+    S.recent = S.recent.filter(r => {
+      if (!r || r.lat == null) return false;
+      return Math.abs(r.lat - lat) > 0.01 || Math.abs(r.lon - lon) > 0.01;
+    });
+    S.recent.unshift(entry);
+    if (S.recent.length > 6) S.recent = S.recent.slice(0, 6);
+    saveSettings();
+  }
+  function applyRecentToSlot(which, p) {
+    const loc = {
+      lat: p.lat, lon: p.lon,
+      name: p.name || '',
+      nick: p.nick || null,
+      timezone: p.timezone || null
+    };
+    if (which === 1) {
+      S.loc1 = loc;
+      if ($('loc1Input')) $('loc1Input').value = loc.name;
+      if ($('nick1')) $('nick1').value = loc.nick || '';
+      if ($('loc1Results')) $('loc1Results').innerHTML = '';
+    } else {
+      S.loc2 = loc;
+      if ($('loc2Input')) $('loc2Input').value = loc.name;
+      if ($('nick2')) $('nick2').value = loc.nick || '';
+      if ($('loc2Results')) $('loc2Results').innerHTML = '';
+    }
+    updateLocLabel();
+    saveSettings();
+  }
+  function showRecentList(which) {
+    ensureRecent();
+    const list = $(which === 1 ? 'loc1Results' : 'loc2Results');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!S.recent.length) return;
+    const head = document.createElement('li');
+    head.className = 'recent-h';
+    head.textContent = 'Recent';
+    list.appendChild(head);
+    S.recent.forEach(p => {
+      const li = document.createElement('li');
+      li.className = 'recent-item';
+      const title = (p.nick ? '<span class="nick">' + escapeHtml(p.nick) + '</span> ' : '') + escapeHtml(p.name || '');
+      li.innerHTML = title + (p.timezone ? '<small>' + escapeHtml(p.timezone) + '</small>' : '');
+      li.addEventListener('mousedown', (e) => {
+        // mousedown so it fires before blur clears the list
+        e.preventDefault();
+        applyRecentToSlot(which, p);
+      });
+      list.appendChild(li);
+    });
+  }
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function bindRecentFields() {
+    const pairs = [
+      [1, 'loc1Input', 'nick1'],
+      [2, 'loc2Input', 'nick2']
+    ];
+    pairs.forEach(([which, locId, nickId]) => {
+      [locId, nickId].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        // Click/focus on place or nickname always offers recent; typing 2+ chars runs search instead
+        el.addEventListener('focus', () => { showRecentList(which); });
+        el.addEventListener('click', () => { showRecentList(which); });
+      });
     });
   }
 
@@ -3871,6 +3991,8 @@ canvas { width: 100%; height: 100%; display: block; }
         S.loc2 = null;
       }
       S.showOverlay = $('showOverlay').checked;
+      if (S.loc1) pushRecent(S.loc1);
+      if (S.loc2) pushRecent(S.loc2);
       updateLocLabel();
       saveSettings();
       closeExp();
@@ -3884,7 +4006,8 @@ canvas { width: 100%; height: 100%; display: block; }
     try {
       const g = await getGps();
       S.loc1 = g;
-      $('loc1Input').value = '';
+      $('loc1Input').value = g.name || '';
+      pushRecent(g);
       updateLocLabel();
       saveSettings();
       closeExp();
@@ -4142,6 +4265,13 @@ canvas { width: 100%; height: 100%; display: block; }
     applyAppearance();
     bindPlaceSearch('loc1Input', 'loc1Results', 1);
     bindPlaceSearch('loc2Input', 'loc2Results', 2);
+    bindRecentFields();
+    ensureRecent();
+    // seed recent from current locs if empty
+    if (!S.recent.length) {
+      if (S.loc1) pushRecent(S.loc1);
+      if (S.loc2) pushRecent(S.loc2);
+    }
     // restore form controls from saved settings
     if ($('langSel')) $('langSel').value = S.lang;
     if ($('timeFmt')) $('timeFmt').value = S.timeFmt;
