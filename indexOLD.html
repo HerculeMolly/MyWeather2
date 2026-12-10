@@ -1878,8 +1878,9 @@ canvas { width: 100%; height: 100%; display: block; }
     m = s.match(/[?&]lat=(-?\d+\.?\d*).*?[?&](?:lng|lon)=(-?\d+\.?\d*)/i);
     if (m) return { lat: +m[1], lon: +m[2] };
 
-    // 35.04N 80.74W / 35°2'… simplified: decimal with optional hemisphere
-    m = s.match(/(-?\d+\.?\d*)\s*°?\s*([NnSs])?[,\s/;]+(-?\d+\.?\d*)\s*°?\s*([EeWw])?/);
+    // Only accept lat/lon when the string is essentially coordinates (not a postcode/name)
+    // 35.04N 80.74W
+    m = s.match(/^\s*(-?\d+\.?\d*)\s*°?\s*([NnSs])?\s*[,\s/;]+\s*(-?\d+\.?\d*)\s*°?\s*([EeWw])?\s*$/);
     if (m) {
       let lat = parseFloat(m[1]), lon = parseFloat(m[3]);
       if (m[2] && /[Ss]/.test(m[2])) lat = -Math.abs(lat);
@@ -1888,8 +1889,8 @@ canvas { width: 100%; height: 100%; display: block; }
       if (m[4] && /[Ee]/.test(m[4])) lon = Math.abs(lon);
       if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon };
     }
-    // plain pair
-    m = s.match(/^(-?\d+\.?\d*)\s*[,;\s/]+\s*(-?\d+\.?\d*)$/);
+    // plain pair only if whole string
+    m = s.match(/^\s*(-?\d+\.?\d*)\s*[,;\s/]+\s*(-?\d+\.?\d*)\s*$/);
     if (m) {
       const lat = +m[1], lon = +m[2];
       if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon };
@@ -1951,46 +1952,46 @@ canvas { width: 100%; height: 100%; display: block; }
     const raw = q.trim();
     const limit = count || 10;
 
-    // 1) Google Maps / Apple-style URLs or embedded coords
-    if (/https?:\/\//i.test(raw) || /maps\.google|goo\.gl|maps\.app\.goo/i.test(raw)) {
-      const ll = parseLatLonText(raw);
-      if (ll) {
-        const label = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5) + ' (from map link)';
-        return pointResult(ll.lat, ll.lon, label);
-      }
-      // short links: cannot resolve without redirect — return empty with no throw
-      if (/maps\.app\.goo\.gl|goo\.gl\//i.test(raw)) return [];
-    }
-
-    // 2) Lat/lon in many formats
-    const ll = parseLatLonText(raw);
-    if (ll) {
-      const label = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5);
-      return pointResult(ll.lat, ll.lon, label);
-    }
-
-    // 3) Plus code
-    const plus = raw.toUpperCase().match(/[23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{2,}/);
-    if (plus) {
-      const d = decodePlusCode(plus[0]);
-      if (d) return pointResult(d.lat, d.lon, plus[0] + ' (plus code)');
-    }
-
-    // 4) UK postcode (strip spaces: "PE7 1YX" → PE71YX)
+    // 1) UK postcode first (before lat/lon — "PE7 1YX" must not become 7,1)
     if (isUkPostcode(raw)) {
       try {
         const pc = await lookupUkPostcode(raw);
         if (pc) return [pc];
       } catch (_) {}
     } else {
-      // postcode buried in a longer paste
-      const buried = raw.toUpperCase().match(/([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})/);
+      const buried = raw.toUpperCase().match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/);
       if (buried && isUkPostcode(buried[1])) {
         try {
           const pc = await lookupUkPostcode(buried[1]);
           if (pc) return [pc];
         } catch (_) {}
       }
+    }
+
+    // 2) Google Maps / Apple-style URLs or embedded coords
+    if (/https?:\/\//i.test(raw) || /maps\.google|goo\.gl|maps\.app\.goo/i.test(raw)) {
+      const ll = parseLatLonText(raw);
+      if (ll) {
+        const label = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5) + ' (from map link)';
+        return pointResult(ll.lat, ll.lon, label);
+      }
+      if (/maps\.app\.goo\.gl|goo\.gl\//i.test(raw)) return [];
+    }
+
+    // 3) Lat/lon in many formats (skip if text still looks like a postcode)
+    if (!isUkPostcode(raw)) {
+      const ll = parseLatLonText(raw);
+      if (ll) {
+        const label = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5);
+        return pointResult(ll.lat, ll.lon, label);
+      }
+    }
+
+    // 4) Plus code
+    const plus = raw.toUpperCase().match(/[23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{2,}/);
+    if (plus) {
+      const d = decodePlusCode(plus[0]);
+      if (d) return pointResult(d.lat, d.lon, plus[0] + ' (plus code)');
     }
 
     // 5) Place name (Open-Meteo + country bias)
