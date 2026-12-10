@@ -1592,15 +1592,11 @@ canvas { width: 100%; height: 100%; display: block; }
       } else {
         const res = evalWarnings(activeData() || S.data1);
         const hasHit = !!(res.items && res.items.length);
-        const isNear = !hasHit && !!res.near;
+        // Red only when there is at least one listed warning; otherwise grey (not amber)
         if (hasHit) {
           wbtn.classList.add('hit');
           title = 'Alert in this window — tap to view';
-        } else if (isNear) {
-          wbtn.classList.add('near');
-          title = 'Near a threshold in this window — tap to view';
         } else {
-          // Clear — stay grey (no amber)
           title = 'Clear in this window — tap to view';
         }
       }
@@ -1924,12 +1920,17 @@ canvas { width: 100%; height: 100%; display: block; }
     } catch (_) { return null; }
   }
 
+  function normalizeUkPostcode(s) {
+    return String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+  }
   function isUkPostcode(s) {
-    return /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(String(s).trim());
+    // Spaces optional — PE7 1YX and PE71YX both valid
+    const c = normalizeUkPostcode(s);
+    return /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(c);
   }
 
   async function lookupUkPostcode(pc) {
-    const clean = String(pc).trim().replace(/\s+/g, '');
+    const clean = normalizeUkPostcode(pc);
     const url = 'https://api.postcodes.io/postcodes/' + encodeURIComponent(clean);
     const r = await fetch(url, { signal: fetchTimeout(8000) });
     if (!r.ok) return null;
@@ -1975,12 +1976,21 @@ canvas { width: 100%; height: 100%; display: block; }
       if (d) return pointResult(d.lat, d.lon, plus[0] + ' (plus code)');
     }
 
-    // 4) UK postcode
+    // 4) UK postcode (strip spaces: "PE7 1YX" → PE71YX)
     if (isUkPostcode(raw)) {
       try {
         const pc = await lookupUkPostcode(raw);
         if (pc) return [pc];
       } catch (_) {}
+    } else {
+      // postcode buried in a longer paste
+      const buried = raw.toUpperCase().match(/([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})/);
+      if (buried && isUkPostcode(buried[1])) {
+        try {
+          const pc = await lookupUkPostcode(buried[1]);
+          if (pc) return [pc];
+        } catch (_) {}
+      }
     }
 
     // 5) Place name (Open-Meteo + country bias)
