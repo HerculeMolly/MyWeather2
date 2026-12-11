@@ -515,9 +515,18 @@ html, body {
   border-radius: 8px; border: 1px solid var(--border); background: #222; color: var(--text); cursor: pointer;
 }
 .ctx-list button.danger { background: #2a1a1a; color: #e8a0a0; }
-.ctx-save-row { display: flex; gap: 6px; margin-top: 6px; }
-.ctx-save-row input { flex: 1; margin: 0; }
-.ctx-save-row button { width: auto; margin: 0; padding: 10px 12px; }
+.ctx-save-row {
+  display: flex; gap: 8px; margin-top: 6px; align-items: center;
+}
+.ctx-save-row input {
+  flex: 1 1 66%; min-width: 0; width: 66%; margin: 0;
+  padding: 10px 12px; font-size: 15px;
+}
+.ctx-save-row button {
+  flex: 0 0 auto; width: auto !important; min-width: 0;
+  margin: 0 !important; padding: 10px 14px !important;
+  white-space: nowrap;
+}
 .notify-row {
   display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0;
   padding: 10px; border-radius: 10px; background: #16161a; border: 1px solid var(--border);
@@ -818,7 +827,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U21</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U22</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -916,7 +925,7 @@ canvas { width: 100%; height: 100%; display: block; }
       <p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.35">Name each one. Saves places, hours, view, overlay, and which warning groups are on. Max 12.</p>
       <ul class="ctx-list" id="ctxList"></ul>
       <div class="ctx-save-row">
-        <input type="text" id="ctxName" placeholder="Name this setup…" maxlength="40">
+        <input type="text" id="ctxName" placeholder="No saved setups yet" maxlength="40">
         <button type="button" class="action" id="ctxSaveBtn">Save</button>
       </div>
     </div>
@@ -2330,8 +2339,13 @@ canvas { width: 100%; height: 100%; display: block; }
     const ul = $('ctxList');
     if (!ul) return;
     ul.innerHTML = '';
+    const nameIn = $('ctxName');
+    if (nameIn) {
+      nameIn.placeholder = S.contexts.length
+        ? 'Custom setup name'
+        : 'No saved setups yet';
+    }
     if (!S.contexts.length) {
-      ul.innerHTML = '<li style="color:var(--muted);font-size:12px">No saved setups yet.</li>';
       return;
     }
     S.contexts.forEach((c, i) => {
