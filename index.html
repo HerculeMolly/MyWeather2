@@ -535,6 +535,34 @@ html, body {
 .notify-row input { margin-top: 2px; }
 .notify-row .n-meta { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
 
+
+.intro-overlay {
+  display: none; position: absolute; inset: 0; z-index: 35;
+  background: rgba(13,13,15,0.72);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.intro-overlay.show { display: flex; }
+.intro-card {
+  width: 100%; max-width: 340px; background: #1a1a1e;
+  border: 1px solid var(--border); border-radius: 16px; padding: 18px 16px 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+}
+.intro-card h3 { margin: 0 0 8px; font-size: 17px; }
+.intro-card p { margin: 0 0 8px; font-size: 13px; line-height: 1.4; color: #c8c8d0; }
+.intro-card .intro-actions {
+  display: flex; flex-direction: column; gap: 8px; margin-top: 12px;
+}
+.intro-card .intro-actions button {
+  width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+  background: #222; color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.intro-card .intro-actions button.primary {
+  background: var(--accent); color: #111; border: none;
+}
+.intro-card .intro-actions button.quiet {
+  background: transparent; border: none; color: var(--muted); font-weight: 500; font-size: 13px;
+}
+
 /* Graphs area */
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
@@ -827,7 +855,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U22</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U24</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -1079,7 +1107,9 @@ canvas { width: 100%; height: 100%; display: block; }
     <h4>📍 Locations — up to 12 saved</h4>
     <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>
     <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>
-    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>
+    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>
+    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>
+    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>
   </div>
 
   <div class="guide-card">
@@ -1097,7 +1127,8 @@ canvas { width: 100%; height: 100%; display: block; }
       <span class="guide-risk high">high</span>
     </div>
     <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>
-    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>
+    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>
+    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>
   </div>
 </div>
     
@@ -1115,6 +1146,19 @@ canvas { width: 100%; height: 100%; display: block; }
     <div id="msgTitle" style="font-size:18px;font-weight:600"></div>
     <p id="msgBody"></p>
     <button id="msgBtn">Try again</button>
+  </div>
+
+  <div class="intro-overlay" id="introOverlay" aria-hidden="true">
+    <div class="intro-card" role="dialog" aria-labelledby="introTitle">
+      <h3 id="introTitle">Example: London</h3>
+      <p>Two locations, next 3/6/12/24 hrs, add your rules.</p>
+      <p>London is only a sample. Set your place under 📍, or use your location.</p>
+      <div class="intro-actions">
+        <button type="button" class="primary" id="introGps">Use my location</button>
+        <button type="button" id="introChoose">Choose place</button>
+        <button type="button" class="quiet" id="introDismiss">Not now</button>
+      </div>
+    </div>
   </div>
 
   <div class="splash" id="splash" aria-hidden="true">
@@ -1173,7 +1217,8 @@ canvas { width: 100%; height: 100%; display: block; }
     pinned: null, // one place that never drops off recent
     notifyOn: false, // optional warning notifications
     contexts: [], // saved setups {id,name,loc1,loc2,hours,view,showOverlay,warnMaster,groupIds}
-    notifiedKeys: {} // rule keys already notified for current window day
+    notifiedKeys: {}, // rule keys already notified for current window day
+    introSeen: false
   };
 
   const DEFAULT_GRAPH_COLORS = {
@@ -1220,7 +1265,7 @@ canvas { width: 100%; height: 100%; display: block; }
         graphColors: S.graphColors, warnings: S.warnings,
         recent: S.recent || [], pinned: S.pinned || null,
         notifyOn: !!S.notifyOn, contexts: S.contexts || [],
-        notifiedKeys: S.notifiedKeys || {}
+        notifiedKeys: S.notifiedKeys || {}, introSeen: !!S.introSeen
       }));
     } catch (e) {}
   }
@@ -1246,6 +1291,7 @@ canvas { width: 100%; height: 100%; display: block; }
       if (typeof o.notifyOn === 'boolean') S.notifyOn = o.notifyOn;
       if (Array.isArray(o.contexts)) S.contexts = o.contexts;
       if (o.notifiedKeys && typeof o.notifiedKeys === 'object') S.notifiedKeys = o.notifiedKeys;
+      if (typeof o.introSeen === 'boolean') S.introSeen = o.introSeen;
       // migrate old single-trade setting
       if (!S.warnings && o.trade === 'brick') {
         S.warnings = defaultWarningsWithPreset('brick');
@@ -1346,7 +1392,9 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
-        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
+        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1364,7 +1412,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
         '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
-        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
         '</div>\n'
     },
@@ -1446,7 +1495,9 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
-        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
+        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1464,7 +1515,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
         '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
-        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
         '</div>\n'
     },
@@ -1546,7 +1598,9 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
-        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
+        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1564,7 +1618,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
         '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
-        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
         '</div>\n'
     },
@@ -1646,7 +1701,9 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
-        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
+        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1664,7 +1721,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
         '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
-        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
         '</div>\n'
     }
@@ -4196,6 +4254,34 @@ canvas { width: 100%; height: 100%; display: block; }
   }
 
   // ---------- Load flow ----------
+
+  const LONDON = { lat: 51.5074, lon: -0.1278, name: 'London', nick: null, timezone: 'Europe/London' };
+
+  function dismissIntro() {
+    S.introSeen = true;
+    saveSettings();
+    const el = $('introOverlay');
+    if (el) {
+      el.classList.remove('show');
+      el.setAttribute('aria-hidden', 'true');
+    }
+  }
+  function showIntroIfNeeded() {
+    if (S.introSeen) return;
+    const el = $('introOverlay');
+    if (!el) return;
+    el.classList.add('show');
+    el.setAttribute('aria-hidden', 'false');
+  }
+  function seedLondonIfEmpty() {
+    if (S.loc1) return false;
+    S.loc1 = Object.assign({}, LONDON);
+    S.view = 'me';
+    if ($('loc1Input')) $('loc1Input').value = LONDON.name;
+    if ($('nick1')) $('nick1').value = '';
+    return true;
+  }
+
   async function loadWeather() {
     if (S.loading) return;
     S.loading = true;
@@ -4683,6 +4769,46 @@ canvas { width: 100%; height: 100%; display: block; }
     ensureContexts();
     renderContexts();
     if ($('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
+    // First open: London sample + one-time intro
+    if (!S.introSeen) {
+      seedLondonIfEmpty();
+      updateLocLabel();
+    }
+    if ($('introGps')) {
+      $('introGps').addEventListener('click', async () => {
+        dismissIntro();
+        try {
+          const g = await getGps();
+          S.loc1 = g;
+          if ($('loc1Input')) $('loc1Input').value = g.name || '';
+          if ($('nick1')) $('nick1').value = '';
+          pushRecent(g);
+          updateLocLabel();
+          saveSettings();
+          loadWeather();
+        } catch (e) {
+          openExp('loc');
+        }
+      });
+    }
+    if ($('introChoose')) {
+      $('introChoose').addEventListener('click', () => {
+        dismissIntro();
+        openExp('loc');
+      });
+    }
+    if ($('introDismiss')) {
+      $('introDismiss').addEventListener('click', () => {
+        dismissIntro();
+      });
+    }
+    const introEl = $('introOverlay');
+    if (introEl) {
+      introEl.addEventListener('click', (e) => {
+        if (e.target === introEl) dismissIntro();
+      });
+    }
+    showIntroIfNeeded();
     loadWeather();
   } catch (err) {
     console.error(err);
