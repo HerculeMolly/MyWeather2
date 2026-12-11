@@ -466,6 +466,37 @@ html, body {
 .time-btn.active {
   background: var(--accent); color: #111; border-color: var(--accent);
 }
+
+/* Now / next strip */
+.now-next {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px 8px; margin: 0 2px 6px;
+  background: #16161a; border: 1px solid var(--border); border-radius: 10px;
+  font-size: 13px; line-height: 1.25; color: var(--text);
+  flex-shrink: 0;
+}
+.now-next .nn-name {
+  font-weight: 700; max-width: 28%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.now-next .nn-temp {
+  font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.now-next .nn-feels {
+  font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 4px;
+}
+.now-next .nn-sep { color: #555; flex-shrink: 0; }
+.now-next .nn-next {
+  color: #c8c8d0; font-variant-numeric: tabular-nums; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+}
+.now-next .nn-warn {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  background: #555; border: 1px solid #666; margin-left: auto;
+}
+.now-next .nn-warn.medium { background: #e8b84a; border-color: #e8b84a; }
+.now-next .nn-warn.high { background: #e74c3c; border-color: #e74c3c; }
+.now-next .nn-warn.none { background: #3a3a42; border-color: #555; opacity: 0.7; }
+
 /* Graphs area */
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
@@ -595,6 +626,26 @@ canvas { width: 100%; height: 100%; display: block; }
 .search-results li:last-child { border-bottom: none; }
 .search-results li:active, .search-results li:hover { background: #2a2a32; }
 .search-results li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.search-results li.recent-h {
+  font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+  letter-spacing: 0.04em; padding: 8px 12px 4px; cursor: default; background: transparent;
+}
+.search-results li.recent-h:active, .search-results li.recent-h:hover { background: transparent; }
+.search-results li.recent-item .nick {
+  color: var(--accent); font-weight: 600; margin-right: 4px;
+}
+.search-results li.recent-item {
+  display: flex; align-items: flex-start; gap: 8px; justify-content: space-between;
+}
+.search-results li.recent-item .ri-main { flex: 1; min-width: 0; }
+.search-results li.recent-item .recent-pin {
+  flex-shrink: 0; border: 1px solid var(--border); background: #222; color: var(--muted);
+  border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.search-results li.recent-item .recent-pin.on {
+  color: #1a1408; background: #e8b84a; border-color: #e8b84a;
+}
+.search-results li.recent-item.pinned-row { border-left: 3px solid #e8b84a; }
 .close-exp {
   position: absolute; top: 10px; right: 12px;
   width: 36px; height: 36px; border-radius: 50%;
@@ -731,7 +782,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U14</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U18</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -778,6 +829,14 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="time-btn" data-h="6">6 h</button>
     <button class="time-btn" data-h="12">12 h</button>
     <button class="time-btn active" data-h="24">24 h</button>
+  </div>
+
+  <div class="now-next" id="nowNext" aria-live="polite">
+    <span class="nn-name" id="nnName">—</span>
+    <span class="nn-temp" id="nnTemp">—</span>
+    <span class="nn-sep">·</span>
+    <span class="nn-next" id="nnNext">—</span>
+    <span class="nn-warn none" id="nnWarn" title="Warnings"></span>
   </div>
 
   <div class="graphs-wrap" id="graphs">
@@ -1048,7 +1107,9 @@ canvas { width: 100%; height: 100%; display: block; }
     // per-graph colour family: red|blue|green|purple|orange|yellow|grey
     graphColors: null,
     warnings: null, // { master, groups:[{id,name,enabled,preset,rules:[{id,label,enabled,severity,kind,...}]}] }
-    warnOpen: false
+    warnOpen: false,
+    recent: [], // last 6 applied places {lat,lon,name,nick,timezone}
+    pinned: null // one place that never drops off recent
   };
 
   const DEFAULT_GRAPH_COLORS = {
@@ -1092,7 +1153,8 @@ canvas { width: 100%; height: 100%; display: block; }
         loc1: S.loc1, loc2: S.loc2, showOverlay: S.showOverlay, view: S.view,
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
         tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours,
-        graphColors: S.graphColors, warnings: S.warnings
+        graphColors: S.graphColors, warnings: S.warnings,
+        recent: S.recent || [], pinned: S.pinned || null
       }));
     } catch (e) {}
   }
@@ -1113,6 +1175,8 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.hours) S.hours = o.hours;
       if (o.graphColors && typeof o.graphColors === 'object') S.graphColors = o.graphColors;
       if (o.warnings && typeof o.warnings === 'object') S.warnings = o.warnings;
+      if (Array.isArray(o.recent)) S.recent = o.recent;
+      if (o.pinned && o.pinned.lat != null) S.pinned = o.pinned;
       // migrate old single-trade setting
       if (!S.warnings && o.trade === 'brick') {
         S.warnings = defaultWarningsWithPreset('brick');
@@ -2083,6 +2147,123 @@ canvas { width: 100%; height: 100%; display: block; }
     return !!(S.warnings.master && S.warnings.groups.some(g => g.enabled && (g.rules || []).some(r => r.enabled)));
   }
 
+
+  function updateNowNext() {
+    const nameEl = $('nnName');
+    const tempEl = $('nnTemp');
+    const nextEl = $('nnNext');
+    const warnEl = $('nnWarn');
+    if (!nameEl || !tempEl || !nextEl || !warnEl) return;
+
+    const loc = S.view === 'them' && S.loc2 ? S.loc2 : S.loc1;
+    const raw = activeData() || S.data1;
+    const label = loc ? (loc.nick || loc.name || (S.view === 'them' ? 'Them' : 'Me')) : '—';
+    nameEl.textContent = label;
+
+    if (!raw || !raw.times || !raw.times.length) {
+      tempEl.innerHTML = '—';
+      nextEl.textContent = '—';
+      warnEl.className = 'nn-warn none';
+      return;
+    }
+
+    const d = sliceData(raw, S.hours) || raw;
+    const n = d.times ? d.times.length : 0;
+    const unit = S.tempUnit === 'F' ? '°F' : '°C';
+    let t0 = (d.temp && d.temp.length) ? d.temp[0] : null;
+    let f0 = (d.feels && d.feels.length) ? d.feels[0] : null;
+    if (t0 != null) {
+      const tShown = Math.round(S.tempUnit === 'F' ? cToF(t0) : t0);
+      let htmlT = tShown + unit;
+      // Feels only when meaningfully different (≥2° in display units)
+      if (f0 != null) {
+        const fShown = Math.round(S.tempUnit === 'F' ? cToF(f0) : f0);
+        if (Math.abs(fShown - tShown) >= 2) {
+          htmlT += '<span class="nn-feels">feels ' + fShown + unit + '</span>';
+        }
+      }
+      tempEl.innerHTML = htmlT;
+    } else {
+      tempEl.innerHTML = '—';
+    }
+
+    const precip = d.precip || [];
+    const rp = d.rainProb || [];
+    function isWet(i) {
+      const p = precip[i];
+      const r = rp[i];
+      if (p != null && p >= 0.2) return true;
+      if (r != null && r >= 50 && (p == null || p > 0)) return true;
+      return false;
+    }
+    function clockAt(i) {
+      try {
+        const tm = d.times[i];
+        if (!(tm instanceof Date)) return '';
+        const clock = fmtTime(tm, S.timeFmt);
+        try {
+          const tz = d.timezone || (loc && loc.timezone) || undefined;
+          const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+          const nowDay = fmt.format(S.now);
+          const eventDay = fmt.format(tm);
+          if (eventDay > nowDay) return clock + ' tom';
+        } catch (_) {}
+        return clock;
+      } catch (_) { return ''; }
+    }
+
+    // Rain / dry phrase + index of the event (−1 if none)
+    let nextTxt = 'steady';
+    let rainI = -1;
+    if (n > 0) {
+      const wet0 = isWet(0);
+      if (!wet0) {
+        for (let i = 1; i < n; i++) {
+          if (isWet(i)) { rainI = i; break; }
+        }
+        if (rainI >= 0) nextTxt = 'rain ' + clockAt(rainI);
+        else nextTxt = 'dry';
+      } else {
+        let dryI = -1;
+        for (let i = 1; i < n; i++) {
+          if (!isWet(i)) { dryI = i; break; }
+        }
+        if (dryI >= 0) { rainI = dryI; nextTxt = 'dry from ' + clockAt(dryI); }
+        else nextTxt = 'rain through window';
+      }
+    }
+
+    // Warnings: colour + optional onset as "next" when it's the top story
+    let wLevel = 'none';
+    let warnRes = null;
+    if (S.warnings && S.warnings.master && warningsActive()) {
+      try {
+        warnRes = evalWarnings(raw);
+        if (warnRes.level === 'high') wLevel = 'high';
+        else if (warnRes.level === 'medium') wLevel = 'medium';
+      } catch (_) {}
+    }
+    if (warnRes && warnRes.items && warnRes.items.length) {
+      const it = warnRes.items[0];
+      const wi = (typeof it.i === 'number') ? it.i : 0;
+      let lab = (it.label || 'warning').replace(/^[^:]+:\s*/, ''); // drop group prefix if present
+      if (lab.length > 28) lab = lab.slice(0, 26) + '…';
+      const wClock = it.whenLabel ? it.whenLabel.replace(/^from\s+/, '') : clockAt(wi);
+      const wTxt = lab + ' ' + wClock;
+      const rainIsQuiet = (nextTxt === 'steady' || nextTxt === 'dry' || nextTxt === 'rain through window');
+      const warnFirst = rainI < 0 || wi <= rainI;
+      const warnHigh = normSev(it.severity) === 'high';
+      // Prefer warning onset when no sharp rain story, or it starts first, or high risk at/before rain
+      if (rainIsQuiet || warnFirst || (warnHigh && wi <= (rainI < 0 ? n : rainI))) {
+        nextTxt = wTxt;
+      }
+    }
+
+    nextEl.textContent = nextTxt;
+    warnEl.className = 'nn-warn ' + wLevel;
+    warnEl.title = wLevel === 'high' ? 'High risk in window' : (wLevel === 'medium' ? 'Medium risk in window' : 'No warnings in window');
+  }
+
   function updateCustomUI() {
     ensureWarnings();
     const btn = $('customTopBtn');
@@ -2117,6 +2298,7 @@ canvas { width: 100%; height: 100%; display: block; }
       ov.setAttribute('aria-hidden', S.warnOpen ? 'false' : 'true');
     }
     if (S.warnOpen) renderWarnOverlay();
+    updateNowNext();
   }
 
   function renderWarnGroups() {
@@ -2629,16 +2811,171 @@ canvas { width: 100%; height: 100%; display: block; }
           li.addEventListener('click', () => {
             input.value = p.label;
             list.innerHTML = '';
-            if (which === 1) {
-              S.loc1 = { lat: p.lat, lon: p.lon, name: p.label, nick: $('nick1').value.trim() || null, timezone: p.timezone };
-            } else {
-              S.loc2 = { lat: p.lat, lon: p.lon, name: p.label, nick: $('nick2').value.trim() || null, timezone: p.timezone };
-            }
+            const locObj = { lat: p.lat, lon: p.lon, name: p.label, nick: (which === 1 ? $('nick1') : $('nick2')).value.trim() || null, timezone: p.timezone };
+            if (which === 1) S.loc1 = locObj;
+            else S.loc2 = locObj;
+            pushRecent(locObj);
             updateLocLabel();
+            saveSettings();
           });
           list.appendChild(li);
         });
       }, 280);
+    });
+  }
+
+
+  function ensureRecent() {
+    if (!Array.isArray(S.recent)) S.recent = [];
+  }
+  function samePlace(a, b) {
+    if (!a || !b || a.lat == null || b.lat == null) return false;
+    return Math.abs(+a.lat - +b.lat) <= 0.01 && Math.abs(+a.lon - +b.lon) <= 0.01;
+  }
+  function locEntry(loc) {
+    const lat = +loc.lat, lon = +loc.lon;
+    return {
+      lat, lon,
+      name: loc.name || loc.label || (lat.toFixed(3) + ', ' + lon.toFixed(3)),
+      nick: loc.nick || null,
+      timezone: loc.timezone || null
+    };
+  }
+  function pushRecent(loc) {
+    if (!loc || loc.lat == null || loc.lon == null) return;
+    ensureRecent();
+    const entry = locEntry(loc);
+    // If this is the pinned place, refresh pin details (name/nick) but keep it pinned
+    if (S.pinned && samePlace(S.pinned, entry)) {
+      S.pinned = Object.assign({}, entry);
+    }
+    S.recent = S.recent.filter(r => r && !samePlace(r, entry));
+    S.recent.unshift(entry);
+    // Keep pinned in the list always
+    if (S.pinned && S.pinned.lat != null) {
+      S.recent = S.recent.filter(r => !samePlace(r, S.pinned));
+      S.recent.unshift(Object.assign({}, S.pinned));
+    }
+    // Cap at 6, but never drop pinned
+    if (S.recent.length > 6) {
+      const kept = [];
+      for (const r of S.recent) {
+        if (kept.length >= 6) break;
+        if (S.pinned && samePlace(r, S.pinned)) {
+          kept.push(r);
+        } else if (kept.length < 6) {
+          // reserve slot 0 logic already put pin first; just fill
+          if (!kept.some(k => samePlace(k, r))) kept.push(r);
+        }
+      }
+      // simpler: filter non-pinned to max 5, pin + 5
+      const pin = S.pinned && S.pinned.lat != null ? Object.assign({}, S.pinned) : null;
+      const rest = S.recent.filter(r => !pin || !samePlace(r, pin)).slice(0, pin ? 5 : 6);
+      S.recent = pin ? [pin].concat(rest) : rest;
+    }
+    saveSettings();
+  }
+  function pinPlace(p) {
+    if (!p || p.lat == null) return;
+    S.pinned = locEntry(p);
+    pushRecent(S.pinned);
+    saveSettings();
+  }
+  function unpinPlace() {
+    S.pinned = null;
+    saveSettings();
+  }
+  function applyRecentToSlot(which, p) {
+    const loc = {
+      lat: p.lat, lon: p.lon,
+      name: p.name || '',
+      nick: p.nick || null,
+      timezone: p.timezone || null
+    };
+    if (which === 1) {
+      S.loc1 = loc;
+      if ($('loc1Input')) $('loc1Input').value = loc.name;
+      if ($('nick1')) $('nick1').value = loc.nick || '';
+      if ($('loc1Results')) $('loc1Results').innerHTML = '';
+    } else {
+      S.loc2 = loc;
+      if ($('loc2Input')) $('loc2Input').value = loc.name;
+      if ($('nick2')) $('nick2').value = loc.nick || '';
+      if ($('loc2Results')) $('loc2Results').innerHTML = '';
+    }
+    updateLocLabel();
+    saveSettings();
+  }
+  function showRecentList(which) {
+    ensureRecent();
+    const list = $(which === 1 ? 'loc1Results' : 'loc2Results');
+    if (!list) return;
+    list.innerHTML = '';
+    // Ensure pinned visible even if recent empty-ish
+    if (S.pinned && S.pinned.lat != null) {
+      const has = S.recent.some(r => samePlace(r, S.pinned));
+      if (!has) S.recent.unshift(Object.assign({}, S.pinned));
+    }
+    if (!S.recent.length) return;
+    const head = document.createElement('li');
+    head.className = 'recent-h';
+    head.textContent = 'Recent';
+    list.appendChild(head);
+    // Order: pinned first, then others
+    const ordered = [];
+    if (S.pinned) {
+      const p = S.recent.find(r => samePlace(r, S.pinned)) || S.pinned;
+      ordered.push(p);
+    }
+    S.recent.forEach(r => {
+      if (S.pinned && samePlace(r, S.pinned)) return;
+      ordered.push(r);
+    });
+    ordered.forEach(p => {
+      const li = document.createElement('li');
+      const isPin = !!(S.pinned && samePlace(p, S.pinned));
+      li.className = 'recent-item' + (isPin ? ' pinned-row' : '');
+      const main = document.createElement('div');
+      main.className = 'ri-main';
+      const title = (p.nick ? '<span class="nick">' + escapeHtml(p.nick) + '</span> ' : '') + escapeHtml(p.name || '');
+      main.innerHTML = title + (p.timezone ? '<small>' + escapeHtml(p.timezone) + '</small>' : '');
+      main.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        applyRecentToSlot(which, p);
+      });
+      const pinBtn = document.createElement('button');
+      pinBtn.type = 'button';
+      pinBtn.className = 'recent-pin' + (isPin ? ' on' : '');
+      pinBtn.textContent = isPin ? 'Pinned' : 'Pin this';
+      pinBtn.title = isPin ? 'Unpin' : 'Keep this place on the list';
+      pinBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isPin) unpinPlace();
+        else pinPlace(p);
+        showRecentList(which);
+      });
+      li.appendChild(main);
+      li.appendChild(pinBtn);
+      list.appendChild(li);
+    });
+  }
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function bindRecentFields() {
+    const pairs = [
+      [1, 'loc1Input', 'nick1'],
+      [2, 'loc2Input', 'nick2']
+    ];
+    pairs.forEach(([which, locId, nickId]) => {
+      [locId, nickId].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        // Click/focus on place or nickname always offers recent; typing 2+ chars runs search instead
+        el.addEventListener('focus', () => { showRecentList(which); });
+        el.addEventListener('click', () => { showRecentList(which); });
+      });
     });
   }
 
@@ -2897,6 +3234,7 @@ canvas { width: 100%; height: 100%; display: block; }
       graphsEl.appendChild(card);
       requestAnimationFrame(() => paintGraph(key, dFocus, dOther, focusDashed, otherSolidBlue));
     });
+    updateNowNext();
   }
 
   function paintGraph(key, d1, d2, focusDashed, otherSolidBlue) {
@@ -3736,6 +4074,8 @@ canvas { width: 100%; height: 100%; display: block; }
         S.loc2 = null;
       }
       S.showOverlay = $('showOverlay').checked;
+      if (S.loc1) pushRecent(S.loc1);
+      if (S.loc2) pushRecent(S.loc2);
       updateLocLabel();
       saveSettings();
       closeExp();
@@ -3749,7 +4089,8 @@ canvas { width: 100%; height: 100%; display: block; }
     try {
       const g = await getGps();
       S.loc1 = g;
-      $('loc1Input').value = '';
+      $('loc1Input').value = g.name || '';
+      pushRecent(g);
       updateLocLabel();
       saveSettings();
       closeExp();
@@ -4007,6 +4348,13 @@ canvas { width: 100%; height: 100%; display: block; }
     applyAppearance();
     bindPlaceSearch('loc1Input', 'loc1Results', 1);
     bindPlaceSearch('loc2Input', 'loc2Results', 2);
+    bindRecentFields();
+    ensureRecent();
+    // seed recent from current locs if empty
+    if (!S.recent.length) {
+      if (S.loc1) pushRecent(S.loc1);
+      if (S.loc2) pushRecent(S.loc2);
+    }
     // restore form controls from saved settings
     if ($('langSel')) $('langSel').value = S.lang;
     if ($('timeFmt')) $('timeFmt').value = S.timeFmt;

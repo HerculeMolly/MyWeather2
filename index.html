@@ -497,6 +497,35 @@ html, body {
 .now-next .nn-warn.high { background: #e74c3c; border-color: #e74c3c; }
 .now-next .nn-warn.none { background: #3a3a42; border-color: #555; opacity: 0.7; }
 
+
+.ctx-box {
+  margin: 12px 0 0; padding: 10px; border: 1px solid var(--border);
+  border-radius: 12px; background: #1a1a1e;
+}
+.ctx-box h4 { margin: 0 0 8px; font-size: 13px; }
+.ctx-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.ctx-list li {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 0; border-bottom: 1px solid #2a2a30; font-size: 13px;
+}
+.ctx-list li:last-child { border-bottom: none; }
+.ctx-list .ctx-name { flex: 1; min-width: 80px; font-weight: 600; cursor: pointer; }
+.ctx-list button {
+  width: auto; padding: 6px 10px; margin: 0; font-size: 12px;
+  border-radius: 8px; border: 1px solid var(--border); background: #222; color: var(--text); cursor: pointer;
+}
+.ctx-list button.danger { background: #2a1a1a; color: #e8a0a0; }
+.ctx-save-row { display: flex; gap: 6px; margin-top: 6px; }
+.ctx-save-row input { flex: 1; margin: 0; }
+.ctx-save-row button { width: auto; margin: 0; padding: 10px 12px; }
+.notify-row {
+  display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0;
+  padding: 10px; border-radius: 10px; background: #16161a; border: 1px solid var(--border);
+  font-size: 13px; color: #c8c8d0;
+}
+.notify-row input { margin-top: 2px; }
+.notify-row .n-meta { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+
 /* Graphs area */
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
@@ -782,7 +811,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U18</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U19</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -875,6 +904,15 @@ canvas { width: 100%; height: 100%; display: block; }
       <button class="action" id="useGps">Use my location</button>
     </div>
     <p style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Me is always solid. Them is always dotted. Toggle view to use their clock &amp; daylight.</p>
+    <div class="ctx-box">
+      <h4>Saved setups</h4>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.35">Places, hours, view, overlay, and which warning groups are on.</p>
+      <ul class="ctx-list" id="ctxList"></ul>
+      <div class="ctx-save-row">
+        <input type="text" id="ctxName" placeholder="Name this setup…" maxlength="40">
+        <button type="button" class="action" id="ctxSaveBtn">Save</button>
+      </div>
+    </div>
     <button class="action" id="applyLoc">Apply</button>
   </div>
 
@@ -918,6 +956,13 @@ canvas { width: 100%; height: 100%; display: block; }
         <label for="warnMaster" id="t-warnMaster">Warnings on/off</label>
       </div>
       <button type="button" class="warn-show-now" id="warnShowNow">Show warnings now</button>
+    </div>
+    <div class="notify-row">
+      <input type="checkbox" id="notifyOn">
+      <div>
+        <label for="notifyOn">Notify when a warning starts</label>
+        <div class="n-meta">Uses your phone’s sound &amp; banners. Best on Android or Home Screen app. Needs permission. Planning only — not official alerts.</div>
+      </div>
     </div>
     <div id="warnGroups"></div>
     <div class="warn-section">
@@ -1109,7 +1154,10 @@ canvas { width: 100%; height: 100%; display: block; }
     warnings: null, // { master, groups:[{id,name,enabled,preset,rules:[{id,label,enabled,severity,kind,...}]}] }
     warnOpen: false,
     recent: [], // last 6 applied places {lat,lon,name,nick,timezone}
-    pinned: null // one place that never drops off recent
+    pinned: null, // one place that never drops off recent
+    notifyOn: false, // optional warning notifications
+    contexts: [], // saved setups {id,name,loc1,loc2,hours,view,showOverlay,warnMaster,groupIds}
+    notifiedKeys: {} // rule keys already notified for current window day
   };
 
   const DEFAULT_GRAPH_COLORS = {
@@ -1154,7 +1202,9 @@ canvas { width: 100%; height: 100%; display: block; }
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
         tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours,
         graphColors: S.graphColors, warnings: S.warnings,
-        recent: S.recent || [], pinned: S.pinned || null
+        recent: S.recent || [], pinned: S.pinned || null,
+        notifyOn: !!S.notifyOn, contexts: S.contexts || [],
+        notifiedKeys: S.notifiedKeys || {}
       }));
     } catch (e) {}
   }
@@ -1177,6 +1227,9 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.warnings && typeof o.warnings === 'object') S.warnings = o.warnings;
       if (Array.isArray(o.recent)) S.recent = o.recent;
       if (o.pinned && o.pinned.lat != null) S.pinned = o.pinned;
+      if (typeof o.notifyOn === 'boolean') S.notifyOn = o.notifyOn;
+      if (Array.isArray(o.contexts)) S.contexts = o.contexts;
+      if (o.notifiedKeys && typeof o.notifiedKeys === 'object') S.notifiedKeys = o.notifiedKeys;
       // migrate old single-trade setting
       if (!S.warnings && o.trade === 'brick') {
         S.warnings = defaultWarningsWithPreset('brick');
@@ -2148,6 +2201,160 @@ canvas { width: 100%; height: 100%; display: block; }
   }
 
 
+
+  // ---------- Notifications ----------
+  function notifSupported() {
+    return typeof Notification !== 'undefined';
+  }
+  function notifPerm() {
+    try { return notifSupported() ? Notification.permission : 'denied'; } catch (_) { return 'denied'; }
+  }
+  async function ensureNotifyPermission() {
+    if (!notifSupported()) return false;
+    if (Notification.permission === 'granted') return true;
+    if (Notification.permission === 'denied') return false;
+    try {
+      const p = await Notification.requestPermission();
+      return p === 'granted';
+    } catch (_) { return false; }
+  }
+  function notifKey(item, dayKey) {
+    return dayKey + '|' + (item.label || '') + '|' + (item.whenLabel || item.when || '') + '|' + (item.i || 0);
+  }
+  function dayKeyForNotif() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(S.now);
+    } catch (_) {
+      const d = S.now || new Date();
+      return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+    }
+  }
+  function maybeNotifyWarnings() {
+    if (!S.notifyOn || !S.warnings || !S.warnings.master) return;
+    if (!notifSupported() || notifPerm() !== 'granted') return;
+    if (!warningsActive()) return;
+    const raw = activeData() || S.data1;
+    if (!raw) return;
+    let res;
+    try { res = evalWarnings(raw); } catch (_) { return; }
+    if (!res || !res.items || !res.items.length) return;
+    if (!S.notifiedKeys || typeof S.notifiedKeys !== 'object') S.notifiedKeys = {};
+    const day = dayKeyForNotif();
+    // drop keys from other days
+    Object.keys(S.notifiedKeys).forEach(k => {
+      if (k.indexOf(day + '|') !== 0) delete S.notifiedKeys[k];
+    });
+    const loc = S.view === 'them' && S.loc2 ? S.loc2 : S.loc1;
+    const place = loc ? (loc.nick || loc.name || '') : '';
+    let fired = 0;
+    res.items.forEach(it => {
+      const key = notifKey(it, day);
+      if (S.notifiedKeys[key]) return;
+      S.notifiedKeys[key] = 1;
+      const sev = normSev(it.severity);
+      const title = (sev === 'high' ? 'High risk' : 'Medium risk') + (place ? ' · ' + place : '');
+      const body = (it.label || 'Warning') + (it.whenLabel ? ' · ' + it.whenLabel : '');
+      try {
+        const n = new Notification(title, {
+          body: body,
+          tag: 'mw-' + key.slice(0, 48),
+          silent: false
+        });
+        n.onclick = function () { try { window.focus(); } catch (_) {} };
+        fired++;
+      } catch (_) {}
+    });
+    if (fired) saveSettings();
+  }
+
+  // ---------- Saved contexts ----------
+  function ensureContexts() {
+    if (!Array.isArray(S.contexts)) S.contexts = [];
+  }
+  function snapshotContext(name) {
+    ensureWarnings();
+    const groupIds = (S.warnings.groups || []).filter(g => g.enabled).map(g => g.id);
+    return {
+      id: uid(),
+      name: (name || 'Setup').trim().slice(0, 40),
+      loc1: S.loc1 ? Object.assign({}, S.loc1) : null,
+      loc2: S.loc2 ? Object.assign({}, S.loc2) : null,
+      hours: S.hours,
+      view: S.view,
+      showOverlay: !!S.showOverlay,
+      warnMaster: !!(S.warnings && S.warnings.master),
+      groupIds: groupIds
+    };
+  }
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.loc1) S.loc1 = Object.assign({}, ctx.loc1);
+    if (ctx.loc2) S.loc2 = Object.assign({}, ctx.loc2);
+    else S.loc2 = null;
+    if (ctx.hours) S.hours = ctx.hours;
+    if (ctx.view === 'me' || ctx.view === 'them') S.view = ctx.view;
+    if (typeof ctx.showOverlay === 'boolean') S.showOverlay = ctx.showOverlay;
+    ensureWarnings();
+    if (typeof ctx.warnMaster === 'boolean') S.warnings.master = ctx.warnMaster;
+    const ids = new Set(ctx.groupIds || []);
+    (S.warnings.groups || []).forEach(g => {
+      if (ids.size) g.enabled = ids.has(g.id);
+    });
+    if ($('loc1Input') && S.loc1) $('loc1Input').value = S.loc1.name || '';
+    if ($('nick1') && S.loc1) $('nick1').value = S.loc1.nick || '';
+    if ($('loc2Input')) $('loc2Input').value = S.loc2 ? (S.loc2.name || '') : '';
+    if ($('nick2')) $('nick2').value = S.loc2 ? (S.loc2.nick || '') : '';
+    if ($('showOverlay')) $('showOverlay').checked = !!S.showOverlay;
+    document.querySelectorAll('.time-btn').forEach(b => {
+      b.classList.toggle('active', +b.dataset.h === S.hours);
+    });
+    if (S.loc1) pushRecent(S.loc1);
+    if (S.loc2) pushRecent(S.loc2);
+    saveSettings();
+    updateLocLabel();
+    updateViewButton();
+    updateTzCue();
+    updateCustomUI();
+    closeExp();
+    loadWeather();
+  }
+  function renderContexts() {
+    ensureContexts();
+    const ul = $('ctxList');
+    if (!ul) return;
+    ul.innerHTML = '';
+    if (!S.contexts.length) {
+      ul.innerHTML = '<li style="color:var(--muted);font-size:12px">No saved setups yet.</li>';
+      return;
+    }
+    S.contexts.forEach((c, i) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'ctx-name';
+      name.textContent = c.name;
+      name.title = 'Apply this setup';
+      name.addEventListener('click', () => applyContext(c));
+      const use = document.createElement('button');
+      use.type = 'button';
+      use.textContent = 'Use';
+      use.addEventListener('click', () => applyContext(c));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'danger';
+      del.textContent = 'Delete';
+      del.addEventListener('click', () => {
+        if (!confirm('Delete setup “' + c.name + '”?')) return;
+        S.contexts.splice(i, 1);
+        saveSettings();
+        renderContexts();
+      });
+      li.appendChild(name);
+      li.appendChild(use);
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+  }
+
   function updateNowNext() {
     const nameEl = $('nnName');
     const tempEl = $('nnTemp');
@@ -2299,6 +2506,7 @@ canvas { width: 100%; height: 100%; display: block; }
     }
     if (S.warnOpen) renderWarnOverlay();
     updateNowNext();
+    // no notify on every UI tick — loadWeather handles primary notify
   }
 
   function renderWarnGroups() {
@@ -3993,6 +4201,7 @@ canvas { width: 100%; height: 100%; display: block; }
       updateLocLabel();
       updateCustomUI();
       drawAll();
+      setTimeout(() => { maybeNotifyWarnings(); }, 100);
       // Priority 2: quiet source check in background (does not block UI)
       setTimeout(() => { backgroundSourceCheck(); }, 50);
     } catch (e) {
@@ -4013,6 +4222,8 @@ canvas { width: 100%; height: 100%; display: block; }
     if (el) {
       el.classList.add('open');
       document.querySelector(`.top-btn[data-exp="${name}"]`)?.classList.add('active');
+      if (name === 'loc') renderContexts();
+      if (name === 'custom' && $('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
     }
   }
   function closeExp() {
@@ -4123,6 +4334,44 @@ canvas { width: 100%; height: 100%; display: block; }
       S.warnings.master = $('warnMaster').checked;
       saveSettings();
       updateCustomUI();
+    });
+  }
+  if ($('notifyOn')) {
+    $('notifyOn').checked = !!S.notifyOn;
+    $('notifyOn').addEventListener('change', async () => {
+      if ($('notifyOn').checked) {
+        const ok = await ensureNotifyPermission();
+        if (!ok) {
+          $('notifyOn').checked = false;
+          S.notifyOn = false;
+          saveSettings();
+          alert(notifSupported()
+            ? 'Notifications blocked. Allow them for this site in browser settings, or add the app to the Home Screen on iPhone.'
+            : 'Notifications are not available in this browser.');
+          return;
+        }
+        S.notifyOn = true;
+        saveSettings();
+        maybeNotifyWarnings();
+      } else {
+        S.notifyOn = false;
+        saveSettings();
+      }
+    });
+  }
+  if ($('ctxSaveBtn')) {
+    $('ctxSaveBtn').addEventListener('click', () => {
+      ensureContexts();
+      const name = (($('ctxName') && $('ctxName').value) || '').trim() || 'Setup';
+      if (!S.loc1) {
+        alert('Set a first location before saving a setup.');
+        return;
+      }
+      S.contexts.unshift(snapshotContext(name));
+      if (S.contexts.length > 12) S.contexts = S.contexts.slice(0, 12);
+      if ($('ctxName')) $('ctxName').value = '';
+      saveSettings();
+      renderContexts();
     });
   }
   function addPresetGroup(key) {
@@ -4375,6 +4624,9 @@ canvas { width: 100%; height: 100%; display: block; }
     });
     updateLocLabel();
     renderOrderList();
+    ensureContexts();
+    renderContexts();
+    if ($('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
     loadWeather();
   } catch (err) {
     console.error(err);
