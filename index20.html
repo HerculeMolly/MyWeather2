@@ -497,6 +497,35 @@ html, body {
 .now-next .nn-warn.high { background: #e74c3c; border-color: #e74c3c; }
 .now-next .nn-warn.none { background: #3a3a42; border-color: #555; opacity: 0.7; }
 
+
+.ctx-box {
+  margin: 12px 0 0; padding: 10px; border: 1px solid var(--border);
+  border-radius: 12px; background: #1a1a1e;
+}
+.ctx-box h4 { margin: 0 0 8px; font-size: 13px; }
+.ctx-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.ctx-list li {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 0; border-bottom: 1px solid #2a2a30; font-size: 13px;
+}
+.ctx-list li:last-child { border-bottom: none; }
+.ctx-list .ctx-name { flex: 1; min-width: 80px; font-weight: 600; cursor: pointer; }
+.ctx-list button {
+  width: auto; padding: 6px 10px; margin: 0; font-size: 12px;
+  border-radius: 8px; border: 1px solid var(--border); background: #222; color: var(--text); cursor: pointer;
+}
+.ctx-list button.danger { background: #2a1a1a; color: #e8a0a0; }
+.ctx-save-row { display: flex; gap: 6px; margin-top: 6px; }
+.ctx-save-row input { flex: 1; margin: 0; }
+.ctx-save-row button { width: auto; margin: 0; padding: 10px 12px; }
+.notify-row {
+  display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0;
+  padding: 10px; border-radius: 10px; background: #16161a; border: 1px solid var(--border);
+  font-size: 13px; color: #c8c8d0;
+}
+.notify-row input { margin-top: 2px; }
+.notify-row .n-meta { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+
 /* Graphs area */
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
@@ -634,6 +663,25 @@ canvas { width: 100%; height: 100%; display: block; }
 .search-results li.recent-item .nick {
   color: var(--accent); font-weight: 600; margin-right: 4px;
 }
+.search-results li.recent-item {
+  display: flex; align-items: flex-start; gap: 8px; justify-content: space-between;
+}
+.search-results li.recent-item .ri-main { flex: 1; min-width: 0; }
+.search-results li.recent-item .recent-pin {
+  flex-shrink: 0; border: 1px solid var(--border); background: #222; color: var(--muted);
+  border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.search-results li.recent-item .recent-pin.on {
+  color: #1a1408; background: #e8b84a; border-color: #e8b84a;
+}
+.search-results li.recent-item.pinned-row { border-left: 3px solid #e8b84a; }
+.search-results li.recent-item .recent-actions {
+  display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; align-items: stretch;
+}
+.search-results li.recent-item .recent-del {
+  border: 1px solid var(--border); background: #2a1a1a; color: #e8a0a0;
+  border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+}
 .close-exp {
   position: absolute; top: 10px; right: 12px;
   width: 36px; height: 36px; border-radius: 50%;
@@ -770,7 +818,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U17</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U20</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -863,6 +911,15 @@ canvas { width: 100%; height: 100%; display: block; }
       <button class="action" id="useGps">Use my location</button>
     </div>
     <p style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Me is always solid. Them is always dotted. Toggle view to use their clock &amp; daylight.</p>
+    <div class="ctx-box">
+      <h4>Saved setups</h4>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.35">Places, hours, view, overlay, and which warning groups are on.</p>
+      <ul class="ctx-list" id="ctxList"></ul>
+      <div class="ctx-save-row">
+        <input type="text" id="ctxName" placeholder="Name this setup…" maxlength="40">
+        <button type="button" class="action" id="ctxSaveBtn">Save</button>
+      </div>
+    </div>
     <button class="action" id="applyLoc">Apply</button>
   </div>
 
@@ -906,6 +963,13 @@ canvas { width: 100%; height: 100%; display: block; }
         <label for="warnMaster" id="t-warnMaster">Warnings on/off</label>
       </div>
       <button type="button" class="warn-show-now" id="warnShowNow">Show warnings now</button>
+    </div>
+    <div class="notify-row">
+      <input type="checkbox" id="notifyOn">
+      <div>
+        <label for="notifyOn">Notify when a warning starts</label>
+        <div class="n-meta">Uses your phone’s sound &amp; banners. Best on Android or Home Screen app. Needs permission. Planning only — not official alerts.</div>
+      </div>
     </div>
     <div id="warnGroups"></div>
     <div class="warn-section">
@@ -1096,7 +1160,11 @@ canvas { width: 100%; height: 100%; display: block; }
     graphColors: null,
     warnings: null, // { master, groups:[{id,name,enabled,preset,rules:[{id,label,enabled,severity,kind,...}]}] }
     warnOpen: false,
-    recent: [] // last 6 applied places {lat,lon,name,nick,timezone}
+    recent: [], // last 6 applied places {lat,lon,name,nick,timezone}
+    pinned: null, // one place that never drops off recent
+    notifyOn: false, // optional warning notifications
+    contexts: [], // saved setups {id,name,loc1,loc2,hours,view,showOverlay,warnMaster,groupIds}
+    notifiedKeys: {} // rule keys already notified for current window day
   };
 
   const DEFAULT_GRAPH_COLORS = {
@@ -1141,7 +1209,9 @@ canvas { width: 100%; height: 100%; display: block; }
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
         tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours,
         graphColors: S.graphColors, warnings: S.warnings,
-        recent: S.recent || []
+        recent: S.recent || [], pinned: S.pinned || null,
+        notifyOn: !!S.notifyOn, contexts: S.contexts || [],
+        notifiedKeys: S.notifiedKeys || {}
       }));
     } catch (e) {}
   }
@@ -1163,6 +1233,10 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.graphColors && typeof o.graphColors === 'object') S.graphColors = o.graphColors;
       if (o.warnings && typeof o.warnings === 'object') S.warnings = o.warnings;
       if (Array.isArray(o.recent)) S.recent = o.recent;
+      if (o.pinned && o.pinned.lat != null) S.pinned = o.pinned;
+      if (typeof o.notifyOn === 'boolean') S.notifyOn = o.notifyOn;
+      if (Array.isArray(o.contexts)) S.contexts = o.contexts;
+      if (o.notifiedKeys && typeof o.notifiedKeys === 'object') S.notifiedKeys = o.notifiedKeys;
       // migrate old single-trade setting
       if (!S.warnings && o.trade === 'brick') {
         S.warnings = defaultWarningsWithPreset('brick');
@@ -2134,6 +2208,160 @@ canvas { width: 100%; height: 100%; display: block; }
   }
 
 
+
+  // ---------- Notifications ----------
+  function notifSupported() {
+    return typeof Notification !== 'undefined';
+  }
+  function notifPerm() {
+    try { return notifSupported() ? Notification.permission : 'denied'; } catch (_) { return 'denied'; }
+  }
+  async function ensureNotifyPermission() {
+    if (!notifSupported()) return false;
+    if (Notification.permission === 'granted') return true;
+    if (Notification.permission === 'denied') return false;
+    try {
+      const p = await Notification.requestPermission();
+      return p === 'granted';
+    } catch (_) { return false; }
+  }
+  function notifKey(item, dayKey) {
+    return dayKey + '|' + (item.label || '') + '|' + (item.whenLabel || item.when || '') + '|' + (item.i || 0);
+  }
+  function dayKeyForNotif() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(S.now);
+    } catch (_) {
+      const d = S.now || new Date();
+      return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+    }
+  }
+  function maybeNotifyWarnings() {
+    if (!S.notifyOn || !S.warnings || !S.warnings.master) return;
+    if (!notifSupported() || notifPerm() !== 'granted') return;
+    if (!warningsActive()) return;
+    const raw = activeData() || S.data1;
+    if (!raw) return;
+    let res;
+    try { res = evalWarnings(raw); } catch (_) { return; }
+    if (!res || !res.items || !res.items.length) return;
+    if (!S.notifiedKeys || typeof S.notifiedKeys !== 'object') S.notifiedKeys = {};
+    const day = dayKeyForNotif();
+    // drop keys from other days
+    Object.keys(S.notifiedKeys).forEach(k => {
+      if (k.indexOf(day + '|') !== 0) delete S.notifiedKeys[k];
+    });
+    const loc = S.view === 'them' && S.loc2 ? S.loc2 : S.loc1;
+    const place = loc ? (loc.nick || loc.name || '') : '';
+    let fired = 0;
+    res.items.forEach(it => {
+      const key = notifKey(it, day);
+      if (S.notifiedKeys[key]) return;
+      S.notifiedKeys[key] = 1;
+      const sev = normSev(it.severity);
+      const title = (sev === 'high' ? 'High risk' : 'Medium risk') + (place ? ' · ' + place : '');
+      const body = (it.label || 'Warning') + (it.whenLabel ? ' · ' + it.whenLabel : '');
+      try {
+        const n = new Notification(title, {
+          body: body,
+          tag: 'mw-' + key.slice(0, 48),
+          silent: false
+        });
+        n.onclick = function () { try { window.focus(); } catch (_) {} };
+        fired++;
+      } catch (_) {}
+    });
+    if (fired) saveSettings();
+  }
+
+  // ---------- Saved contexts ----------
+  function ensureContexts() {
+    if (!Array.isArray(S.contexts)) S.contexts = [];
+  }
+  function snapshotContext(name) {
+    ensureWarnings();
+    const groupIds = (S.warnings.groups || []).filter(g => g.enabled).map(g => g.id);
+    return {
+      id: uid(),
+      name: (name || 'Setup').trim().slice(0, 40),
+      loc1: S.loc1 ? Object.assign({}, S.loc1) : null,
+      loc2: S.loc2 ? Object.assign({}, S.loc2) : null,
+      hours: S.hours,
+      view: S.view,
+      showOverlay: !!S.showOverlay,
+      warnMaster: !!(S.warnings && S.warnings.master),
+      groupIds: groupIds
+    };
+  }
+  function applyContext(ctx) {
+    if (!ctx) return;
+    if (ctx.loc1) S.loc1 = Object.assign({}, ctx.loc1);
+    if (ctx.loc2) S.loc2 = Object.assign({}, ctx.loc2);
+    else S.loc2 = null;
+    if (ctx.hours) S.hours = ctx.hours;
+    if (ctx.view === 'me' || ctx.view === 'them') S.view = ctx.view;
+    if (typeof ctx.showOverlay === 'boolean') S.showOverlay = ctx.showOverlay;
+    ensureWarnings();
+    if (typeof ctx.warnMaster === 'boolean') S.warnings.master = ctx.warnMaster;
+    const ids = new Set(ctx.groupIds || []);
+    (S.warnings.groups || []).forEach(g => {
+      if (ids.size) g.enabled = ids.has(g.id);
+    });
+    if ($('loc1Input') && S.loc1) $('loc1Input').value = S.loc1.name || '';
+    if ($('nick1') && S.loc1) $('nick1').value = S.loc1.nick || '';
+    if ($('loc2Input')) $('loc2Input').value = S.loc2 ? (S.loc2.name || '') : '';
+    if ($('nick2')) $('nick2').value = S.loc2 ? (S.loc2.nick || '') : '';
+    if ($('showOverlay')) $('showOverlay').checked = !!S.showOverlay;
+    document.querySelectorAll('.time-btn').forEach(b => {
+      b.classList.toggle('active', +b.dataset.h === S.hours);
+    });
+    if (S.loc1) pushRecent(S.loc1);
+    if (S.loc2) pushRecent(S.loc2);
+    saveSettings();
+    updateLocLabel();
+    updateViewButton();
+    updateTzCue();
+    updateCustomUI();
+    closeExp();
+    loadWeather();
+  }
+  function renderContexts() {
+    ensureContexts();
+    const ul = $('ctxList');
+    if (!ul) return;
+    ul.innerHTML = '';
+    if (!S.contexts.length) {
+      ul.innerHTML = '<li style="color:var(--muted);font-size:12px">No saved setups yet.</li>';
+      return;
+    }
+    S.contexts.forEach((c, i) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'ctx-name';
+      name.textContent = c.name;
+      name.title = 'Apply this setup';
+      name.addEventListener('click', () => applyContext(c));
+      const use = document.createElement('button');
+      use.type = 'button';
+      use.textContent = 'Use';
+      use.addEventListener('click', () => applyContext(c));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'danger';
+      del.textContent = 'Delete';
+      del.addEventListener('click', () => {
+        if (!confirm('Delete setup “' + c.name + '”?')) return;
+        S.contexts.splice(i, 1);
+        saveSettings();
+        renderContexts();
+      });
+      li.appendChild(name);
+      li.appendChild(use);
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+  }
+
   function updateNowNext() {
     const nameEl = $('nnName');
     const tempEl = $('nnTemp');
@@ -2285,6 +2513,7 @@ canvas { width: 100%; height: 100%; display: block; }
     }
     if (S.warnOpen) renderWarnOverlay();
     updateNowNext();
+    // no notify on every UI tick — loadWeather handles primary notify
   }
 
   function renderWarnGroups() {
@@ -2814,23 +3043,68 @@ canvas { width: 100%; height: 100%; display: block; }
   function ensureRecent() {
     if (!Array.isArray(S.recent)) S.recent = [];
   }
-  function pushRecent(loc) {
-    if (!loc || loc.lat == null || loc.lon == null) return;
-    ensureRecent();
+  function samePlace(a, b) {
+    if (!a || !b || a.lat == null || b.lat == null) return false;
+    return Math.abs(+a.lat - +b.lat) <= 0.01 && Math.abs(+a.lon - +b.lon) <= 0.01;
+  }
+  function locEntry(loc) {
     const lat = +loc.lat, lon = +loc.lon;
-    const entry = {
+    return {
       lat, lon,
       name: loc.name || loc.label || (lat.toFixed(3) + ', ' + lon.toFixed(3)),
       nick: loc.nick || null,
       timezone: loc.timezone || null
     };
-    // dedupe ~1 km
-    S.recent = S.recent.filter(r => {
-      if (!r || r.lat == null) return false;
-      return Math.abs(r.lat - lat) > 0.01 || Math.abs(r.lon - lon) > 0.01;
-    });
+  }
+  function pushRecent(loc) {
+    if (!loc || loc.lat == null || loc.lon == null) return;
+    ensureRecent();
+    const entry = locEntry(loc);
+    // If this is the pinned place, refresh pin details (name/nick) but keep it pinned
+    if (S.pinned && samePlace(S.pinned, entry)) {
+      S.pinned = Object.assign({}, entry);
+    }
+    S.recent = S.recent.filter(r => r && !samePlace(r, entry));
     S.recent.unshift(entry);
-    if (S.recent.length > 6) S.recent = S.recent.slice(0, 6);
+    // Keep pinned in the list always
+    if (S.pinned && S.pinned.lat != null) {
+      S.recent = S.recent.filter(r => !samePlace(r, S.pinned));
+      S.recent.unshift(Object.assign({}, S.pinned));
+    }
+    // Cap at 6, but never drop pinned
+    if (S.recent.length > 6) {
+      const kept = [];
+      for (const r of S.recent) {
+        if (kept.length >= 6) break;
+        if (S.pinned && samePlace(r, S.pinned)) {
+          kept.push(r);
+        } else if (kept.length < 6) {
+          // reserve slot 0 logic already put pin first; just fill
+          if (!kept.some(k => samePlace(k, r))) kept.push(r);
+        }
+      }
+      // simpler: filter non-pinned to max 5, pin + 5
+      const pin = S.pinned && S.pinned.lat != null ? Object.assign({}, S.pinned) : null;
+      const rest = S.recent.filter(r => !pin || !samePlace(r, pin)).slice(0, pin ? 5 : 6);
+      S.recent = pin ? [pin].concat(rest) : rest;
+    }
+    saveSettings();
+  }
+  function pinPlace(p) {
+    if (!p || p.lat == null) return;
+    S.pinned = locEntry(p);
+    pushRecent(S.pinned);
+    saveSettings();
+  }
+  function unpinPlace() {
+    S.pinned = null;
+    saveSettings();
+  }
+  function removeRecent(p) {
+    ensureRecent();
+    if (!p) return;
+    if (S.pinned && samePlace(S.pinned, p)) S.pinned = null;
+    S.recent = (S.recent || []).filter(r => !samePlace(r, p));
     saveSettings();
   }
   function applyRecentToSlot(which, p) {
@@ -2859,21 +3133,69 @@ canvas { width: 100%; height: 100%; display: block; }
     const list = $(which === 1 ? 'loc1Results' : 'loc2Results');
     if (!list) return;
     list.innerHTML = '';
+    // Ensure pinned visible even if recent empty-ish
+    if (S.pinned && S.pinned.lat != null) {
+      const has = S.recent.some(r => samePlace(r, S.pinned));
+      if (!has) S.recent.unshift(Object.assign({}, S.pinned));
+    }
     if (!S.recent.length) return;
     const head = document.createElement('li');
     head.className = 'recent-h';
     head.textContent = 'Recent';
     list.appendChild(head);
-    S.recent.forEach(p => {
+    // Order: pinned first, then others
+    const ordered = [];
+    if (S.pinned) {
+      const p = S.recent.find(r => samePlace(r, S.pinned)) || S.pinned;
+      ordered.push(p);
+    }
+    S.recent.forEach(r => {
+      if (S.pinned && samePlace(r, S.pinned)) return;
+      ordered.push(r);
+    });
+    ordered.forEach(p => {
       const li = document.createElement('li');
-      li.className = 'recent-item';
+      const isPin = !!(S.pinned && samePlace(p, S.pinned));
+      li.className = 'recent-item' + (isPin ? ' pinned-row' : '');
+      const main = document.createElement('div');
+      main.className = 'ri-main';
       const title = (p.nick ? '<span class="nick">' + escapeHtml(p.nick) + '</span> ' : '') + escapeHtml(p.name || '');
-      li.innerHTML = title + (p.timezone ? '<small>' + escapeHtml(p.timezone) + '</small>' : '');
-      li.addEventListener('mousedown', (e) => {
-        // mousedown so it fires before blur clears the list
+      const sub = (p.name && p.nick) ? '<small>' + escapeHtml(p.name) + (p.timezone ? ' · ' + escapeHtml(p.timezone) : '') + '</small>'
+        : (p.timezone ? '<small>' + escapeHtml(p.timezone) + '</small>' : '');
+      main.innerHTML = title + sub;
+      main.addEventListener('mousedown', (e) => {
         e.preventDefault();
         applyRecentToSlot(which, p);
       });
+      const actions = document.createElement('div');
+      actions.className = 'recent-actions';
+      const pinBtn = document.createElement('button');
+      pinBtn.type = 'button';
+      pinBtn.className = 'recent-pin' + (isPin ? ' on' : '');
+      pinBtn.textContent = isPin ? 'Pinned' : 'Pin';
+      pinBtn.title = isPin ? 'Unpin' : 'Keep on list';
+      pinBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isPin) unpinPlace();
+        else pinPlace(p);
+        showRecentList(which);
+      });
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'recent-del';
+      delBtn.textContent = 'Remove';
+      delBtn.title = 'Remove from recent';
+      delBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        removeRecent(p);
+        showRecentList(which);
+      });
+      actions.appendChild(pinBtn);
+      actions.appendChild(delBtn);
+      li.appendChild(main);
+      li.appendChild(actions);
       list.appendChild(li);
     });
   }
@@ -3910,6 +4232,7 @@ canvas { width: 100%; height: 100%; display: block; }
       updateLocLabel();
       updateCustomUI();
       drawAll();
+      setTimeout(() => { maybeNotifyWarnings(); }, 100);
       // Priority 2: quiet source check in background (does not block UI)
       setTimeout(() => { backgroundSourceCheck(); }, 50);
     } catch (e) {
@@ -3930,6 +4253,8 @@ canvas { width: 100%; height: 100%; display: block; }
     if (el) {
       el.classList.add('open');
       document.querySelector(`.top-btn[data-exp="${name}"]`)?.classList.add('active');
+      if (name === 'loc') renderContexts();
+      if (name === 'custom' && $('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
     }
   }
   function closeExp() {
@@ -4040,6 +4365,44 @@ canvas { width: 100%; height: 100%; display: block; }
       S.warnings.master = $('warnMaster').checked;
       saveSettings();
       updateCustomUI();
+    });
+  }
+  if ($('notifyOn')) {
+    $('notifyOn').checked = !!S.notifyOn;
+    $('notifyOn').addEventListener('change', async () => {
+      if ($('notifyOn').checked) {
+        const ok = await ensureNotifyPermission();
+        if (!ok) {
+          $('notifyOn').checked = false;
+          S.notifyOn = false;
+          saveSettings();
+          alert(notifSupported()
+            ? 'Notifications blocked. Allow them in browser settings, or open from the Home Screen icon (needed on iPhone/iPad).'
+            : 'Notifications need the Home Screen app on iPhone/iPad. On Android, use Chrome with permission allowed.');
+          return;
+        }
+        S.notifyOn = true;
+        saveSettings();
+        maybeNotifyWarnings();
+      } else {
+        S.notifyOn = false;
+        saveSettings();
+      }
+    });
+  }
+  if ($('ctxSaveBtn')) {
+    $('ctxSaveBtn').addEventListener('click', () => {
+      ensureContexts();
+      const name = (($('ctxName') && $('ctxName').value) || '').trim() || 'Setup';
+      if (!S.loc1) {
+        alert('Set a first location before saving a setup.');
+        return;
+      }
+      S.contexts.unshift(snapshotContext(name));
+      if (S.contexts.length > 12) S.contexts = S.contexts.slice(0, 12);
+      if ($('ctxName')) $('ctxName').value = '';
+      saveSettings();
+      renderContexts();
     });
   }
   function addPresetGroup(key) {
@@ -4292,6 +4655,9 @@ canvas { width: 100%; height: 100%; display: block; }
     });
     updateLocLabel();
     renderOrderList();
+    ensureContexts();
+    renderContexts();
+    if ($('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
     loadWeather();
   } catch (err) {
     console.error(err);

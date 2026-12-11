@@ -818,7 +818,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U20</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U21</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -913,7 +913,7 @@ canvas { width: 100%; height: 100%; display: block; }
     <p style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Me is always solid. Them is always dotted. Toggle view to use their clock &amp; daylight.</p>
     <div class="ctx-box">
       <h4>Saved setups</h4>
-      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.35">Places, hours, view, overlay, and which warning groups are on.</p>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.35">Name each one. Saves places, hours, view, overlay, and which warning groups are on. Max 12.</p>
       <ul class="ctx-list" id="ctxList"></ul>
       <div class="ctx-save-row">
         <input type="text" id="ctxName" placeholder="Name this setup…" maxlength="40">
@@ -1067,7 +1067,7 @@ canvas { width: 100%; height: 100%; display: block; }
   </div>
 
   <div class="guide-card">
-    <h4>📍 Locations</h4>
+    <h4>📍 Locations — up to 12 saved</h4>
     <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>
     <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>
     <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>
@@ -1334,7 +1334,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
-        '    <h4>📍 Locations</h4>\n' +
+        '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
         '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
@@ -1434,7 +1434,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
-        '    <h4>📍 Locations</h4>\n' +
+        '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
         '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
@@ -1534,7 +1534,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
-        '    <h4>📍 Locations</h4>\n' +
+        '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
         '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
@@ -1634,7 +1634,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
-        '    <h4>📍 Locations</h4>\n' +
+        '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
         '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
@@ -2283,7 +2283,7 @@ canvas { width: 100%; height: 100%; display: block; }
     const groupIds = (S.warnings.groups || []).filter(g => g.enabled).map(g => g.id);
     return {
       id: uid(),
-      name: (name || 'Setup').trim().slice(0, 40),
+      name: String(name || '').trim().slice(0, 40) || 'Unnamed',
       loc1: S.loc1 ? Object.assign({}, S.loc1) : null,
       loc2: S.loc2 ? Object.assign({}, S.loc2) : null,
       hours: S.hours,
@@ -4393,9 +4393,20 @@ canvas { width: 100%; height: 100%; display: block; }
   if ($('ctxSaveBtn')) {
     $('ctxSaveBtn').addEventListener('click', () => {
       ensureContexts();
-      const name = (($('ctxName') && $('ctxName').value) || '').trim() || 'Setup';
+      const name = (($('ctxName') && $('ctxName').value) || '').trim();
+      if (!name) {
+        alert('Type a name for this setup first.');
+        if ($('ctxName')) $('ctxName').focus();
+        return;
+      }
       if (!S.loc1) {
         alert('Set a first location before saving a setup.');
+        return;
+      }
+      const clash = S.contexts.some(c => (c.name || '').toLowerCase() === name.toLowerCase());
+      if (clash) {
+        alert('That name is already used. Choose a different name.');
+        if ($('ctxName')) $('ctxName').focus();
         return;
       }
       S.contexts.unshift(snapshotContext(name));
