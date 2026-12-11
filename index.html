@@ -675,6 +675,13 @@ canvas { width: 100%; height: 100%; display: block; }
   color: #1a1408; background: #e8b84a; border-color: #e8b84a;
 }
 .search-results li.recent-item.pinned-row { border-left: 3px solid #e8b84a; }
+.search-results li.recent-item .recent-actions {
+  display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; align-items: stretch;
+}
+.search-results li.recent-item .recent-del {
+  border: 1px solid var(--border); background: #2a1a1a; color: #e8a0a0;
+  border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+}
 .close-exp {
   position: absolute; top: 10px; right: 12px;
   width: 36px; height: 36px; border-radius: 50%;
@@ -811,7 +818,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U19</span></div>
+        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U20</span></div>
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -3093,6 +3100,13 @@ canvas { width: 100%; height: 100%; display: block; }
     S.pinned = null;
     saveSettings();
   }
+  function removeRecent(p) {
+    ensureRecent();
+    if (!p) return;
+    if (S.pinned && samePlace(S.pinned, p)) S.pinned = null;
+    S.recent = (S.recent || []).filter(r => !samePlace(r, p));
+    saveSettings();
+  }
   function applyRecentToSlot(which, p) {
     const loc = {
       lat: p.lat, lon: p.lon,
@@ -3146,16 +3160,20 @@ canvas { width: 100%; height: 100%; display: block; }
       const main = document.createElement('div');
       main.className = 'ri-main';
       const title = (p.nick ? '<span class="nick">' + escapeHtml(p.nick) + '</span> ' : '') + escapeHtml(p.name || '');
-      main.innerHTML = title + (p.timezone ? '<small>' + escapeHtml(p.timezone) + '</small>' : '');
+      const sub = (p.name && p.nick) ? '<small>' + escapeHtml(p.name) + (p.timezone ? ' · ' + escapeHtml(p.timezone) : '') + '</small>'
+        : (p.timezone ? '<small>' + escapeHtml(p.timezone) + '</small>' : '');
+      main.innerHTML = title + sub;
       main.addEventListener('mousedown', (e) => {
         e.preventDefault();
         applyRecentToSlot(which, p);
       });
+      const actions = document.createElement('div');
+      actions.className = 'recent-actions';
       const pinBtn = document.createElement('button');
       pinBtn.type = 'button';
       pinBtn.className = 'recent-pin' + (isPin ? ' on' : '');
-      pinBtn.textContent = isPin ? 'Pinned' : 'Pin this';
-      pinBtn.title = isPin ? 'Unpin' : 'Keep this place on the list';
+      pinBtn.textContent = isPin ? 'Pinned' : 'Pin';
+      pinBtn.title = isPin ? 'Unpin' : 'Keep on list';
       pinBtn.addEventListener('mousedown', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -3163,8 +3181,21 @@ canvas { width: 100%; height: 100%; display: block; }
         else pinPlace(p);
         showRecentList(which);
       });
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'recent-del';
+      delBtn.textContent = 'Remove';
+      delBtn.title = 'Remove from recent';
+      delBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        removeRecent(p);
+        showRecentList(which);
+      });
+      actions.appendChild(pinBtn);
+      actions.appendChild(delBtn);
       li.appendChild(main);
-      li.appendChild(pinBtn);
+      li.appendChild(actions);
       list.appendChild(li);
     });
   }
@@ -4346,8 +4377,8 @@ canvas { width: 100%; height: 100%; display: block; }
           S.notifyOn = false;
           saveSettings();
           alert(notifSupported()
-            ? 'Notifications blocked. Allow them for this site in browser settings, or add the app to the Home Screen on iPhone.'
-            : 'Notifications are not available in this browser.');
+            ? 'Notifications blocked. Allow them in browser settings, or open from the Home Screen icon (needed on iPhone/iPad).'
+            : 'Notifications need the Home Screen app on iPhone/iPad. On Android, use Chrome with permission allowed.');
           return;
         }
         S.notifyOn = true;
