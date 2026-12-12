@@ -574,6 +574,26 @@ html, body {
 }
 
 .loc-save-btn { margin: 6px 0 14px !important; }
+
+.loc-status {
+  font-size: 12px; color: var(--muted); margin: 0 0 6px; line-height: 1.35;
+}
+.loc-status.editing { color: #e8b84a; }
+.loc-status.saved { color: #8a8; }
+.loc-save-btn.ready {
+  background: var(--accent) !important; color: #111 !important;
+  box-shadow: 0 0 0 2px rgba(93, 173, 226, 0.25);
+}
+.loc-save-btn:disabled { opacity: 0.65; cursor: wait; }
+.loc-toast {
+  position: absolute; left: 50%; top: 56px; transform: translateX(-50%);
+  z-index: 40; max-width: 90%; padding: 8px 14px; border-radius: 10px;
+  background: #1e2a22; border: 1px solid #3a6; color: #cfc;
+  font-size: 13px; font-weight: 600; pointer-events: none;
+  opacity: 0; transition: opacity 0.2s;
+}
+.loc-toast.show { opacity: 1; }
+
 /* Graphs area */
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
@@ -866,7 +886,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U28 -->
+        <div class="app-name">MyWeather</div><!-- build U29 -->
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -915,6 +935,7 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="time-btn active" data-h="24">24 h</button>
   </div>
 
+  <div class="loc-toast" id="locToast" aria-live="polite"></div>
   <div class="now-next" id="nowNext" aria-live="polite">
     <span class="nn-name" id="nnName">—</span>
     <span class="nn-temp" id="nnTemp">—</span>
@@ -943,11 +964,13 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="close-exp">✕</button>
     <h3 id="t-loc">Locations</h3>
     <label id="t-loc1">First location (Me)</label>
+    <div class="loc-status saved" id="locStatus1">Me: not set</div>
     <input type="text" id="loc1Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
     <ul class="search-results" id="loc1Results"></ul>
     <input type="text" id="nick1" placeholder="Nickname (optional)">
     <button type="button" class="action loc-save-btn" id="saveLoc1">Save Me</button>
     <label id="t-loc2">Second location (Them)</label>
+    <div class="loc-status saved" id="locStatus2">Them: not set</div>
     <input type="text" id="loc2Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
     <ul class="search-results" id="loc2Results"></ul>
     <input type="text" id="nick2" placeholder="Nickname (optional)">
@@ -970,7 +993,7 @@ canvas { width: 100%; height: 100%; display: block; }
         <button type="button" class="action" id="ctxSaveBtn">Save</button>
       </div>
     </div>
-    <button class="action" id="applyLoc">Apply</button>
+    <button class="action" id="applyLoc">Close</button>
   </div>
 
   <div class="expander" id="exp-set">
@@ -1360,7 +1383,7 @@ canvas { width: 100%; height: 100%; display: block; }
       ctxPlaceholderEmpty: 'No saved setups yet',
       ctxPlaceholder: 'Custom setup name',
       ctxSave: 'Save',
-      apply: 'Apply', gps: 'Use my location',
+      apply: 'Apply', closeLoc: 'Close', gps: 'Use my location',
       getting: 'Getting location…', home: 'Home', them: 'Them',
       viewMe: 'View: Me', viewOf: 'View: ',
       phPlace: 'Town, road, postcode or lat,lon',
@@ -1479,7 +1502,7 @@ canvas { width: 100%; height: 100%; display: block; }
       ctxPlaceholderEmpty: 'Aucune configuration',
       ctxPlaceholder: 'Nom de la configuration',
       ctxSave: 'Enregistrer',
-      apply: 'Appliquer', gps: 'Ma position',
+      apply: 'Appliquer', closeLoc: 'Fermer', gps: 'Ma position',
       getting: 'Localisation…', home: 'Maison', them: 'Eux',
       viewMe: 'Vue : Moi', viewOf: 'Vue : ',
       phPlace: 'Ville, rue, code postal ou lat,lon',
@@ -1598,7 +1621,7 @@ canvas { width: 100%; height: 100%; display: block; }
       ctxPlaceholderEmpty: 'Noch keine Setups',
       ctxPlaceholder: 'Setup-Name',
       ctxSave: 'Speichern',
-      apply: 'Übernehmen', gps: 'Mein Standort',
+      apply: 'Übernehmen', closeLoc: 'Schließen', gps: 'Mein Standort',
       getting: 'Standort…', home: 'Zuhause', them: 'Sie',
       viewMe: 'Ansicht: Ich', viewOf: 'Ansicht: ',
       phPlace: 'Ort, Straße, PLZ oder lat,lon',
@@ -1717,7 +1740,7 @@ canvas { width: 100%; height: 100%; display: block; }
       ctxPlaceholderEmpty: 'Sin configuraciones',
       ctxPlaceholder: 'Nombre de la configuración',
       ctxSave: 'Guardar',
-      apply: 'Aplicar', gps: 'Mi ubicación',
+      apply: 'Aplicar', closeLoc: 'Cerrar', gps: 'Mi ubicación',
       getting: 'Obteniendo ubicación…', home: 'Casa', them: 'Ellos',
       viewMe: 'Vista: Yo', viewOf: 'Vista: ',
       phPlace: 'Ciudad, calle, CP o lat,lon',
@@ -1947,7 +1970,7 @@ canvas { width: 100%; height: 100%; display: block; }
     if ($('t-order')) $('t-order').innerHTML = tr.orderHint || 'Main screen shows top 4 graphs<br>Selectable colours &amp; order';
     $('t-guide').textContent = tr.guide;
     $('t-extra').textContent = tr.extra;
-    $('applyLoc').textContent = tr.apply;
+    $('applyLoc').textContent = tr.closeLoc || 'Close';
     $('useGps').textContent = tr.gps;
     if ($('loc1Input')) $('loc1Input').placeholder = tr.phPlace;
     if ($('loc2Input')) $('loc2Input').placeholder = tr.phPlace;
@@ -2121,6 +2144,10 @@ canvas { width: 100%; height: 100%; display: block; }
     }
     me.classList.toggle('active', S.view !== 'them');
     them.classList.toggle('active', S.view === 'them' && !!S.loc2);
+    if (typeof updateLocStatus === 'function') {
+      updateLocStatus(1);
+      updateLocStatus(2);
+    }
   }
 
   function applyAppearance() {
@@ -3219,6 +3246,8 @@ canvas { width: 100%; height: 100%; display: block; }
             input.dataset.lon = p.lon;
             if (p.timezone) input.dataset.tz = p.timezone;
             else delete input.dataset.tz;
+            markSaveReady(which);
+            updateLocStatus(which);
           });
           list.appendChild(li);
         });
@@ -3308,6 +3337,8 @@ canvas { width: 100%; height: 100%; display: block; }
     if (nickEl) nickEl.value = p.nick || '';
     const listEl = $(which === 1 ? 'loc1Results' : 'loc2Results');
     if (listEl) listEl.innerHTML = '';
+    markSaveReady(which);
+    updateLocStatus(which);
   }
   function showRecentList(which) {
     ensureRecent();
@@ -3380,6 +3411,47 @@ canvas { width: 100%; height: 100%; display: block; }
   function escapeHtml(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
+
+  let locEditSlot = null;
+  function showLocToast(msg) {
+    const el = $('locToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showLocToast._t);
+    showLocToast._t = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+  function locDisplayName(loc) {
+    if (!loc) return 'not set';
+    return loc.nick || loc.name || 'saved';
+  }
+  function updateLocStatus(which) {
+    const el = $(which === 1 ? 'locStatus1' : 'locStatus2');
+    if (!el) return;
+    const editing = locEditSlot === which;
+    const loc = which === 1 ? S.loc1 : S.loc2;
+    const label = which === 1 ? 'Me' : 'Them';
+    if (editing) {
+      el.className = 'loc-status editing';
+      el.textContent = 'Editing ' + label + ' — not saved yet';
+    } else {
+      el.className = 'loc-status saved';
+      el.textContent = label + ': ' + locDisplayName(loc);
+    }
+  }
+  function markSaveReady(which) {
+    const btn = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
+    if (!btn) return;
+    btn.classList.add('ready');
+    const base = which === 1 ? 'Save Me' : 'Save Them';
+    if (!btn.dataset.busy) btn.textContent = base + ' · ready';
+  }
+  function clearSaveReady(which) {
+    const btn = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
+    if (!btn) return;
+    btn.classList.remove('ready');
+    if (!btn.dataset.busy) btn.textContent = which === 1 ? 'Save Me' : 'Save Them';
+  }
   function clearLocFields(which) {
     const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
     const nickEl = $(which === 1 ? 'nick1' : 'nick2');
@@ -3393,8 +3465,6 @@ canvas { width: 100%; height: 100%; display: block; }
     if (nickEl) nickEl.value = '';
     if (listEl) listEl.innerHTML = '';
   }
-  // Clear place+nick only when starting to edit a slot, not when moving between its two fields
-  let locEditSlot = null;
   function bindRecentFields() {
     const pairs = [
       [1, 'loc1Input', 'nick1'],
@@ -3408,7 +3478,10 @@ canvas { width: 100%; height: 100%; display: block; }
           if (locEditSlot !== which) {
             clearLocFields(which);
             locEditSlot = which;
+            clearSaveReady(which);
           }
+          updateLocStatus(1);
+          updateLocStatus(2);
           showRecentList(which);
         });
       });
@@ -3427,6 +3500,7 @@ canvas { width: 100%; height: 100%; display: block; }
   async function saveLocSlot(which) {
     const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
     const nickEl = $(which === 1 ? 'nick1' : 'nick2');
+    const btn = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
     const q = (placeEl && placeEl.value || '').trim();
     const nick = (nickEl && nickEl.value || '').trim() || null;
     if (!q) {
@@ -3435,16 +3509,15 @@ canvas { width: 100%; height: 100%; display: block; }
         : 'Type or pick a place for Them, then tap Save Them.');
       return;
     }
-    // If text matches an existing loc with coords, reuse; else geocode
     let loc = null;
     const existing = which === 1 ? S.loc1 : S.loc2;
-    if (existing && existing.lat != null && (existing.name === q || (existing.nick && existing.nick === q))) {
+    // Nick-only (or same place text): reuse coords, no geocode
+    if (existing && existing.lat != null && (existing.name === q || q === (existing.nick || ''))) {
       loc = Object.assign({}, existing, { nick: nick, name: existing.name || q });
     }
-    // Match from recent list by name
     if (!loc) {
       const hit = recentList(which).find(r => r && (r.name === q || r.nick === q));
-      if (hit) loc = Object.assign({}, hit, { nick: nick || hit.nick || null });
+      if (hit) loc = Object.assign({}, hit, { nick: nick || hit.nick || null, name: hit.name || q });
     }
     if (!loc && placeEl && placeEl.dataset.lat) {
       loc = {
@@ -3455,43 +3528,64 @@ canvas { width: 100%; height: 100%; display: block; }
         timezone: placeEl.dataset.tz || null
       };
     }
-    if (!loc) {
-      try {
-        const g = await geocode(q);
-        if (!g) {
+    const needsGeo = !loc;
+    if (btn) {
+      btn.dataset.busy = '1';
+      btn.disabled = true;
+      btn.textContent = needsGeo ? 'Looking up…' : 'Saving…';
+    }
+    try {
+      if (!loc) {
+        try {
+          const g = await geocode(q);
+          if (!g) {
+            showMsg(t().notFound, t().notFoundBody, 'OK');
+            return;
+          }
+          loc = { lat: g.lat, lon: g.lon, name: g.name || g.label || q, nick: nick, timezone: g.timezone || null };
+        } catch (e) {
           showMsg(t().notFound, t().notFoundBody, 'OK');
           return;
         }
-        loc = { lat: g.lat, lon: g.lon, name: g.name || g.label || q, nick: nick, timezone: g.timezone || null };
-      } catch (e) {
-        showMsg(t().notFound, t().notFoundBody, 'OK');
-        return;
+      } else {
+        loc.nick = nick;
       }
-    } else {
-      loc.nick = nick;
+      if (placeEl) {
+        delete placeEl.dataset.lat;
+        delete placeEl.dataset.lon;
+        delete placeEl.dataset.tz;
+      }
+      if (which === 1) {
+        S.loc1 = loc;
+        if (placeEl) placeEl.value = loc.name || '';
+        if (nickEl) nickEl.value = loc.nick || '';
+      } else {
+        S.loc2 = loc;
+        if (placeEl) placeEl.value = loc.name || '';
+        if (nickEl) nickEl.value = loc.nick || '';
+        S.showOverlay = true;
+        if ($('showOverlay')) $('showOverlay').checked = true;
+      }
+      pushRecent(which, loc);
+      locEditSlot = null;
+      clearSaveReady(which);
+      updateLocStatus(1);
+      updateLocStatus(2);
+      updateLocLabel();
+      saveSettings();
+      const who = which === 1 ? 'Me' : 'Them';
+      const nm = locDisplayName(loc);
+      showLocToast(who + ' → ' + nm + (which === 2 ? ' · on graph' : ''));
+      closeExp();
+      loadWeather();
+    } finally {
+      if (btn) {
+        delete btn.dataset.busy;
+        btn.disabled = false;
+        clearSaveReady(which);
+        btn.textContent = which === 1 ? 'Save Me' : 'Save Them';
+      }
     }
-    if (placeEl) {
-      delete placeEl.dataset.lat;
-      delete placeEl.dataset.lon;
-      delete placeEl.dataset.tz;
-    }
-    if (which === 1) {
-      S.loc1 = loc;
-      if (placeEl) placeEl.value = loc.name || '';
-      if (nickEl) nickEl.value = loc.nick || '';
-    } else {
-      S.loc2 = loc;
-      if (placeEl) placeEl.value = loc.name || '';
-      if (nickEl) nickEl.value = loc.nick || '';
-      S.showOverlay = true;
-      if ($('showOverlay')) $('showOverlay').checked = true;
-    }
-    pushRecent(which, loc);
-    locEditSlot = null;
-    updateLocLabel();
-    saveSettings();
-    closeExp();
-    loadWeather();
   }
 
   function getGps() {
