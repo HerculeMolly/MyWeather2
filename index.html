@@ -920,7 +920,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U30 -->
+        <div class="app-name">MyWeather</div><!-- build U31 -->
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -3396,11 +3396,18 @@ canvas { width: 100%; height: 100%; display: block; }
     if (pin && pin.lat != null && !list.some(r => samePlace(r, pin))) {
       list.unshift(Object.assign({}, pin));
     }
-    if (!list.length) return;
     const head = document.createElement('li');
     head.className = 'recent-h';
     head.textContent = which === 1 ? 'Recent (Me)' : 'Recent (Them)';
     listEl.appendChild(head);
+    if (!list.length) {
+      const empty = document.createElement('li');
+      empty.style.color = 'var(--muted)';
+      empty.style.fontSize = '12px';
+      empty.textContent = 'No saved places yet — Save Me / Save Them adds them here.';
+      listEl.appendChild(empty);
+      return;
+    }
     const ordered = [];
     if (pin) {
       ordered.push(list.find(r => samePlace(r, pin)) || pin);
@@ -4818,7 +4825,14 @@ canvas { width: 100%; height: 100%; display: block; }
     if (el) {
       el.classList.add('open');
       document.querySelector(`.top-btn[data-exp="${name}"]`)?.classList.add('active');
-      if (name === 'loc') renderContexts();
+      if (name === 'loc') {
+        renderContexts();
+        updateLocStatus(1);
+        updateLocStatus(2);
+        showRecentList(1);
+        showRecentList(2);
+        locEditSlot = null;
+      }
       if (name === 'custom' && $('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
       if (name === 'guide') {
         S.guideSeen = true;
