@@ -535,6 +535,44 @@ html, body {
 .notify-row input { margin-top: 2px; }
 .notify-row .n-meta { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
 
+
+.intro-overlay {
+  display: none; position: absolute; inset: 0; z-index: 35;
+  background: rgba(13,13,15,0.72);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.intro-overlay.show { display: flex; }
+.intro-card {
+  width: 100%; max-width: 340px; background: #1a1a1e;
+  border: 1px solid var(--border); border-radius: 16px; padding: 18px 16px 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+}
+.intro-card h3 { margin: 0 0 8px; font-size: 17px; }
+.intro-card p { margin: 0 0 8px; font-size: 13px; line-height: 1.4; color: #c8c8d0; }
+.intro-card .intro-actions {
+  display: flex; flex-direction: column; gap: 8px; margin-top: 12px;
+}
+.intro-card .intro-actions button {
+  width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+  background: #222; color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.intro-card .intro-actions button.primary {
+  background: var(--accent); color: #111; border: none;
+}
+.intro-card .intro-actions button.quiet {
+  background: transparent; border: none; color: var(--muted); font-weight: 500; font-size: 13px;
+}
+
+
+.top-btn .guide-q {
+  font-weight: 700; font-size: 15px; color: inherit; opacity: 0.55;
+  transition: color 0.2s, opacity 0.2s;
+}
+.top-btn.guide-hint .guide-q {
+  color: #5dade2; opacity: 1; font-weight: 800;
+  text-shadow: 0 0 10px rgba(93,173,226,0.35);
+}
+
 /* Graphs area */
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
@@ -827,7 +865,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather <span class="app-ver" id="appVer">U22</span></div>
+        <div class="app-name">MyWeather</div><!-- build U25 -->
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -865,7 +903,7 @@ canvas { width: 100%; height: 100%; display: block; }
     <button class="top-btn" data-exp="loc" title="Locations">📍</button>
     <button class="top-btn" data-exp="set" title="Settings">⚙️</button>
     <button class="top-btn" data-exp="custom" title="Custom rules" id="customTopBtn">🔧</button>
-    <button class="top-btn" data-exp="guide" title="Guide">📖 ?</button>
+    <button class="top-btn" data-exp="guide" id="guideTopBtn" title="Guide">📖 <span class="guide-q" id="guideQ">?</span></button>
     <button class="top-btn" id="extraToggleBtn" title="Switch graphs">▼</button>
   </div>
 
@@ -1079,7 +1117,9 @@ canvas { width: 100%; height: 100%; display: block; }
     <h4>📍 Locations — up to 12 saved</h4>
     <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>
     <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>
-    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>
+    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>
+    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>
+    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>
   </div>
 
   <div class="guide-card">
@@ -1097,7 +1137,8 @@ canvas { width: 100%; height: 100%; display: block; }
       <span class="guide-risk high">high</span>
     </div>
     <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>
-    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>
+    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>
+    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>
   </div>
 </div>
     
@@ -1115,6 +1156,19 @@ canvas { width: 100%; height: 100%; display: block; }
     <div id="msgTitle" style="font-size:18px;font-weight:600"></div>
     <p id="msgBody"></p>
     <button id="msgBtn">Try again</button>
+  </div>
+
+  <div class="intro-overlay" id="introOverlay" aria-hidden="true">
+    <div class="intro-card" role="dialog" aria-labelledby="introTitle">
+      <h3 id="introTitle">Example: London</h3>
+      <p>Two locations, next 3/6/12/24 hrs, add your rules.</p>
+      <p>London is only a sample. Set your place under 📍, or use your location.</p>
+      <div class="intro-actions">
+        <button type="button" class="primary" id="introGps">Use my location</button>
+        <button type="button" id="introChoose">Choose place</button>
+        <button type="button" class="quiet" id="introDismiss">Not now</button>
+      </div>
+    </div>
   </div>
 
   <div class="splash" id="splash" aria-hidden="true">
@@ -1173,7 +1227,9 @@ canvas { width: 100%; height: 100%; display: block; }
     pinned: null, // one place that never drops off recent
     notifyOn: false, // optional warning notifications
     contexts: [], // saved setups {id,name,loc1,loc2,hours,view,showOverlay,warnMaster,groupIds}
-    notifiedKeys: {} // rule keys already notified for current window day
+    notifiedKeys: {}, // rule keys already notified for current window day
+    introSeen: false,
+    guideSeen: false
   };
 
   const DEFAULT_GRAPH_COLORS = {
@@ -1220,7 +1276,7 @@ canvas { width: 100%; height: 100%; display: block; }
         graphColors: S.graphColors, warnings: S.warnings,
         recent: S.recent || [], pinned: S.pinned || null,
         notifyOn: !!S.notifyOn, contexts: S.contexts || [],
-        notifiedKeys: S.notifiedKeys || {}
+        notifiedKeys: S.notifiedKeys || {}, introSeen: !!S.introSeen, guideSeen: !!S.guideSeen
       }));
     } catch (e) {}
   }
@@ -1246,6 +1302,8 @@ canvas { width: 100%; height: 100%; display: block; }
       if (typeof o.notifyOn === 'boolean') S.notifyOn = o.notifyOn;
       if (Array.isArray(o.contexts)) S.contexts = o.contexts;
       if (o.notifiedKeys && typeof o.notifiedKeys === 'object') S.notifiedKeys = o.notifiedKeys;
+      if (typeof o.introSeen === 'boolean') S.introSeen = o.introSeen;
+      if (typeof o.guideSeen === 'boolean') S.guideSeen = o.guideSeen;
       // migrate old single-trade setting
       if (!S.warnings && o.trade === 'brick') {
         S.warnings = defaultWarningsWithPreset('brick');
@@ -1274,6 +1332,22 @@ canvas { width: 100%; height: 100%; display: block; }
       lang: 'Language', timefmt: 'Time format', speed: 'Wind speed',
       temp: 'Temperature', order: 'Graph order (top 4 shown)',
       guide: 'Guide', extra: 'Graphs',
+      orderHint: 'Main screen shows top 4 graphs<br>Selectable colours &amp; order',
+      introTitle: 'Example: London',
+      introBody1: 'Two locations, next 3/6/12/24 hrs, add your rules.',
+      introBody2: 'London is only a sample. Set your place under 📍, or use your location.',
+      introGps: 'Use my location',
+      introChoose: 'Choose place',
+      introDismiss: 'Not now',
+      warnMaster: 'Warnings on/off',
+      notifyLabel: 'Notify when a warning starts',
+      notifyMeta: 'Uses your phone’s sound & banners. Best on Android or Home Screen app. Needs permission. Planning only — not official alerts.',
+      showWarnNow: 'Show warnings now',
+      savedSetups: 'Saved setups',
+      savedSetupsHint: 'Name each one. Saves places, hours, view, overlay, and which warning groups are on. Max 12.',
+      ctxPlaceholderEmpty: 'No saved setups yet',
+      ctxPlaceholder: 'Custom setup name',
+      ctxSave: 'Save',
       apply: 'Apply', gps: 'Use my location',
       getting: 'Getting location…', home: 'Home', them: 'Them',
       viewMe: 'View: Me', viewOf: 'View: ',
@@ -1346,7 +1420,9 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
-        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
+        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1364,7 +1440,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
         '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
-        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
         '</div>\n'
     },
@@ -1374,6 +1451,22 @@ canvas { width: 100%; height: 100%; display: block; }
       lang: 'Langue', timefmt: 'Format heure', speed: 'Vent',
       temp: 'Température', order: 'Ordre des graphiques (4 premiers)',
       guide: 'Guide', extra: 'Graphiques',
+      orderHint: 'L’écran principal affiche les 4 premiers graphiques<br>Couleurs et ordre réglables',
+      introTitle: 'Exemple : Londres',
+      introBody1: 'Deux lieux, prochaines 3/6/12/24 h, ajoutez vos règles.',
+      introBody2: 'Londres n’est qu’un exemple. Choisissez votre lieu sous 📍, ou utilisez votre position.',
+      introGps: 'Ma position',
+      introChoose: 'Choisir un lieu',
+      introDismiss: 'Plus tard',
+      warnMaster: 'Alertes on/off',
+      notifyLabel: 'Notifier au début d’une alerte',
+      notifyMeta: 'Son et bannières selon le téléphone. Mieux sous Android ou icône d’accueil. Autorisation requise. Aide à la planification — pas d’alertes officielles.',
+      showWarnNow: 'Voir les alertes',
+      savedSetups: 'Configurations enregistrées',
+      savedSetupsHint: 'Nommez chacune. Enregistre lieux, heures, vue, superposition et groupes d’alertes. Max 12.',
+      ctxPlaceholderEmpty: 'Aucune configuration',
+      ctxPlaceholder: 'Nom de la configuration',
+      ctxSave: 'Enregistrer',
       apply: 'Appliquer', gps: 'Ma position',
       getting: 'Localisation…', home: 'Maison', them: 'Eux',
       viewMe: 'Vue : Moi', viewOf: 'Vue : ',
@@ -1446,7 +1539,9 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
-        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
+        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1464,7 +1559,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
         '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
-        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
         '</div>\n'
     },
@@ -1474,6 +1570,22 @@ canvas { width: 100%; height: 100%; display: block; }
       lang: 'Sprache', timefmt: 'Zeitformat', speed: 'Wind',
       temp: 'Temperatur', order: 'Grafik-Reihenfolge (obere 4)',
       guide: 'Guide', extra: 'Grafiken',
+      orderHint: 'Hauptansicht zeigt die oberen 4 Diagramme<br>Farben und Reihenfolge wählbar',
+      introTitle: 'Beispiel: London',
+      introBody1: 'Zwei Orte, nächste 3/6/12/24 Std., eigene Regeln.',
+      introBody2: 'London ist nur ein Beispiel. Ort unter 📍 setzen oder Standort nutzen.',
+      introGps: 'Mein Standort',
+      introChoose: 'Ort wählen',
+      introDismiss: 'Später',
+      warnMaster: 'Warnungen an/aus',
+      notifyLabel: 'Bei Warnungsbeginn benachrichtigen',
+      notifyMeta: 'Ton und Banner vom Gerät. Am besten Android oder Home-Screen-App. Erlaubnis nötig. Nur Planung — keine offiziellen Warnungen.',
+      showWarnNow: 'Warnungen zeigen',
+      savedSetups: 'Gespeicherte Setups',
+      savedSetupsHint: 'Jedes benennen. Speichert Orte, Stunden, Ansicht, Overlay und Warnungsgruppen. Max. 12.',
+      ctxPlaceholderEmpty: 'Noch keine Setups',
+      ctxPlaceholder: 'Setup-Name',
+      ctxSave: 'Speichern',
       apply: 'Übernehmen', gps: 'Mein Standort',
       getting: 'Standort…', home: 'Zuhause', them: 'Sie',
       viewMe: 'Ansicht: Ich', viewOf: 'Ansicht: ',
@@ -1546,7 +1658,9 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
-        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
+        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1564,7 +1678,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
         '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
-        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
         '</div>\n'
     },
@@ -1574,6 +1689,22 @@ canvas { width: 100%; height: 100%; display: block; }
       lang: 'Idioma', timefmt: 'Formato hora', speed: 'Viento',
       temp: 'Temperatura', order: 'Orden de gráficos (4 primeros)',
       guide: 'Guide', extra: 'Gráficos',
+      orderHint: 'La pantalla principal muestra los 4 primeros gráficos<br>Colores y orden configurables',
+      introTitle: 'Ejemplo: Londres',
+      introBody1: 'Dos ubicaciones, próximas 3/6/12/24 h, añade tus reglas.',
+      introBody2: 'Londres es solo un ejemplo. Elige tu lugar en 📍 o usa tu ubicación.',
+      introGps: 'Mi ubicación',
+      introChoose: 'Elegir lugar',
+      introDismiss: 'Ahora no',
+      warnMaster: 'Avisos on/off',
+      notifyLabel: 'Avisar cuando empiece una alerta',
+      notifyMeta: 'Sonido y banners del teléfono. Mejor en Android o app en inicio. Hace falta permiso. Solo planificación — no alertas oficiales.',
+      showWarnNow: 'Ver avisos',
+      savedSetups: 'Configuraciones guardadas',
+      savedSetupsHint: 'Pon un nombre a cada una. Guarda lugares, horas, vista, superposición y grupos de avisos. Máx. 12.',
+      ctxPlaceholderEmpty: 'Sin configuraciones',
+      ctxPlaceholder: 'Nombre de la configuración',
+      ctxSave: 'Guardar',
       apply: 'Aplicar', gps: 'Mi ubicación',
       getting: 'Obteniendo ubicación…', home: 'Casa', them: 'Ellos',
       viewMe: 'Vista: Yo', viewOf: 'Vista: ',
@@ -1646,7 +1777,9 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
-        '    <p class="guide-muted">Forecast is for the selected point/area — a property can differ slightly. Short map links need the full URL or coords.</p>\n' +
+        '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
+        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1664,7 +1797,8 @@ canvas { width: 100%; height: 100%; display: block; }
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
         '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
-        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight.</p>\n' +
+        '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
+        '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
         '</div>\n'
     }
@@ -1798,7 +1932,7 @@ canvas { width: 100%; height: 100%; display: block; }
     if ($('t-timefmt')) $('t-timefmt').textContent = tr.timefmt;
     if ($('t-speed')) $('t-speed').textContent = tr.speed;
     if ($('t-temp')) $('t-temp').textContent = tr.temp;
-    if ($('t-order')) $('t-order').innerHTML = 'Main screen shows top 4 graphs<br>Selectable colours &amp; order';
+    if ($('t-order')) $('t-order').innerHTML = tr.orderHint || 'Main screen shows top 4 graphs<br>Selectable colours &amp; order';
     $('t-guide').textContent = tr.guide;
     $('t-extra').textContent = tr.extra;
     $('applyLoc').textContent = tr.apply;
@@ -1821,6 +1955,32 @@ canvas { width: 100%; height: 100%; display: block; }
     if (topSet) topSet.title = tr.set;
     const topGuide = document.querySelector('.top-btn[data-exp="guide"]');
     if (topGuide) topGuide.title = tr.guide;
+    if ($('introTitle') && tr.introTitle) $('introTitle').textContent = tr.introTitle;
+    const introCard = document.querySelector('#introOverlay .intro-card');
+    if (introCard && tr.introBody1) {
+      const ps = introCard.querySelectorAll('p');
+      if (ps[0]) ps[0].textContent = tr.introBody1;
+      if (ps[1] && tr.introBody2) ps[1].textContent = tr.introBody2;
+    }
+    if ($('introGps') && tr.introGps) $('introGps').textContent = tr.introGps;
+    if ($('introChoose') && tr.introChoose) $('introChoose').textContent = tr.introChoose;
+    if ($('introDismiss') && tr.introDismiss) $('introDismiss').textContent = tr.introDismiss;
+    if ($('t-warnMaster') && tr.warnMaster) $('t-warnMaster').textContent = tr.warnMaster;
+    const notifyLab = document.querySelector('label[for="notifyOn"]');
+    if (notifyLab && tr.notifyLabel) notifyLab.textContent = tr.notifyLabel;
+    const notifyMeta = document.querySelector('.notify-row .n-meta');
+    if (notifyMeta && tr.notifyMeta) notifyMeta.textContent = tr.notifyMeta;
+    if ($('warnShowNow') && tr.showWarnNow) $('warnShowNow').textContent = tr.showWarnNow;
+    const ctxH = document.querySelector('.ctx-box h4');
+    if (ctxH && tr.savedSetups) ctxH.textContent = tr.savedSetups;
+    const ctxP = document.querySelector('.ctx-box > p');
+    if (ctxP && tr.savedSetupsHint) ctxP.textContent = tr.savedSetupsHint;
+    if ($('ctxSaveBtn') && tr.ctxSave) $('ctxSaveBtn').textContent = tr.ctxSave;
+    if ($('ctxName')) {
+      const empty = !(S.contexts && S.contexts.length);
+      $('ctxName').placeholder = empty ? (tr.ctxPlaceholderEmpty || 'No saved setups yet') : (tr.ctxPlaceholder || 'Custom setup name');
+    }
+    updateGuideHint();
     updateViewButton();
     updateLocLabel();
     drawAll();
@@ -2341,9 +2501,10 @@ canvas { width: 100%; height: 100%; display: block; }
     ul.innerHTML = '';
     const nameIn = $('ctxName');
     if (nameIn) {
+      const tr = t();
       nameIn.placeholder = S.contexts.length
-        ? 'Custom setup name'
-        : 'No saved setups yet';
+        ? (tr.ctxPlaceholder || 'Custom setup name')
+        : (tr.ctxPlaceholderEmpty || 'No saved setups yet');
     }
     if (!S.contexts.length) {
       return;
@@ -4196,6 +4357,44 @@ canvas { width: 100%; height: 100%; display: block; }
   }
 
   // ---------- Load flow ----------
+
+  const LONDON = { lat: 51.5074, lon: -0.1278, name: 'London', nick: null, timezone: 'Europe/London' };
+
+
+  function updateGuideHint() {
+    const btn = $('guideTopBtn') || document.querySelector('.top-btn[data-exp="guide"]');
+    if (!btn) return;
+    // Subtle blue ? only until Guide opened or intro finished
+    const show = !S.guideSeen && !S.introSeen;
+    btn.classList.toggle('guide-hint', show);
+  }
+  function dismissIntro() {
+    S.introSeen = true;
+    saveSettings();
+    const el = $('introOverlay');
+    if (el) {
+      el.classList.remove('show');
+      el.setAttribute('aria-hidden', 'true');
+    }
+    updateGuideHint();
+  }
+  function showIntroIfNeeded() {
+    updateGuideHint();
+    if (S.introSeen) return;
+    const el = $('introOverlay');
+    if (!el) return;
+    el.classList.add('show');
+    el.setAttribute('aria-hidden', 'false');
+  }
+  function seedLondonIfEmpty() {
+    if (S.loc1) return false;
+    S.loc1 = Object.assign({}, LONDON);
+    S.view = 'me';
+    if ($('loc1Input')) $('loc1Input').value = LONDON.name;
+    if ($('nick1')) $('nick1').value = '';
+    return true;
+  }
+
   async function loadWeather() {
     if (S.loading) return;
     S.loading = true;
@@ -4269,6 +4468,11 @@ canvas { width: 100%; height: 100%; display: block; }
       document.querySelector(`.top-btn[data-exp="${name}"]`)?.classList.add('active');
       if (name === 'loc') renderContexts();
       if (name === 'custom' && $('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
+      if (name === 'guide') {
+        S.guideSeen = true;
+        saveSettings();
+        updateGuideHint();
+      }
     }
   }
   function closeExp() {
@@ -4683,6 +4887,46 @@ canvas { width: 100%; height: 100%; display: block; }
     ensureContexts();
     renderContexts();
     if ($('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
+    // First open: London sample + one-time intro
+    if (!S.introSeen) {
+      seedLondonIfEmpty();
+      updateLocLabel();
+    }
+    if ($('introGps')) {
+      $('introGps').addEventListener('click', async () => {
+        dismissIntro();
+        try {
+          const g = await getGps();
+          S.loc1 = g;
+          if ($('loc1Input')) $('loc1Input').value = g.name || '';
+          if ($('nick1')) $('nick1').value = '';
+          pushRecent(g);
+          updateLocLabel();
+          saveSettings();
+          loadWeather();
+        } catch (e) {
+          openExp('loc');
+        }
+      });
+    }
+    if ($('introChoose')) {
+      $('introChoose').addEventListener('click', () => {
+        dismissIntro();
+        openExp('loc');
+      });
+    }
+    if ($('introDismiss')) {
+      $('introDismiss').addEventListener('click', () => {
+        dismissIntro();
+      });
+    }
+    const introEl = $('introOverlay');
+    if (introEl) {
+      introEl.addEventListener('click', (e) => {
+        if (e.target === introEl) dismissIntro();
+      });
+    }
+    showIntroIfNeeded();
     loadWeather();
   } catch (err) {
     console.error(err);

@@ -865,7 +865,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U25 -->
+        <div class="app-name">MyWeather</div><!-- build U26 -->
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -3377,6 +3377,17 @@ canvas { width: 100%; height: 100%; display: block; }
   function escapeHtml(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
+  function clearLocFields(which) {
+    if (which === 1) {
+      if ($('loc1Input')) $('loc1Input').value = '';
+      if ($('nick1')) $('nick1').value = '';
+      if ($('loc1Results')) $('loc1Results').innerHTML = '';
+    } else {
+      if ($('loc2Input')) $('loc2Input').value = '';
+      if ($('nick2')) $('nick2').value = '';
+      if ($('loc2Results')) $('loc2Results').innerHTML = '';
+    }
+  }
   function bindRecentFields() {
     const pairs = [
       [1, 'loc1Input', 'nick1'],
@@ -3386,9 +3397,12 @@ canvas { width: 100%; height: 100%; display: block; }
       [locId, nickId].forEach(id => {
         const el = $(id);
         if (!el) return;
-        // Click/focus on place or nickname always offers recent; typing 2+ chars runs search instead
-        el.addEventListener('focus', () => { showRecentList(which); });
-        el.addEventListener('click', () => { showRecentList(which); });
+        // Tap into place or nick: clear that slot’s fields for a clean new entry.
+        // Applied location stays until Apply / recent pick / GPS. Recent list can restore.
+        el.addEventListener('focus', () => {
+          clearLocFields(which);
+          showRecentList(which);
+        });
       });
     });
   }
