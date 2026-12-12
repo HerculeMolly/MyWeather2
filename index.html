@@ -866,7 +866,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U27 -->
+        <div class="app-name">MyWeather</div><!-- build U28 -->
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -3393,6 +3393,8 @@ canvas { width: 100%; height: 100%; display: block; }
     if (nickEl) nickEl.value = '';
     if (listEl) listEl.innerHTML = '';
   }
+  // Clear place+nick only when starting to edit a slot, not when moving between its two fields
+  let locEditSlot = null;
   function bindRecentFields() {
     const pairs = [
       [1, 'loc1Input', 'nick1'],
@@ -3403,11 +3405,24 @@ canvas { width: 100%; height: 100%; display: block; }
         const el = $(id);
         if (!el) return;
         el.addEventListener('focus', () => {
-          clearLocFields(which);
+          if (locEditSlot !== which) {
+            clearLocFields(which);
+            locEditSlot = which;
+          }
           showRecentList(which);
         });
       });
     });
+    // Reset edit session when leaving the locations panel
+    const exp = $('exp-loc');
+    if (exp) {
+      exp.addEventListener('focusout', (e) => {
+        // if focus left the expander entirely, allow a fresh clear next time
+        setTimeout(() => {
+          if (!exp.contains(document.activeElement)) locEditSlot = null;
+        }, 0);
+      });
+    }
   }
   async function saveLocSlot(which) {
     const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
@@ -3472,6 +3487,7 @@ canvas { width: 100%; height: 100%; display: block; }
       if ($('showOverlay')) $('showOverlay').checked = true;
     }
     pushRecent(which, loc);
+    locEditSlot = null;
     updateLocLabel();
     saveSettings();
     closeExp();
