@@ -573,6 +573,7 @@ html, body {
   text-shadow: 0 0 10px rgba(93,173,226,0.35);
 }
 
+.loc-save-btn { margin: 6px 0 14px !important; }
 /* Graphs area */
 .graphs-wrap {
   flex: 1; display: flex; flex-direction: column; gap: 4px;
@@ -865,7 +866,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U26 -->
+        <div class="app-name">MyWeather</div><!-- build U27 -->
         <div class="timestamp" id="ts">—</div>
       </div>
       <span class="tz-chip hidden" id="tzChip"></span>
@@ -941,23 +942,25 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="expander" id="exp-loc">
     <button class="close-exp">✕</button>
     <h3 id="t-loc">Locations</h3>
-    <label id="t-loc1">First location</label>
+    <label id="t-loc1">First location (Me)</label>
     <input type="text" id="loc1Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
     <ul class="search-results" id="loc1Results"></ul>
     <input type="text" id="nick1" placeholder="Nickname (optional)">
-    <label id="t-loc2">Second location</label>
+    <button type="button" class="action loc-save-btn" id="saveLoc1">Save Me</button>
+    <label id="t-loc2">Second location (Them)</label>
     <input type="text" id="loc2Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
     <ul class="search-results" id="loc2Results"></ul>
     <input type="text" id="nick2" placeholder="Nickname (optional)">
+    <button type="button" class="action loc-save-btn" id="saveLoc2">Save Them</button>
     <div class="row">
       <input type="checkbox" id="showOverlay">
       <label for="showOverlay" id="t-overlay">Show other place on graph</label>
     </div>
     <div class="row">
       <button class="action" id="viewToggle">View: Me</button>
-      <button class="action" id="useGps">Use my location</button>
+      <button class="action" id="useGps">Use my location (Me)</button>
     </div>
-    <p style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Me is always solid. Them is always dotted. Toggle view to use their clock &amp; daylight.</p>
+    <p style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Tap a place or nick field to type a new entry (fields clear; pick Recent to restore). <b>Save Me</b> / <b>Save Them</b> commit that slot. View only switches clock &amp; daylight — it does not save.</p>
     <div class="ctx-box">
       <h4>Saved setups</h4>
       <p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.35">Name each one. Saves places, hours, view, overlay, and which warning groups are on. Max 12.</p>
@@ -1223,8 +1226,10 @@ canvas { width: 100%; height: 100%; display: block; }
     graphColors: null,
     warnings: null, // { master, groups:[{id,name,enabled,preset,rules:[{id,label,enabled,severity,kind,...}]}] }
     warnOpen: false,
-    recent: [], // last 6 applied places {lat,lon,name,nick,timezone}
-    pinned: null, // one place that never drops off recent
+    recent1: [], // Me recent (max 6)
+    recent2: [], // Them recent (max 6)
+    pin1: null,
+    pin2: null,
     notifyOn: false, // optional warning notifications
     contexts: [], // saved setups {id,name,loc1,loc2,hours,view,showOverlay,warnMaster,groupIds}
     notifiedKeys: {}, // rule keys already notified for current window day
@@ -1274,7 +1279,7 @@ canvas { width: 100%; height: 100%; display: block; }
         lang: S.lang, timeFmt: S.timeFmt, speedUnit: S.speedUnit,
         tempUnit: S.tempUnit, graphOrder: S.graphOrder, hours: S.hours,
         graphColors: S.graphColors, warnings: S.warnings,
-        recent: S.recent || [], pinned: S.pinned || null,
+        recent1: S.recent1 || [], recent2: S.recent2 || [], pin1: S.pin1 || null, pin2: S.pin2 || null,
         notifyOn: !!S.notifyOn, contexts: S.contexts || [],
         notifiedKeys: S.notifiedKeys || {}, introSeen: !!S.introSeen, guideSeen: !!S.guideSeen
       }));
@@ -1297,8 +1302,15 @@ canvas { width: 100%; height: 100%; display: block; }
       if (o.hours) S.hours = o.hours;
       if (o.graphColors && typeof o.graphColors === 'object') S.graphColors = o.graphColors;
       if (o.warnings && typeof o.warnings === 'object') S.warnings = o.warnings;
-      if (Array.isArray(o.recent)) S.recent = o.recent;
-      if (o.pinned && o.pinned.lat != null) S.pinned = o.pinned;
+      if (Array.isArray(o.recent1)) S.recent1 = o.recent1;
+      if (Array.isArray(o.recent2)) S.recent2 = o.recent2;
+      if (o.pin1 && o.pin1.lat != null) S.pin1 = o.pin1;
+      if (o.pin2 && o.pin2.lat != null) S.pin2 = o.pin2;
+      // migrate old shared recent list
+      if (Array.isArray(o.recent) && o.recent.length && !(S.recent1 && S.recent1.length)) {
+        S.recent1 = o.recent.slice(0, 6);
+      }
+      if (o.pinned && o.pinned.lat != null && !S.pin1) S.pin1 = o.pinned;
       if (typeof o.notifyOn === 'boolean') S.notifyOn = o.notifyOn;
       if (Array.isArray(o.contexts)) S.contexts = o.contexts;
       if (o.notifiedKeys && typeof o.notifiedKeys === 'object') S.notifiedKeys = o.notifiedKeys;
@@ -2484,8 +2496,8 @@ canvas { width: 100%; height: 100%; display: block; }
     document.querySelectorAll('.time-btn').forEach(b => {
       b.classList.toggle('active', +b.dataset.h === S.hours);
     });
-    if (S.loc1) pushRecent(S.loc1);
-    if (S.loc2) pushRecent(S.loc2);
+    if (S.loc1) pushRecent(1, S.loc1);
+    if (S.loc2) pushRecent(2, S.loc2);
     saveSettings();
     updateLocLabel();
     updateViewButton();
@@ -3199,14 +3211,14 @@ canvas { width: 100%; height: 100%; display: block; }
           const li = document.createElement('li');
           li.innerHTML = p.label + (p.timezone ? '<small>' + p.timezone + '</small>' : '');
           li.addEventListener('click', () => {
+            // Fill fields only — Save Me / Save Them commits the slot
             input.value = p.label;
             list.innerHTML = '';
-            const locObj = { lat: p.lat, lon: p.lon, name: p.label, nick: (which === 1 ? $('nick1') : $('nick2')).value.trim() || null, timezone: p.timezone };
-            if (which === 1) S.loc1 = locObj;
-            else S.loc2 = locObj;
-            pushRecent(locObj);
-            updateLocLabel();
-            saveSettings();
+            // stash coords on the input so Save can use without re-geocoding
+            input.dataset.lat = p.lat;
+            input.dataset.lon = p.lon;
+            if (p.timezone) input.dataset.tz = p.timezone;
+            else delete input.dataset.tz;
           });
           list.appendChild(li);
         });
@@ -3215,8 +3227,24 @@ canvas { width: 100%; height: 100%; display: block; }
   }
 
 
+
+  function recentList(which) {
+    return which === 2 ? (S.recent2 || []) : (S.recent1 || []);
+  }
+  function setRecentList(which, arr) {
+    if (which === 2) S.recent2 = arr;
+    else S.recent1 = arr;
+  }
+  function getPin(which) {
+    return which === 2 ? S.pin2 : S.pin1;
+  }
+  function setPin(which, p) {
+    if (which === 2) S.pin2 = p;
+    else S.pin1 = p;
+  }
   function ensureRecent() {
-    if (!Array.isArray(S.recent)) S.recent = [];
+    if (!Array.isArray(S.recent1)) S.recent1 = [];
+    if (!Array.isArray(S.recent2)) S.recent2 = [];
   }
   function samePlace(a, b) {
     if (!a || !b || a.lat == null || b.lat == null) return false;
@@ -3231,111 +3259,88 @@ canvas { width: 100%; height: 100%; display: block; }
       timezone: loc.timezone || null
     };
   }
-  function pushRecent(loc) {
+  function pushRecent(which, loc) {
     if (!loc || loc.lat == null || loc.lon == null) return;
     ensureRecent();
     const entry = locEntry(loc);
-    // If this is the pinned place, refresh pin details (name/nick) but keep it pinned
-    if (S.pinned && samePlace(S.pinned, entry)) {
-      S.pinned = Object.assign({}, entry);
+    const pin = getPin(which);
+    if (pin && samePlace(pin, entry)) setPin(which, Object.assign({}, entry));
+    let list = recentList(which).filter(r => r && !samePlace(r, entry));
+    list.unshift(entry);
+    const pinNow = getPin(which);
+    if (pinNow && pinNow.lat != null) {
+      list = list.filter(r => !samePlace(r, pinNow));
+      list.unshift(Object.assign({}, pinNow));
     }
-    S.recent = S.recent.filter(r => r && !samePlace(r, entry));
-    S.recent.unshift(entry);
-    // Keep pinned in the list always
-    if (S.pinned && S.pinned.lat != null) {
-      S.recent = S.recent.filter(r => !samePlace(r, S.pinned));
-      S.recent.unshift(Object.assign({}, S.pinned));
-    }
-    // Cap at 6, but never drop pinned
-    if (S.recent.length > 6) {
-      const kept = [];
-      for (const r of S.recent) {
-        if (kept.length >= 6) break;
-        if (S.pinned && samePlace(r, S.pinned)) {
-          kept.push(r);
-        } else if (kept.length < 6) {
-          // reserve slot 0 logic already put pin first; just fill
-          if (!kept.some(k => samePlace(k, r))) kept.push(r);
-        }
-      }
-      // simpler: filter non-pinned to max 5, pin + 5
-      const pin = S.pinned && S.pinned.lat != null ? Object.assign({}, S.pinned) : null;
-      const rest = S.recent.filter(r => !pin || !samePlace(r, pin)).slice(0, pin ? 5 : 6);
-      S.recent = pin ? [pin].concat(rest) : rest;
-    }
+    const pinKeep = getPin(which) && getPin(which).lat != null ? Object.assign({}, getPin(which)) : null;
+    const rest = list.filter(r => !pinKeep || !samePlace(r, pinKeep)).slice(0, pinKeep ? 5 : 6);
+    setRecentList(which, pinKeep ? [pinKeep].concat(rest) : rest);
     saveSettings();
   }
-  function pinPlace(p) {
+  function pinPlace(which, p) {
     if (!p || p.lat == null) return;
-    S.pinned = locEntry(p);
-    pushRecent(S.pinned);
+    setPin(which, locEntry(p));
+    pushRecent(which, getPin(which));
     saveSettings();
   }
-  function unpinPlace() {
-    S.pinned = null;
+  function unpinPlace(which) {
+    setPin(which, null);
     saveSettings();
   }
-  function removeRecent(p) {
+  function removeRecent(which, p) {
     ensureRecent();
     if (!p) return;
-    if (S.pinned && samePlace(S.pinned, p)) S.pinned = null;
-    S.recent = (S.recent || []).filter(r => !samePlace(r, p));
+    const pin = getPin(which);
+    if (pin && samePlace(pin, p)) setPin(which, null);
+    setRecentList(which, recentList(which).filter(r => !samePlace(r, p)));
     saveSettings();
   }
   function applyRecentToSlot(which, p) {
-    const loc = {
-      lat: p.lat, lon: p.lon,
-      name: p.name || '',
-      nick: p.nick || null,
-      timezone: p.timezone || null
-    };
-    if (which === 1) {
-      S.loc1 = loc;
-      if ($('loc1Input')) $('loc1Input').value = loc.name;
-      if ($('nick1')) $('nick1').value = loc.nick || '';
-      if ($('loc1Results')) $('loc1Results').innerHTML = '';
-    } else {
-      S.loc2 = loc;
-      if ($('loc2Input')) $('loc2Input').value = loc.name;
-      if ($('nick2')) $('nick2').value = loc.nick || '';
-      if ($('loc2Results')) $('loc2Results').innerHTML = '';
+    const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
+    const nickEl = $(which === 1 ? 'nick1' : 'nick2');
+    if (placeEl) {
+      placeEl.value = p.name || '';
+      placeEl.dataset.lat = p.lat;
+      placeEl.dataset.lon = p.lon;
+      if (p.timezone) placeEl.dataset.tz = p.timezone;
+      else delete placeEl.dataset.tz;
     }
-    updateLocLabel();
-    saveSettings();
+    if (nickEl) nickEl.value = p.nick || '';
+    const listEl = $(which === 1 ? 'loc1Results' : 'loc2Results');
+    if (listEl) listEl.innerHTML = '';
   }
   function showRecentList(which) {
     ensureRecent();
-    const list = $(which === 1 ? 'loc1Results' : 'loc2Results');
-    if (!list) return;
-    list.innerHTML = '';
-    // Ensure pinned visible even if recent empty-ish
-    if (S.pinned && S.pinned.lat != null) {
-      const has = S.recent.some(r => samePlace(r, S.pinned));
-      if (!has) S.recent.unshift(Object.assign({}, S.pinned));
+    const listEl = $(which === 1 ? 'loc1Results' : 'loc2Results');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    let list = recentList(which).slice();
+    const pin = getPin(which);
+    if (pin && pin.lat != null && !list.some(r => samePlace(r, pin))) {
+      list.unshift(Object.assign({}, pin));
     }
-    if (!S.recent.length) return;
+    if (!list.length) return;
     const head = document.createElement('li');
     head.className = 'recent-h';
-    head.textContent = 'Recent';
-    list.appendChild(head);
-    // Order: pinned first, then others
+    head.textContent = which === 1 ? 'Recent (Me)' : 'Recent (Them)';
+    listEl.appendChild(head);
     const ordered = [];
-    if (S.pinned) {
-      const p = S.recent.find(r => samePlace(r, S.pinned)) || S.pinned;
-      ordered.push(p);
+    if (pin) {
+      ordered.push(list.find(r => samePlace(r, pin)) || pin);
     }
-    S.recent.forEach(r => {
-      if (S.pinned && samePlace(r, S.pinned)) return;
+    list.forEach(r => {
+      if (pin && samePlace(r, pin)) return;
       ordered.push(r);
     });
     ordered.forEach(p => {
       const li = document.createElement('li');
-      const isPin = !!(S.pinned && samePlace(p, S.pinned));
+      const isPin = !!(pin && samePlace(p, pin));
       li.className = 'recent-item' + (isPin ? ' pinned-row' : '');
       const main = document.createElement('div');
       main.className = 'ri-main';
       const title = (p.nick ? '<span class="nick">' + escapeHtml(p.nick) + '</span> ' : '') + escapeHtml(p.name || '');
-      const sub = (p.name && p.nick) ? '<small>' + escapeHtml(p.name) + (p.timezone ? ' · ' + escapeHtml(p.timezone) : '') + '</small>'
+      const sub = (p.name && p.nick)
+        ? '<small>' + escapeHtml(p.name) + (p.timezone ? ' · ' + escapeHtml(p.timezone) : '') + '</small>'
         : (p.timezone ? '<small>' + escapeHtml(p.timezone) + '</small>' : '');
       main.innerHTML = title + sub;
       main.addEventListener('mousedown', (e) => {
@@ -3348,45 +3353,45 @@ canvas { width: 100%; height: 100%; display: block; }
       pinBtn.type = 'button';
       pinBtn.className = 'recent-pin' + (isPin ? ' on' : '');
       pinBtn.textContent = isPin ? 'Pinned' : 'Pin';
-      pinBtn.title = isPin ? 'Unpin' : 'Keep on list';
       pinBtn.addEventListener('mousedown', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (isPin) unpinPlace();
-        else pinPlace(p);
+        if (isPin) unpinPlace(which);
+        else pinPlace(which, p);
         showRecentList(which);
       });
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'recent-del';
       delBtn.textContent = 'Remove';
-      delBtn.title = 'Remove from recent';
       delBtn.addEventListener('mousedown', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        removeRecent(p);
+        removeRecent(which, p);
         showRecentList(which);
       });
       actions.appendChild(pinBtn);
       actions.appendChild(delBtn);
       li.appendChild(main);
       li.appendChild(actions);
-      list.appendChild(li);
+      listEl.appendChild(li);
     });
   }
   function escapeHtml(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
   function clearLocFields(which) {
-    if (which === 1) {
-      if ($('loc1Input')) $('loc1Input').value = '';
-      if ($('nick1')) $('nick1').value = '';
-      if ($('loc1Results')) $('loc1Results').innerHTML = '';
-    } else {
-      if ($('loc2Input')) $('loc2Input').value = '';
-      if ($('nick2')) $('nick2').value = '';
-      if ($('loc2Results')) $('loc2Results').innerHTML = '';
+    const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
+    const nickEl = $(which === 1 ? 'nick1' : 'nick2');
+    const listEl = $(which === 1 ? 'loc1Results' : 'loc2Results');
+    if (placeEl) {
+      placeEl.value = '';
+      delete placeEl.dataset.lat;
+      delete placeEl.dataset.lon;
+      delete placeEl.dataset.tz;
     }
+    if (nickEl) nickEl.value = '';
+    if (listEl) listEl.innerHTML = '';
   }
   function bindRecentFields() {
     const pairs = [
@@ -3397,14 +3402,80 @@ canvas { width: 100%; height: 100%; display: block; }
       [locId, nickId].forEach(id => {
         const el = $(id);
         if (!el) return;
-        // Tap into place or nick: clear that slot’s fields for a clean new entry.
-        // Applied location stays until Apply / recent pick / GPS. Recent list can restore.
         el.addEventListener('focus', () => {
           clearLocFields(which);
           showRecentList(which);
         });
       });
     });
+  }
+  async function saveLocSlot(which) {
+    const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
+    const nickEl = $(which === 1 ? 'nick1' : 'nick2');
+    const q = (placeEl && placeEl.value || '').trim();
+    const nick = (nickEl && nickEl.value || '').trim() || null;
+    if (!q) {
+      alert(which === 1
+        ? 'Type or pick a place for Me, then tap Save Me.'
+        : 'Type or pick a place for Them, then tap Save Them.');
+      return;
+    }
+    // If text matches an existing loc with coords, reuse; else geocode
+    let loc = null;
+    const existing = which === 1 ? S.loc1 : S.loc2;
+    if (existing && existing.lat != null && (existing.name === q || (existing.nick && existing.nick === q))) {
+      loc = Object.assign({}, existing, { nick: nick, name: existing.name || q });
+    }
+    // Match from recent list by name
+    if (!loc) {
+      const hit = recentList(which).find(r => r && (r.name === q || r.nick === q));
+      if (hit) loc = Object.assign({}, hit, { nick: nick || hit.nick || null });
+    }
+    if (!loc && placeEl && placeEl.dataset.lat) {
+      loc = {
+        lat: +placeEl.dataset.lat,
+        lon: +placeEl.dataset.lon,
+        name: q,
+        nick: nick,
+        timezone: placeEl.dataset.tz || null
+      };
+    }
+    if (!loc) {
+      try {
+        const g = await geocode(q);
+        if (!g) {
+          showMsg(t().notFound, t().notFoundBody, 'OK');
+          return;
+        }
+        loc = { lat: g.lat, lon: g.lon, name: g.name || g.label || q, nick: nick, timezone: g.timezone || null };
+      } catch (e) {
+        showMsg(t().notFound, t().notFoundBody, 'OK');
+        return;
+      }
+    } else {
+      loc.nick = nick;
+    }
+    if (placeEl) {
+      delete placeEl.dataset.lat;
+      delete placeEl.dataset.lon;
+      delete placeEl.dataset.tz;
+    }
+    if (which === 1) {
+      S.loc1 = loc;
+      if (placeEl) placeEl.value = loc.name || '';
+      if (nickEl) nickEl.value = loc.nick || '';
+    } else {
+      S.loc2 = loc;
+      if (placeEl) placeEl.value = loc.name || '';
+      if (nickEl) nickEl.value = loc.nick || '';
+      S.showOverlay = true;
+      if ($('showOverlay')) $('showOverlay').checked = true;
+    }
+    pushRecent(which, loc);
+    updateLocLabel();
+    saveSettings();
+    closeExp();
+    loadWeather();
   }
 
   function getGps() {
@@ -4529,7 +4600,12 @@ canvas { width: 100%; height: 100%; display: block; }
 
   $('refreshBtn').addEventListener('click', () => loadWeather());
 
+  
+  if ($('saveLoc1')) $('saveLoc1').addEventListener('click', () => saveLocSlot(1));
+  if ($('saveLoc2')) $('saveLoc2').addEventListener('click', () => saveLocSlot(2));
+
   $('applyLoc').addEventListener('click', async () => {
+
     const q1 = $('loc1Input').value.trim();
     const q2 = $('loc2Input').value.trim();
     try {
@@ -4548,8 +4624,8 @@ canvas { width: 100%; height: 100%; display: block; }
         S.loc2 = null;
       }
       S.showOverlay = $('showOverlay').checked;
-      if (S.loc1) pushRecent(S.loc1);
-      if (S.loc2) pushRecent(S.loc2);
+      if (S.loc1) pushRecent(1, S.loc1);
+      if (S.loc2) pushRecent(2, S.loc2);
       updateLocLabel();
       saveSettings();
       closeExp();
@@ -4564,7 +4640,7 @@ canvas { width: 100%; height: 100%; display: block; }
       const g = await getGps();
       S.loc1 = g;
       $('loc1Input').value = g.name || '';
-      pushRecent(g);
+      pushRecent(1, g);
       updateLocLabel();
       saveSettings();
       closeExp();
@@ -4873,11 +4949,8 @@ canvas { width: 100%; height: 100%; display: block; }
     bindPlaceSearch('loc2Input', 'loc2Results', 2);
     bindRecentFields();
     ensureRecent();
-    // seed recent from current locs if empty
-    if (!S.recent.length) {
-      if (S.loc1) pushRecent(S.loc1);
-      if (S.loc2) pushRecent(S.loc2);
-    }
+    if (!S.recent1.length && S.loc1) pushRecent(1, S.loc1);
+    if (!S.recent2.length && S.loc2) pushRecent(2, S.loc2);
     // restore form controls from saved settings
     if ($('langSel')) $('langSel').value = S.lang;
     if ($('timeFmt')) $('timeFmt').value = S.timeFmt;
@@ -4914,7 +4987,7 @@ canvas { width: 100%; height: 100%; display: block; }
           S.loc1 = g;
           if ($('loc1Input')) $('loc1Input').value = g.name || '';
           if ($('nick1')) $('nick1').value = '';
-          pushRecent(g);
+          pushRecent(1, g);
           updateLocLabel();
           saveSettings();
           loadWeather();
