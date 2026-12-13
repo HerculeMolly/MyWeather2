@@ -92,7 +92,7 @@ html, body {
   color: #1a1408; background: #e8b84a;
 }
 .tz-chip.hidden { display: none; }
-/* Delay-only splash — never blocks when data is ready */
+/* Delay-only splash — does not block once data is ready */
 .splash {
   display: none; position: absolute; inset: 0; z-index: 40;
   background: rgba(13,13,15,0.94);
@@ -592,11 +592,52 @@ html, body {
 
 .loc-save-btn { margin: 6px 0 14px !important; }
 
-.loc-block {
-  margin: 0 0 12px; padding: 0 0 12px;
-  border-bottom: 2px solid #3a3a42;
+
+.loc-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 0 0 12px; font-size: 12px; color: var(--muted); line-height: 1.35;
 }
-.loc-block:last-of-type { border-bottom: 2px solid #3a3a42; }
+.loc-legend-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 8px; font-weight: 700; font-size: 12px;
+  color: var(--text); background: #222; border: 1.5px solid var(--border);
+}
+.loc-legend-pill .sw {
+  width: 18px; height: 3px; border-radius: 2px; flex-shrink: 0;
+}
+.loc-legend-pill .sw.solid { background: #e74c3c; }
+.loc-legend-pill .sw.dotted {
+  background: repeating-linear-gradient(90deg, #5dade2 0 3px, transparent 3px 6px);
+}
+.loc-card {
+  background: #16161a; border: 1px solid #2e2e36; border-radius: 14px;
+  padding: 12px 12px 10px; margin: 0 0 10px;
+}
+.loc-card.pairing-card {
+  background: #14181e; border-color: #3a4550;
+  box-shadow: inset 0 0 0 1px rgba(93,173,226,0.08);
+}
+.overlay-mid {
+  display: flex; justify-content: center; align-items: center;
+  gap: 8px; margin: 4px 0 12px; padding: 8px 10px;
+  background: #1a1a1e; border-radius: 10px; border: 1px solid #2a2a30;
+  font-size: 13px;
+}
+.overlay-mid input { margin: 0; }
+.loc-gps-btn {
+  display: none; width: 100%; margin: 6px 0 0 !important;
+  padding: 10px !important; font-size: 13px !important;
+  border-radius: 10px; border: 1px solid var(--border);
+  background: #222; color: var(--text); font-weight: 600; cursor: pointer;
+}
+.loc-fields:not(.hidden-fields) .loc-gps-btn,
+.loc-fields:not(.hidden-fields) + .loc-gps-btn { display: block; }
+#locGps1 { display: none; margin-top: 6px; }
+#locFields1:not(.hidden-fields) ~ #locGps1,
+#locBlock1 #locGps1.show-gps { display: block; width: 100%; }
+
+.loc-block { margin: 0; padding: 0; border-bottom: none; }
+.loc-card .loc-block { margin: 0; }
 .loc-block-title {
   font-size: 14px; font-weight: 700; margin: 0 0 4px; color: var(--text);
 }
@@ -621,6 +662,10 @@ html, body {
 }
 .loc-fields { margin: 0 0 6px; }
 .loc-fields.hidden-fields { display: none; }
+.loc-fields:not(.hidden-fields) #locGps1 { display: block; }
+#locGps1 { display: none; width: 100%; margin-top: 8px !important; padding: 10px !important;
+  border-radius: 10px; border: 1px solid var(--border); background: #222; color: var(--text);
+  font-weight: 600; font-size: 13px; cursor: pointer; }
 .loc-list-wrap { display: none; margin: 0 0 6px; }
 .loc-list-wrap.open { display: block; }
 .loc-edit-hint {
@@ -973,7 +1018,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U33 -->
+        <div class="app-name">MyWeather</div><!-- build U34 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -996,7 +1041,7 @@ canvas { width: 100%; height: 100%; display: block; }
       <span class="loc-name active" id="locMe" role="button">Me</span>
     </div>
     <span class="pin" title="Locations">📍</span>
-    <div class="loc-slot" id="slotThem" style="display:none">
+    <div class="loc-slot" id="slotThem">
       <span class="loc-name" id="locThem" role="button">Them</span>
       <div class="loc-time-row">
         <div class="loc-time" id="timeThem">—</div>
@@ -1050,61 +1095,75 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="expander" id="exp-loc">
     <button class="close-exp">✕</button>
     <h3 id="t-loc">Locations</h3>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.35">Main screen stays live until you Save. <b>Add</b> = new place. <b>List</b> = pick a saved place to edit. Long-press a name on the main screen to swap quickly.</p>
+    <div class="loc-legend">
+      <span class="loc-legend-pill"><span class="sw solid"></span> Me solid</span>
+      <span class="loc-legend-pill"><span class="sw dotted"></span> Them dotted</span>
+      <span>Tap a name in the header for whose clock &amp; daylight you use.</span>
+    </div>
 
-    <div class="loc-block" id="locBlock1">
-      <div class="loc-block-title" id="t-loc1">Me</div>
-      <div class="loc-live" id="locStatus1">Live: not set</div>
-      <div class="loc-btn-row">
-        <button type="button" id="locAdd1">Add</button>
-        <button type="button" id="locList1">List</button>
-        <button type="button" class="loc-save-btn" id="saveLoc1">Save</button>
-      </div>
-      <div class="loc-edit-hint" id="locHint1"></div>
-      <div class="loc-fields hidden-fields" id="locFields1">
-        <input type="text" id="loc1Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
-        <input type="text" id="nick1" placeholder="Nickname (optional)">
-      </div>
-      <div class="loc-list-wrap" id="locListWrap1">
-        <ul class="search-results" id="loc1Results"></ul>
+    <div class="loc-card" id="locCard1">
+      <div class="loc-block" id="locBlock1">
+        <div class="loc-block-title" id="t-loc1">Me</div>
+        <div class="loc-live" id="locStatus1">Live: not set</div>
+        <div class="loc-btn-row">
+          <button type="button" id="locAdd1">Add</button>
+          <button type="button" id="locList1">List</button>
+          <button type="button" class="loc-save-btn" id="saveLoc1">Save</button>
+        </div>
+        <div class="loc-edit-hint" id="locHint1"></div>
+        <div class="loc-fields hidden-fields" id="locFields1">
+          <input type="text" id="loc1Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
+          <input type="text" id="nick1" placeholder="Nickname (optional)">
+          <button type="button" class="loc-gps-btn show-gps" id="locGps1">Use my location</button>
+        </div>
+        <div class="loc-list-wrap" id="locListWrap1">
+          <ul class="search-results" id="loc1Results"></ul>
+        </div>
       </div>
     </div>
 
-    <div class="loc-block" id="locBlock2">
-      <div class="loc-block-title" id="t-loc2">Them</div>
-      <div class="loc-live" id="locStatus2">Live: not set</div>
-      <div class="loc-btn-row">
-        <button type="button" id="locAdd2">Add</button>
-        <button type="button" id="locList2">List</button>
-        <button type="button" class="loc-save-btn" id="saveLoc2">Save</button>
-      </div>
-      <div class="loc-edit-hint" id="locHint2"></div>
-      <div class="loc-fields hidden-fields" id="locFields2">
-        <input type="text" id="loc2Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
-        <input type="text" id="nick2" placeholder="Nickname (optional)">
-      </div>
-      <div class="loc-list-wrap" id="locListWrap2">
-        <ul class="search-results" id="loc2Results"></ul>
-      </div>
-    </div>
-
-    <div class="row">
+    <div class="overlay-mid">
       <input type="checkbox" id="showOverlay">
       <label for="showOverlay" id="t-overlay">Show other place on graph</label>
     </div>
-    <div class="row">
-      <button class="action" id="viewToggle">View: Me</button>
-      <button class="action" id="useGps">Use my location (Me)</button>
-    </div>
-    <div class="ctx-box">
-      <h4>Saved setups</h4>
-      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.35">Name each one. Saves places, hours, view, overlay, and which warning groups are on. Max 12.</p>
-      <ul class="ctx-list" id="ctxList"></ul>
-      <div class="ctx-save-row">
-        <input type="text" id="ctxName" placeholder="No saved setups yet" maxlength="40">
-        <button type="button" class="action" id="ctxSaveBtn">Save</button>
+
+    <div class="loc-card" id="locCard2">
+      <div class="loc-block" id="locBlock2">
+        <div class="loc-block-title" id="t-loc2">Them</div>
+        <div class="loc-live" id="locStatus2">Live: not set</div>
+        <div class="loc-btn-row">
+          <button type="button" id="locAdd2">Add</button>
+          <button type="button" id="locList2">List</button>
+          <button type="button" class="loc-save-btn" id="saveLoc2">Save</button>
+        </div>
+        <div class="loc-edit-hint" id="locHint2"></div>
+        <div class="loc-fields hidden-fields" id="locFields2">
+          <input type="text" id="loc2Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
+          <input type="text" id="nick2" placeholder="Nickname (optional)">
+        </div>
+        <div class="loc-list-wrap" id="locListWrap2">
+          <ul class="search-results" id="loc2Results"></ul>
+        </div>
       </div>
     </div>
+
+    <div class="loc-card pairing-card" id="locCardPair">
+      <div class="loc-block-title" id="t-pairings">Saved pairings</div>
+      <div class="loc-live" id="pairLive">Live: —</div>
+      <div class="loc-btn-row">
+        <button type="button" id="pairAdd">Add</button>
+        <button type="button" id="pairList">List</button>
+        <button type="button" class="loc-save-btn" id="ctxSaveBtn">Save</button>
+      </div>
+      <div class="loc-edit-hint" id="pairHint"></div>
+      <div class="loc-fields" id="pairFields">
+        <input type="text" id="ctxName" placeholder="Name this pairing…" maxlength="40">
+      </div>
+      <div class="loc-list-wrap" id="pairListWrap">
+        <ul class="ctx-list" id="ctxList"></ul>
+      </div>
+    </div>
+
     <button class="action" id="applyLoc">Close</button>
   </div>
 
@@ -1327,7 +1386,7 @@ canvas { width: 100%; height: 100%; display: block; }
       <img class="splash-cat bounce2" src="logo.png" alt="" onerror="this.style.opacity=0.3">
     </div>
     <div class="splash-bubble summer" id="splashMsgA">Fetching the forecast…</div>
-    <div class="splash-bubble mate" id="splashMsgB">We’ll hurry up — I’m freezing!</div>
+    <div class="splash-bubble mate" id="splashMsgB">Hang on — fetching as quickly as we can.</div>
   </div>
 
   <div class="trade-overlay" id="tradeOverlay" aria-hidden="true">
@@ -1502,17 +1561,17 @@ canvas { width: 100%; height: 100%; display: block; }
       notifyLabel: 'Notify when a warning starts',
       notifyMeta: 'Uses your phone’s sound & banners. Best on Android or Home Screen app. Needs permission. Planning only — not official alerts.',
       showWarnNow: 'Show warnings now',
-      savedSetups: 'Saved setups',
-      savedSetupsHint: 'Name each one. Saves places, hours, view, overlay, and which warning groups are on. Max 12.',
-      ctxPlaceholderEmpty: 'No saved setups yet',
-      ctxPlaceholder: 'Custom setup name',
+      savedSetups: 'Saved pairings',
+      savedSetupsHint: 'Name each pairing. Saves both places, hours, view, overlay, and warning groups. Max 12.',
+      ctxPlaceholderEmpty: 'No saved pairings yet',
+      ctxPlaceholder: 'Name this pairing…',
       ctxSave: 'Save',
       apply: 'Apply', closeLoc: 'Close', gps: 'Use my location',
       getting: 'Getting location…', home: 'Home', them: 'Them',
       viewMe: 'View: Me', viewOf: 'View: ',
       phPlace: 'Town, road, postcode or lat,lon',
       phNick: 'Nickname (optional)',
-      tipView: 'Me is always solid. Them is always dotted. Tap a name in the header to change whose clock & daylight you use.',
+      tipView: 'Me is solid. Them is dotted. Tap a name in the header for whose clock and daylight you use.',
       extraHint: 'Toggle which set is shown. The top four in Settings are the main set.',
       showExtra: 'Show extra graphs (Pressure / UV / Air)',
       showMain: 'Show main graphs (Temp / Rain / Wind / Vis)',
@@ -1527,7 +1586,7 @@ canvas { width: 100%; height: 100%; display: block; }
       splashFetch: 'Fetching the forecast…',
       splashFor: 'Fetching weather for ',
       splashAlso: 'Also fetching ',
-      splashFind: 'Finding where you are…',
+      splashFind: 'Finding your location…',
       notFound: 'Place not found',
       notFoundBody: 'Check the spelling or try a postcode / coordinates (e.g. 51.5,-0.12).',
       gpsDenied: 'Location denied',
@@ -2095,14 +2154,14 @@ canvas { width: 100%; height: 100%; display: block; }
     $('t-guide').textContent = tr.guide;
     $('t-extra').textContent = tr.extra;
     $('applyLoc').textContent = tr.closeLoc || 'Close';
-    $('useGps').textContent = tr.gps;
+    if ($('useGps')) $('useGps').textContent = tr.gps;
+    if ($('locGps1')) $('locGps1').textContent = tr.gps;
     if ($('loc1Input')) $('loc1Input').placeholder = tr.phPlace;
     if ($('loc2Input')) $('loc2Input').placeholder = tr.phPlace;
     if ($('nick1')) $('nick1').placeholder = tr.phNick;
     if ($('nick2')) $('nick2').placeholder = tr.phNick;
     if ($('guideBody') && tr.guideHtml) $('guideBody').innerHTML = tr.guideHtml;
-    const tip = document.querySelector('#exp-loc p');
-    if (tip) tip.textContent = tr.tipView;
+    if ($('t-pairings') && tr.savedSetups) $('t-pairings').textContent = tr.savedSetups;
     const eh = document.querySelector('#exp-extra p');
     if (eh) eh.textContent = tr.extraHint;
     if ($('toggleSet')) {
@@ -2148,7 +2207,7 @@ canvas { width: 100%; height: 100%; display: block; }
   function updateViewButton() {
     const btn = $('viewToggle');
     const tr = t();
-    if (!btn) return;
+    if (!btn) return; // removed from UI; header taps switch view
     if (!S.loc2) {
       S.view = 'me';
       btn.textContent = tr.viewMe;
@@ -2223,11 +2282,13 @@ canvas { width: 100%; height: 100%; display: block; }
       me.textContent = tr.getting || 'Getting location…';
       me.classList.add('active');
       me.classList.remove('them-slot');
-      if (slotThem) slotThem.style.display = 'none';
+      if (slotThem) slotThem.style.display = '';
+      if (them) { them.textContent = 'List'; them.classList.add('them-slot'); }
       if (sep) sep.style.display = 'none';
       if (zoneMe) zoneMe.textContent = '';
       if (zoneThem) zoneThem.textContent = '';
       if (timeMe) timeMe.textContent = '—';
+      if (timeThem) timeThem.textContent = '—';
       return;
     }
     me.textContent = S.loc1.nick || S.loc1.name || tr.home || 'Me';
@@ -2243,9 +2304,11 @@ canvas { width: 100%; height: 100%; display: block; }
       timeMe.textContent = fmtClockInTz(S.now, tz1);
       applyTzClass(timeMe, meLevel);
     }
-    if (S.loc2) {
-      if (slotThem) slotThem.style.display = '';
-      if (sep) sep.style.display = '';
+    // Always show both pills — stable header. Them shows "List" when not on graph.
+    if (slotThem) slotThem.style.display = '';
+    if (sep) sep.style.display = 'none';
+    const themOnGraph = !!(S.loc2 && S.showOverlay);
+    if (S.loc2 && themOnGraph) {
       them.textContent = S.loc2.nick || S.loc2.name || tr.them;
       them.classList.add('them-slot');
       const tz2 = S.loc2.timezone || (S.data2 && S.data2.timezone) || undefined;
@@ -2260,11 +2323,20 @@ canvas { width: 100%; height: 100%; display: block; }
         applyTzClass(zoneThem, themLevel);
       }
     } else {
-      if (slotThem) slotThem.style.display = 'none';
-      if (sep) sep.style.display = 'none';
-      if (zoneThem) zoneThem.textContent = '';
-      them.classList.remove('them-slot');
-      if (S.view === 'them') S.view = 'me';
+      them.textContent = 'List';
+      them.classList.add('them-slot');
+      if (timeThem) {
+        timeThem.textContent = S.loc2 ? fmtClockInTz(S.now, S.loc2.timezone || (S.data2 && S.data2.timezone)) : '—';
+        applyTzClass(timeThem, 'tz-dim');
+      }
+      if (zoneThem) {
+        zoneThem.textContent = S.loc2 ? (shortTZ(S.loc2.timezone || (S.data2 && S.data2.timezone)) || '') : '';
+        applyTzClass(zoneThem, 'tz-dim');
+      }
+      if (!S.loc2 && S.view === 'them') S.view = 'me';
+      if (S.loc2 && !S.showOverlay && S.view === 'them') {
+        // keep them view only if loc2 exists; clock still works
+      }
     }
     me.classList.toggle('active', S.view !== 'them');
     them.classList.toggle('active', S.view === 'them' && !!S.loc2);
@@ -2272,6 +2344,7 @@ canvas { width: 100%; height: 100%; display: block; }
       updateLocStatus(1);
       updateLocStatus(2);
     }
+    if (typeof updatePairLive === 'function') updatePairLive();
   }
 
   function applyAppearance() {
@@ -2663,21 +2736,34 @@ canvas { width: 100%; height: 100%; display: block; }
     if (!ul) return;
     ul.innerHTML = '';
     const nameIn = $('ctxName');
+    const tr = t();
     if (nameIn) {
-      const tr = t();
       nameIn.placeholder = S.contexts.length
-        ? (tr.ctxPlaceholder || 'Custom setup name')
-        : (tr.ctxPlaceholderEmpty || 'No saved setups yet');
+        ? (tr.ctxPlaceholder || 'Name this pairing…')
+        : (tr.ctxPlaceholderEmpty || 'No saved pairings yet');
     }
+    updatePairLive();
     if (!S.contexts.length) {
+      const empty = document.createElement('li');
+      empty.style.color = 'var(--muted)';
+      empty.style.fontSize = '12px';
+      empty.textContent = tr.ctxPlaceholderEmpty || 'No saved pairings yet';
+      ul.appendChild(empty);
       return;
     }
     S.contexts.forEach((c, i) => {
       const li = document.createElement('li');
       const name = document.createElement('span');
       name.className = 'ctx-name';
+      const a = c.loc1 ? (c.loc1.nick || c.loc1.name || '') : '';
+      const b = c.loc2 ? (c.loc2.nick || c.loc2.name || '') : '—';
       name.textContent = c.name;
-      name.title = 'Apply this setup';
+      name.title = a + ' + ' + b;
+      const sub = document.createElement('small');
+      sub.style.display = 'block';
+      sub.style.color = 'var(--muted)';
+      sub.textContent = a + ' + ' + b;
+      name.appendChild(sub);
       name.addEventListener('click', () => applyContext(c));
       const use = document.createElement('button');
       use.type = 'button';
@@ -2688,7 +2774,7 @@ canvas { width: 100%; height: 100%; display: block; }
       del.className = 'danger';
       del.textContent = 'Delete';
       del.addEventListener('click', () => {
-        if (!confirm('Delete setup “' + c.name + '”?')) return;
+        if (!confirm('Delete pairing “' + c.name + '”?')) return;
         S.contexts.splice(i, 1);
         saveSettings();
         renderContexts();
@@ -3587,6 +3673,21 @@ canvas { width: 100%; height: 100%; display: block; }
     if (btn) btn.classList.toggle('active-list', !!open);
     if (open) showRecentList(which);
   }
+
+  function updatePairLive() {
+    const el = $('pairLive');
+    if (!el) return;
+    const a = locDisplayName(S.loc1);
+    const b = S.loc2 ? locDisplayName(S.loc2) : '—';
+    el.innerHTML = 'Live: <strong>' + escapeHtml(a) + '</strong> + <strong>' + escapeHtml(b) + '</strong>';
+  }
+  function setPairListOpen(open) {
+    const wrap = $('pairListWrap');
+    const btn = $('pairList');
+    if (wrap) wrap.classList.toggle('open', !!open);
+    if (btn) btn.classList.toggle('active-list', !!open);
+    if (open) renderContexts();
+  }
   function resetLocPanel() {
     [1, 2].forEach(which => {
       clearLocFields(which);
@@ -3597,6 +3698,10 @@ canvas { width: 100%; height: 100%; display: block; }
       updateLocStatus(which);
     });
     locEditSlot = null;
+    setPairListOpen(false);
+    if ($('ctxName')) $('ctxName').value = '';
+    if ($('pairHint')) $('pairHint').textContent = '';
+    updatePairLive();
   }
   function markSaveReady(which) {
     const btn = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
@@ -3654,6 +3759,19 @@ canvas { width: 100%; height: 100%; display: block; }
           setLocHint(which, 'Pick a saved place to edit, then Save');
         }
       });
+    });
+    if ($('pairAdd')) $('pairAdd').addEventListener('click', () => {
+      if ($('ctxName')) {
+        $('ctxName').value = '';
+        $('ctxName').focus();
+      }
+      setPairListOpen(false);
+      if ($('pairHint')) $('pairHint').textContent = 'Name this pairing, then Save (uses current live places)';
+      updatePairLive();
+    });
+    if ($('pairList')) $('pairList').addEventListener('click', () => {
+      setPairListOpen(!($('pairListWrap') && $('pairListWrap').classList.contains('open'));
+      if ($('pairHint')) $('pairHint').textContent = 'Pick a pairing to use';
     });
   }
   async function saveLocSlot(which) {
@@ -5025,30 +5143,41 @@ canvas { width: 100%; height: 100%; display: block; }
     }
   });
 
-  $('useGps').addEventListener('click', async () => {
+  async function useMyLocationMe() {
     try {
       const g = await getGps();
       S.loc1 = g;
-      $('loc1Input').value = g.name || '';
+      if ($('loc1Input')) $('loc1Input').value = g.name || '';
+      if ($('nick1')) $('nick1').value = '';
+      if ($('loc1Input')) {
+        $('loc1Input').dataset.lat = g.lat;
+        $('loc1Input').dataset.lon = g.lon;
+      }
       pushRecent(1, g);
+      showLocFields(1, true);
+      markSaveReady(1);
+      setLocHint(1, 'GPS — tap Save to use on the main screen');
       updateLocLabel();
       saveSettings();
-      closeExp();
-      loadWeather();
     } catch (e) {
       showMsg(t().gpsDenied, t().gpsDeniedBody, 'OK');
     }
-  });
+  }
+  if ($('locGps1')) $('locGps1').addEventListener('click', useMyLocationMe);
+  if ($('useGps')) $('useGps').addEventListener('click', useMyLocationMe);
 
-  $('viewToggle').addEventListener('click', () => {
-    if (!S.loc2) return;
-    setView(S.view === 'me' ? 'them' : 'me');
+$('locMe').addEventListener('click', () => setView('me'));
+  $('locThem').addEventListener('click', () => {
+    if (!S.loc2 || !S.showOverlay) {
+      openQuickLoc(2);
+      return;
+    }
+    setView('them');
   });
-  $('locMe').addEventListener('click', () => setView('me'));
-  $('locThem').addEventListener('click', () => setView('them'));
   $('showOverlay').addEventListener('change', () => {
     S.showOverlay = $('showOverlay').checked;
     saveSettings();
+    updateLocLabel();
     drawAll();
   });
 
