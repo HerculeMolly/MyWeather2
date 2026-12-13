@@ -1018,7 +1018,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U34 -->
+        <div class="app-name">MyWeather</div><!-- build U35 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -3770,7 +3770,7 @@ canvas { width: 100%; height: 100%; display: block; }
       updatePairLive();
     });
     if ($('pairList')) $('pairList').addEventListener('click', () => {
-      setPairListOpen(!($('pairListWrap') && $('pairListWrap').classList.contains('open'));
+      setPairListOpen(!($('pairListWrap') && $('pairListWrap').classList.contains('open')));
       if ($('pairHint')) $('pairHint').textContent = 'Pick a pairing to use';
     });
   }
