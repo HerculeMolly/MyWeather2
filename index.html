@@ -1018,7 +1018,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U35 -->
+        <div class="app-name">MyWeather</div><!-- build U37 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1315,7 +1315,7 @@ canvas { width: 100%; height: 100%; display: block; }
     <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>
     <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>
     <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>
-    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>
+    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>
     <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>
   </div>
 
@@ -1639,7 +1639,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
-        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
         '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
@@ -1758,7 +1758,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
-        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
         '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
@@ -1877,7 +1877,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
-        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
         '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
@@ -1996,7 +1996,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
         '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
-        '    <p>Saved setups: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
+        '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
         '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
@@ -2196,7 +2196,7 @@ canvas { width: 100%; height: 100%; display: block; }
     if ($('ctxSaveBtn') && tr.ctxSave) $('ctxSaveBtn').textContent = tr.ctxSave;
     if ($('ctxName')) {
       const empty = !(S.contexts && S.contexts.length);
-      $('ctxName').placeholder = empty ? (tr.ctxPlaceholderEmpty || 'No saved setups yet') : (tr.ctxPlaceholder || 'Custom setup name');
+      $('ctxName').placeholder = empty ? (tr.ctxPlaceholderEmpty || 'No saved pairings yet') : (tr.ctxPlaceholder || 'Name this pairing…');
     }
     updateGuideHint();
     updateViewButton();
@@ -3187,6 +3187,45 @@ canvas { width: 100%; height: 100%; display: block; }
     return j.results || [];
   }
 
+  // Open-Meteo misses some UK towns (e.g. St Neots). Nominatim/OSM fills the gap.
+  async function fetchNominatim(term, count, countryCode) {
+    try {
+      let url = 'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=' +
+        encodeURIComponent(String(count || 6)) +
+        '&q=' + encodeURIComponent(term);
+      if (countryCode) url += '&countrycodes=' + encodeURIComponent(String(countryCode).toLowerCase());
+      const r = await fetch(url, {
+        signal: fetchTimeout(9000),
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!r.ok) return [];
+      const j = await r.json();
+      if (!Array.isArray(j)) return [];
+      return j.map(p => {
+        const addr = p.address || {};
+        const bits = [];
+        const local = p.name || addr.town || addr.city || addr.village || addr.hamlet || '';
+        if (local) bits.push(local);
+        if (addr.county && addr.county !== local) bits.push(addr.county);
+        if (addr.state && addr.state !== local) bits.push(addr.state);
+        if (addr.country) bits.push(addr.country);
+        const label = bits.length ? bits.join(', ') : (p.display_name || term);
+        return {
+          latitude: parseFloat(p.lat),
+          longitude: parseFloat(p.lon),
+          name: local || label,
+          timezone: null,
+          country_code: (addr.country_code || countryCode || '').toUpperCase(),
+          country: addr.country || '',
+          population: 0,
+          admin1: addr.county || addr.state || ''
+        };
+      }).filter(p => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+    } catch (_) {
+      return [];
+    }
+  }
+
   function pointResult(lat, lon, label) {
     return [{
       lat, lon,
@@ -3396,24 +3435,58 @@ canvas { width: 100%; height: 100%; display: block; }
 
     for (const term of tries) {
       try {
-        const jobs = [fetchGeo(term, 10, null)];
-        for (const cc of countries.slice(0, 2)) jobs.push(fetchGeo(term, 8, cc));
+        // GB (or preferred country) first with high boost, then open search
+        const jobs = [];
+        const preferred = countries.slice(0, 2);
+        for (const cc of preferred) jobs.push(fetchGeo(term, 8, cc));
+        jobs.push(fetchGeo(term, 10, null));
         const batches = await Promise.all(jobs);
-        addResults(batches[0] || [], 0);
-        for (let i = 1; i < batches.length; i++) addResults(batches[i] || [], 50);
+        for (let i = 0; i < preferred.length; i++) addResults(batches[i] || [], 60);
+        addResults(batches[preferred.length] || [], 0);
+        // Nominatim fallback — Open-Meteo has gaps for some UK towns (St Neots, etc.)
+        const needNom = out.length < 3 || (preferCountryCodes().includes('GB') &&
+          !out.some(x => String(x.country || '').toUpperCase() === 'GB'));
+        if (needNom || out.length === 0) {
+          const nomTerms = [term];
+          // St Neots / St. Neots / Saint Neots variants
+          if (/\bst\.?\s+/i.test(term)) {
+            nomTerms.push(term.replace(/\bst\.?\s+/i, 'St. '));
+            nomTerms.push(term.replace(/\bst\.?\s+/i, 'Saint '));
+            nomTerms.push(term.replace(/\bst\.?\s+/i, 'St '));
+          }
+          for (const nt of nomTerms) {
+            for (const cc of (preferred.length ? preferred : [null])) {
+              const nom = await fetchNominatim(nt, 6, cc);
+              addResults(nom, 70);
+            }
+            if (!preferred.length) {
+              const nom = await fetchNominatim(nt, 6, null);
+              addResults(nom, 40);
+            }
+          }
+        }
         if (out.length >= limit) break;
       } catch (_) {}
     }
 
     const qLow = raw.toLowerCase();
+    const wantUs = /usa|united states|\bus\b/i.test(raw);
+    const preferGb = countries.includes('GB') && !wantUs;
     out.sort((a, b) => {
       const score = (x) => {
-        let s = x.boost;
-        if ((x.country === 'GB' || x.country === 'United Kingdom') && countries.includes('GB')) s += 30;
-        if ((x.country === 'US' || x.country === 'United States') && /usa|united states|\bus\b/i.test(raw)) s += 25;
+        let s = x.boost || 0;
+        const cc = String(x.country || '').toUpperCase();
+        const isGb = cc === 'GB' || /united kingdom|england|scotland|wales/i.test(x.label || '');
+        const isUs = cc === 'US' || /united states/i.test(x.label || '');
+        // Strong UK-first default (St Neots Cambridgeshire vs US namesakes)
+        if (preferGb && isGb) s += 80;
+        if (preferGb && isUs) s -= 40;
+        if (wantUs && isUs) s += 50;
         if (x.label.toLowerCase().startsWith(qLow)) s += 20;
-        if (x.label.toLowerCase().includes('london')) s += 10;
-        s += Math.min(15, Math.log10((x.population || 1) + 1) * 3);
+        if (x.label.toLowerCase().includes('london') && preferGb) s += 10;
+        const nameOnly = (x.name || x.label || '').split(',')[0].trim().toLowerCase();
+        if (nameOnly === qLow) s += 40;
+        s += Math.min(12, Math.log10((x.population || 1) + 1) * 2);
         return s;
       };
       return score(b) - score(a);
@@ -3532,9 +3605,48 @@ canvas { width: 100%; height: 100%; display: block; }
     ensureRecent();
     if (!p) return;
     const pin = getPin(which);
+    const live = which === 1 ? S.loc1 : S.loc2;
+    const removingLive = live && samePlace(live, p);
     if (pin && samePlace(pin, p)) setPin(which, null);
     setRecentList(which, recentList(which).filter(r => !samePlace(r, p)));
-    saveSettings();
+    // If the deleted place is what's on the header, fall back to pin or clear
+    if (removingLive) {
+      const pinNow = getPin(which);
+      if (pinNow && pinNow.lat != null && !samePlace(pinNow, p)) {
+        const loc = {
+          lat: pinNow.lat, lon: pinNow.lon,
+          name: pinNow.name || '',
+          nick: pinNow.nick || null,
+          timezone: pinNow.timezone || null
+        };
+        if (which === 1) S.loc1 = loc;
+        else S.loc2 = loc;
+        showLocToast((which === 1 ? 'Me' : 'Them') + ' → ' + locDisplayName(loc) + ' (pinned)');
+        updateLocLabel();
+        saveSettings();
+        loadWeather();
+      } else {
+        if (which === 1) {
+          S.loc1 = null;
+          S.data1 = null;
+        } else {
+          S.loc2 = null;
+          S.data2 = null;
+          if (S.view === 'them') S.view = 'me';
+        }
+        updateLocLabel();
+        saveSettings();
+        showLocToast((which === 1 ? 'Me' : 'Them') + ' cleared');
+        if (which === 1) {
+          // need a Me place — open locations
+          openExp('loc');
+        } else {
+          drawAll();
+        }
+      }
+    } else {
+      saveSettings();
+    }
   }
   function applyRecentToSlot(which, p) {
     const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
