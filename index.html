@@ -609,50 +609,6 @@ html, body {
 .loc-legend-pill .sw.dotted {
   background: repeating-linear-gradient(90deg, #5dade2 0 3px, transparent 3px 6px);
 }
-
-.loc-card.me-card {
-  border: 2px solid #e74c3c;
-  border-radius: 14px;
-}
-.loc-card.them-card {
-  border: 2px dashed #5dade2;
-  border-radius: 14px;
-}
-.loc-card.section-dim { opacity: 0.72; }
-.loc-card.section-active { opacity: 1; }
-.loc-btn-row button.mode-on {
-  border-color: #e74c3c !important;
-  box-shadow: 0 0 0 1px rgba(231,76,60,0.35);
-}
-.loc-card.them-card .loc-btn-row button.mode-on {
-  border-color: #5dade2 !important;
-  box-shadow: 0 0 0 1px rgba(93,173,226,0.4);
-}
-.loc-btn-row button.loc-save-btn.ready,
-.loc-btn-row button.loc-save-btn.mode-on {
-  background: var(--accent) !important;
-  color: #111 !important;
-  border-color: var(--accent) !important;
-  box-shadow: none;
-}
-.loc-btn-row button.has-input {
-  border-color: #666 !important;
-  color: #ddd;
-}
-.loc-nick-row {
-  display: flex; gap: 8px; align-items: center; margin-top: 6px;
-}
-.loc-nick-row input {
-  flex: 1; min-width: 0; margin: 0 !important;
-}
-.loc-nick-row .loc-gps-btn {
-  display: block !important; flex: 0 0 auto; width: auto !important;
-  margin: 0 !important; white-space: nowrap; padding: 10px 12px !important;
-}
-.quick-loc-card.me-sheet { border: 2px solid #e74c3c; }
-.quick-loc-card.them-sheet { border: 2px dashed #5dade2; }
-.quick-loc-card input, .quick-loc-card textarea { display: none !important; }
-
 .loc-card {
   background: #16161a; border: 1px solid #2e2e36; border-radius: 14px;
   padding: 12px 12px 10px; margin: 0 0 10px;
@@ -1062,7 +1018,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U39 -->
+        <div class="app-name">MyWeather</div><!-- build U37 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1139,9 +1095,13 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="expander" id="exp-loc">
     <button class="close-exp">✕</button>
     <h3 id="t-loc">Locations</h3>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.35">Tap a name in the header for whose clock &amp; daylight you use. Me = solid graphs · Them = dotted.</p>
+    <div class="loc-legend">
+      <span class="loc-legend-pill"><span class="sw solid"></span> Me solid</span>
+      <span class="loc-legend-pill"><span class="sw dotted"></span> Them dotted</span>
+      <span>Tap a name in the header for whose clock &amp; daylight you use.</span>
+    </div>
 
-    <div class="loc-card me-card" id="locCard1">
+    <div class="loc-card" id="locCard1">
       <div class="loc-block" id="locBlock1">
         <div class="loc-block-title" id="t-loc1">Me</div>
         <div class="loc-live" id="locStatus1">Live: not set</div>
@@ -1149,15 +1109,12 @@ canvas { width: 100%; height: 100%; display: block; }
           <button type="button" id="locAdd1">Add</button>
           <button type="button" id="locList1">List</button>
           <button type="button" class="loc-save-btn" id="saveLoc1">Save</button>
-          <button type="button" id="locEdit1" hidden>Edit</button>
         </div>
         <div class="loc-edit-hint" id="locHint1"></div>
         <div class="loc-fields hidden-fields" id="locFields1">
           <input type="text" id="loc1Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
-          <div class="loc-nick-row">
-            <input type="text" id="nick1" placeholder="Nickname (optional)" autocomplete="off">
-            <button type="button" class="loc-gps-btn" id="locGps1">Use my location</button>
-          </div>
+          <input type="text" id="nick1" placeholder="Nickname (optional)">
+          <button type="button" class="loc-gps-btn show-gps" id="locGps1">Use my location</button>
         </div>
         <div class="loc-list-wrap" id="locListWrap1">
           <ul class="search-results" id="loc1Results"></ul>
@@ -1170,7 +1127,7 @@ canvas { width: 100%; height: 100%; display: block; }
       <label for="showOverlay" id="t-overlay">Show other place on graph</label>
     </div>
 
-    <div class="loc-card them-card" id="locCard2">
+    <div class="loc-card" id="locCard2">
       <div class="loc-block" id="locBlock2">
         <div class="loc-block-title" id="t-loc2">Them</div>
         <div class="loc-live" id="locStatus2">Live: not set</div>
@@ -1178,14 +1135,11 @@ canvas { width: 100%; height: 100%; display: block; }
           <button type="button" id="locAdd2">Add</button>
           <button type="button" id="locList2">List</button>
           <button type="button" class="loc-save-btn" id="saveLoc2">Save</button>
-          <button type="button" id="locEdit2" hidden>Edit</button>
         </div>
         <div class="loc-edit-hint" id="locHint2"></div>
         <div class="loc-fields hidden-fields" id="locFields2">
           <input type="text" id="loc2Input" placeholder="Place, UK postcode, lat,lon or maps link" autocomplete="off">
-          <div class="loc-nick-row">
-            <input type="text" id="nick2" placeholder="Nickname (optional)" autocomplete="off">
-          </div>
+          <input type="text" id="nick2" placeholder="Nickname (optional)">
         </div>
         <div class="loc-list-wrap" id="locListWrap2">
           <ul class="search-results" id="loc2Results"></ul>
@@ -1200,11 +1154,10 @@ canvas { width: 100%; height: 100%; display: block; }
         <button type="button" id="pairAdd">Add</button>
         <button type="button" id="pairList">List</button>
         <button type="button" class="loc-save-btn" id="ctxSaveBtn">Save</button>
-        <button type="button" id="pairEdit" hidden>Edit</button>
       </div>
       <div class="loc-edit-hint" id="pairHint"></div>
-      <div class="loc-fields hidden-fields" id="pairFields">
-        <input type="text" id="ctxName" placeholder="Name current main view pairing" maxlength="40" autocomplete="off">
+      <div class="loc-fields" id="pairFields">
+        <input type="text" id="ctxName" placeholder="Name this pairing…" maxlength="40">
       </div>
       <div class="loc-list-wrap" id="pairListWrap">
         <ul class="ctx-list" id="ctxList"></ul>
@@ -2811,20 +2764,11 @@ canvas { width: 100%; height: 100%; display: block; }
       sub.style.color = 'var(--muted)';
       sub.textContent = a + ' + ' + b;
       name.appendChild(sub);
-      name.addEventListener('click', () => {
-        if (locEditFromList.pair) {
-          if ($('ctxName')) $('ctxName').value = c.name || '';
-          pairEditId = c.id;
-          setPairMode('edit');
-        } else {
-          applyContext(c);
-          closeExp();
-        }
-      });
+      name.addEventListener('click', () => applyContext(c));
       const use = document.createElement('button');
       use.type = 'button';
       use.textContent = 'Use';
-      use.addEventListener('click', () => { applyContext(c); closeExp(); });
+      use.addEventListener('click', () => applyContext(c));
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'danger';
@@ -3565,9 +3509,7 @@ canvas { width: 100%; height: 100%; display: block; }
       const q = input.value.trim();
       if (q.length < 2 && !/^-?\d/.test(q)) { list.innerHTML = ''; return; }
       timer = setTimeout(async () => {
-        // Show results panel without switching to List mode
-        const wrap = $(which === 1 ? 'locListWrap1' : 'locListWrap2');
-        if (wrap) wrap.classList.add('open');
+        setListOpen(which, true);
         showLocFields(which, true);
         const results = await geocodeSearch(q, 10);
         list.innerHTML = '';
@@ -3589,8 +3531,8 @@ canvas { width: 100%; height: 100%; display: block; }
             input.dataset.lon = p.lon;
             if (p.timezone) input.dataset.tz = p.timezone;
             else delete input.dataset.tz;
-            if (typeof updateSaveReady === 'function') updateSaveReady(which);
-            else if (typeof markSaveReady === 'function') markSaveReady(which);
+            markSaveReady(which);
+            updateLocStatus(which);
           });
           list.appendChild(li);
         });
@@ -3770,15 +3712,7 @@ canvas { width: 100%; height: 100%; display: block; }
       main.innerHTML = title + sub;
       main.addEventListener('mousedown', (e) => {
         e.preventDefault();
-        if (locEditFromList[which]) {
-          applyRecentToSlot(which, p);
-          setLocMode(which, 'edit');
-        } else if (locMode[which] === 'list') {
-          applySavedToSlot(which, p);
-          closeExp();
-        } else {
-          applyRecentToSlot(which, p);
-        }
+        applyRecentToSlot(which, p);
       });
       const actions = document.createElement('div');
       actions.className = 'recent-actions';
@@ -3839,13 +3773,6 @@ canvas { width: 100%; height: 100%; display: block; }
     const el = $(which === 1 ? 'locHint1' : 'locHint2');
     if (el) el.textContent = text || '';
   }
-
-  // Location panel modes: add | list | edit (per section). Only one section active.
-  const locMode = { 1: null, 2: null, pair: null };
-  let locActiveSection = null; // 1 | 2 | 'pair' | null
-  let locEditFromList = { 1: false, 2: false, pair: false };
-  let pairEditId = null;
-
   function showLocFields(which, show) {
     const el = $(which === 1 ? 'locFields1' : 'locFields2');
     if (el) el.classList.toggle('hidden-fields', !show);
@@ -3853,226 +3780,112 @@ canvas { width: 100%; height: 100%; display: block; }
   function setListOpen(which, open) {
     locListOpen[which] = !!open;
     const wrap = $(which === 1 ? 'locListWrap1' : 'locListWrap2');
+    const btn = $(which === 1 ? 'locList1' : 'locList2');
     if (wrap) wrap.classList.toggle('open', !!open);
+    if (btn) btn.classList.toggle('active-list', !!open);
     if (open) showRecentList(which);
   }
-  function setSectionActive(sec) {
-    locActiveSection = sec;
-    const c1 = $('locCard1'), c2 = $('locCard2'), cp = $('locCardPair');
-    if (c1) { c1.classList.toggle('section-active', sec === 1); c1.classList.toggle('section-dim', sec && sec !== 1); }
-    if (c2) { c2.classList.toggle('section-active', sec === 2); c2.classList.toggle('section-dim', sec && sec !== 2); }
-    if (cp) { cp.classList.toggle('section-active', sec === 'pair'); cp.classList.toggle('section-dim', sec && sec !== 'pair'); }
+
+  function updatePairLive() {
+    const el = $('pairLive');
+    if (!el) return;
+    const a = locDisplayName(S.loc1);
+    const b = S.loc2 ? locDisplayName(S.loc2) : '—';
+    el.innerHTML = 'Live: <strong>' + escapeHtml(a) + '</strong> + <strong>' + escapeHtml(b) + '</strong>';
   }
-  function clearModeButtons(which) {
-    const add = $(which === 1 ? 'locAdd1' : 'locAdd2');
-    const list = $(which === 1 ? 'locList1' : 'locList2');
-    const save = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
-    const edit = $(which === 1 ? 'locEdit1' : 'locEdit2');
-    [add, list, save, edit].forEach(b => { if (b) b.classList.remove('mode-on', 'ready', 'has-input'); });
-    if (save) { save.hidden = false; save.textContent = 'Save'; }
-    if (edit) { edit.hidden = true; edit.classList.remove('mode-on'); }
-  }
-  function markSaveReady(which) {
-    if (typeof updateSaveReady === 'function') updateSaveReady(which);
-  }
-  function clearSaveReady(which) {
-    const save = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
-    if (save) save.classList.remove('ready', 'mode-on');
-  }
-  function updateSaveReady(which) {
-    const place = $(which === 1 ? 'loc1Input' : 'loc2Input');
-    const nick = $(which === 1 ? 'nick1' : 'nick2');
-    const save = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
-    const add = $(which === 1 ? 'locAdd1' : 'locAdd2');
-    if (!save || save.hidden) return;
-    const hasPlace = !!(place && place.value.trim());
-    const hasNick = !!(nick && nick.value.trim());
-    if (hasNick && nick) nick.classList.add('has-input');
-    save.classList.toggle('ready', hasPlace);
-    save.classList.toggle('mode-on', hasPlace);
-    if (add && locMode[which] === 'add') {
-      add.classList.toggle('mode-on', !hasPlace);
-    }
-  }
-  function setLocMode(which, mode) {
-    // mode: 'add' | 'list' | 'edit' | null
-    if (which === 1 || which === 2) {
-      if (locActiveSection && locActiveSection !== which) {
-        // deactivate other place section
-        const other = locActiveSection === 1 || locActiveSection === 2 ? locActiveSection : null;
-        if (other) setLocMode(other, null);
-        if (locActiveSection === 'pair') setPairMode(null);
-      }
-      locMode[which] = mode;
-      setSectionActive(mode ? which : (locActiveSection === which ? null : locActiveSection));
-      if (!mode) {
-        clearModeButtons(which);
-        showLocFields(which, false);
-        setListOpen(which, false);
-        clearLocFields(which);
-        setLocHint(which, '');
-        locEditFromList[which] = false;
-        if (locActiveSection === which) setSectionActive(null);
-        return;
-      }
-      clearModeButtons(which);
-      const add = $(which === 1 ? 'locAdd1' : 'locAdd2');
-      const list = $(which === 1 ? 'locList1' : 'locList2');
-      const save = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
-      const edit = $(which === 1 ? 'locEdit1' : 'locEdit2');
-      if (mode === 'add') {
-        locEditFromList[which] = false;
-        clearLocFields(which);
-        showLocFields(which, true);
-        setListOpen(which, false);
-        if (add) add.classList.add('mode-on');
-        if (save) { save.hidden = false; }
-        if (edit) edit.hidden = true;
-        setLocHint(which, 'New place — search, optional nick, then Save');
-        updateSaveReady(which);
-        const place = $(which === 1 ? 'loc1Input' : 'loc2Input');
-        if (place) setTimeout(() => place.focus(), 50);
-      } else if (mode === 'list') {
-        showLocFields(which, false);
-        setListOpen(which, true);
-        if (list) list.classList.add('mode-on');
-        if (save) save.hidden = true;
-        if (edit) { edit.hidden = false; edit.classList.toggle('mode-on', !!locEditFromList[which]); }
-        setLocHint(which, locEditFromList[which]
-          ? 'Edit on — pick a row to load into the form'
-          : 'Pick a place to use it · or press Edit to change one');
-      } else if (mode === 'edit') {
-        // fields after picking from list in edit mode
-        showLocFields(which, true);
-        setListOpen(which, false);
-        if (list) list.classList.add('mode-on');
-        if (edit) { edit.hidden = false; edit.classList.add('mode-on'); }
-        if (save) { save.hidden = false; }
-        setLocHint(which, 'Change place or nick, then Save');
-        updateSaveReady(which);
-      }
-      setSectionActive(which);
-    }
-  }
-  function setPairMode(mode) {
-    if (mode && locActiveSection && locActiveSection !== 'pair') {
-      if (locActiveSection === 1 || locActiveSection === 2) setLocMode(locActiveSection, null);
-    }
-    locMode.pair = mode;
-    const add = $('pairAdd'), list = $('pairList'), save = $('ctxSaveBtn'), edit = $('pairEdit');
-    const fields = $('pairFields'), wrap = $('pairListWrap');
-    [add, list, save, edit].forEach(b => { if (b) b.classList.remove('mode-on', 'ready'); });
-    if (!mode) {
-      if (fields) fields.classList.add('hidden-fields');
-      if (wrap) wrap.classList.remove('open');
-      if (save) { save.hidden = false; save.textContent = 'Save'; }
-      if (edit) edit.hidden = true;
-      if ($('pairHint')) $('pairHint').textContent = '';
-      if ($('ctxName')) $('ctxName').value = '';
-      pairEditId = null;
-      locEditFromList.pair = false;
-      if (locActiveSection === 'pair') setSectionActive(null);
-      return;
-    }
-    setSectionActive('pair');
-    if (mode === 'add') {
-      locEditFromList.pair = false;
-      pairEditId = null;
-      if (fields) fields.classList.remove('hidden-fields');
-      if (wrap) wrap.classList.remove('open');
-      if (add) add.classList.add('mode-on');
-      if (save) { save.hidden = false; }
-      if (edit) edit.hidden = true;
-      if ($('ctxName')) {
-        $('ctxName').placeholder = 'Name current main view pairing';
-        $('ctxName').value = '';
-        setTimeout(() => $('ctxName').focus(), 50);
-      }
-      if ($('pairHint')) $('pairHint').textContent = 'Names the current Me + Them (+ hours & rules)';
-      updatePairSaveReady();
-    } else if (mode === 'list') {
-      if (fields) fields.classList.add('hidden-fields');
-      if (wrap) wrap.classList.add('open');
-      renderContexts();
-      if (list) list.classList.add('mode-on');
-      if (save) save.hidden = true;
-      if (edit) { edit.hidden = false; edit.classList.toggle('mode-on', !!locEditFromList.pair); }
-      if ($('pairHint')) $('pairHint').textContent = locEditFromList.pair
-        ? 'Edit on — pick a pairing to rename'
-        : 'Pick a pairing to use it · or press Edit';
-    } else if (mode === 'edit') {
-      if (fields) fields.classList.remove('hidden-fields');
-      if (wrap) wrap.classList.remove('open');
-      if (list) list.classList.add('mode-on');
-      if (edit) { edit.hidden = false; edit.classList.add('mode-on'); }
-      if (save) save.hidden = false;
-      if ($('pairHint')) $('pairHint').textContent = 'Edit name, then Save';
-      updatePairSaveReady();
-    }
-  }
-  function updatePairSaveReady() {
-    const save = $('ctxSaveBtn');
-    const name = $('ctxName');
-    if (!save || save.hidden) return;
-    const ok = !!(name && name.value.trim());
-    save.classList.toggle('ready', ok);
-    save.classList.toggle('mode-on', ok);
+  function setPairListOpen(open) {
+    const wrap = $('pairListWrap');
+    const btn = $('pairList');
+    if (wrap) wrap.classList.toggle('open', !!open);
+    if (btn) btn.classList.toggle('active-list', !!open);
+    if (open) renderContexts();
   }
   function resetLocPanel() {
-    setLocMode(1, null);
-    setLocMode(2, null);
-    setPairMode(null);
-    setSectionActive(null);
-    updateLocStatus(1);
-    updateLocStatus(2);
-    updatePairLive();
+    [1, 2].forEach(which => {
+      clearLocFields(which);
+      showLocFields(which, false);
+      setListOpen(which, false);
+      clearSaveReady(which);
+      setLocHint(which, '');
+      updateLocStatus(which);
+    });
     locEditSlot = null;
+    setPairListOpen(false);
+    if ($('ctxName')) $('ctxName').value = '';
+    if ($('pairHint')) $('pairHint').textContent = '';
+    updatePairLive();
+  }
+  function markSaveReady(which) {
+    const btn = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
+    if (!btn) return;
+    btn.classList.add('ready');
+    if (!btn.dataset.busy) btn.textContent = 'Save · ready';
+  }
+  function clearSaveReady(which) {
+    const btn = $(which === 1 ? 'saveLoc1' : 'saveLoc2');
+    if (!btn) return;
+    btn.classList.remove('ready');
+    if (!btn.dataset.busy) btn.textContent = 'Save';
+  }
+  function clearLocFields(which) {
+    const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
+    const nickEl = $(which === 1 ? 'nick1' : 'nick2');
+    if (placeEl) {
+      placeEl.value = '';
+      delete placeEl.dataset.lat;
+      delete placeEl.dataset.lon;
+      delete placeEl.dataset.tz;
+    }
+    if (nickEl) nickEl.value = '';
   }
   function bindRecentFields() {
-    // Focus no longer clears fields — Add / List modes own the panel.
+    // Fields no longer auto-clear on focus — use Add / List instead
+    [[1, 'loc1Input'], [2, 'loc2Input']].forEach(([which, locId]) => {
+      const place = $(locId);
+      if (!place) return;
+      place.addEventListener('focus', () => {
+        locEditSlot = which;
+        setListOpen(which, true); // show search/recent area while typing
+      });
+    });
   }
   function bindLocSlotActions() {
-    [1, 2].forEach(which => {
-      const add = $(which === 1 ? 'locAdd1' : 'locAdd2');
-      const list = $(which === 1 ? 'locList1' : 'locList2');
-      const edit = $(which === 1 ? 'locEdit1' : 'locEdit2');
-      const place = $(which === 1 ? 'loc1Input' : 'loc2Input');
-      const nick = $(which === 1 ? 'nick1' : 'nick2');
-      if (add) add.addEventListener('click', () => {
-        if (locMode[which] === 'add') setLocMode(which, null);
-        else setLocMode(which, 'add');
+    [[1, 'locAdd1', 'locList1'], [2, 'locAdd2', 'locList2']].forEach(([which, addId, listId]) => {
+      const addBtn = $(addId);
+      const listBtn = $(listId);
+      if (addBtn) addBtn.addEventListener('click', () => {
+        clearLocFields(which);
+        clearSaveReady(which);
+        locEditSlot = which;
+        showLocFields(which, true);
+        setListOpen(which, false);
+        setLocHint(which, 'New place — type or search, then Save');
+        const place = $(which === 1 ? 'loc1Input' : 'loc2Input');
+        if (place) place.focus();
       });
-      if (list) list.addEventListener('click', () => {
-        locEditFromList[which] = false;
-        if (locMode[which] === 'list' || locMode[which] === 'edit') setLocMode(which, null);
-        else setLocMode(which, 'list');
-      });
-      if (edit) edit.addEventListener('click', () => {
-        locEditFromList[which] = !locEditFromList[which];
-        if (locMode[which] === 'list' || locMode[which] === 'edit') {
-          setLocMode(which, 'list');
+      if (listBtn) listBtn.addEventListener('click', () => {
+        const open = !locListOpen[which];
+        setListOpen(which, open);
+        if (open) {
+          showLocFields(which, true);
+          setLocHint(which, 'Pick a saved place to edit, then Save');
         }
       });
-      const onInp = () => updateSaveReady(which);
-      if (place) place.addEventListener('input', onInp);
-      if (nick) nick.addEventListener('input', onInp);
     });
     if ($('pairAdd')) $('pairAdd').addEventListener('click', () => {
-      if (locMode.pair === 'add') setPairMode(null);
-      else setPairMode('add');
+      if ($('ctxName')) {
+        $('ctxName').value = '';
+        $('ctxName').focus();
+      }
+      setPairListOpen(false);
+      if ($('pairHint')) $('pairHint').textContent = 'Name this pairing, then Save (uses current live places)';
+      updatePairLive();
     });
     if ($('pairList')) $('pairList').addEventListener('click', () => {
-      locEditFromList.pair = false;
-      if (locMode.pair === 'list' || locMode.pair === 'edit') setPairMode(null);
-      else setPairMode('list');
+      setPairListOpen(!($('pairListWrap') && $('pairListWrap').classList.contains('open')));
+      if ($('pairHint')) $('pairHint').textContent = 'Pick a pairing to use';
     });
-    if ($('pairEdit')) $('pairEdit').addEventListener('click', () => {
-      locEditFromList.pair = !locEditFromList.pair;
-      if (locMode.pair === 'list' || locMode.pair === 'edit') setPairMode('list');
-    });
-    if ($('ctxName')) $('ctxName').addEventListener('input', updatePairSaveReady);
   }
-
   async function saveLocSlot(which) {
     const placeEl = $(which === 1 ? 'loc1Input' : 'loc2Input');
     const nickEl = $(which === 1 ? 'nick1' : 'nick2');
@@ -4151,7 +3964,6 @@ canvas { width: 100%; height: 100%; display: block; }
       const nm = locDisplayName(loc);
       showLocToast(who + ' → ' + nm + (which === 2 ? ' · on graph' : ''));
       setLocHint(which, '');
-      if (typeof setLocMode === 'function') setLocMode(which, null);
       closeExp();
       loadWeather();
     } finally {
@@ -4181,17 +3993,9 @@ canvas { width: 100%; height: 100%; display: block; }
     const title = $('quickLocTitle');
     const sub = $('quickLocSub');
     if (!el || !list) return;
-    if (title) title.textContent = which === 1 ? 'Me · saved places' : 'Them · saved places';
-    if (sub) sub.textContent = 'Tap a place to use it. Cancel leaves the current place unchanged.';
-    const card = el.querySelector('.quick-loc-card');
-    if (card) {
-      card.classList.toggle('me-sheet', which === 1);
-      card.classList.toggle('them-sheet', which === 2);
-    }
+    if (title) title.textContent = which === 1 ? 'Saved places · Me' : 'Saved places · Them';
+    if (sub) sub.textContent = 'Tap a place to use it now. Cancel leaves the current place unchanged.';
     list.innerHTML = '';
-    // Prevent accidental focus into any field
-    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {}
-
     let rows = recentList(which).slice();
     const pin = getPin(which);
     if (pin && pin.lat != null && !rows.some(r => samePlace(r, pin))) {
@@ -5530,29 +5334,13 @@ $('locMe').addEventListener('click', () => setView('me'));
       ensureContexts();
       const name = (($('ctxName') && $('ctxName').value) || '').trim();
       if (!name) {
-        alert('Type a name for this pairing first.');
+        alert('Type a name for this setup first.');
         if ($('ctxName')) $('ctxName').focus();
         return;
       }
       if (!S.loc1) {
-        alert('Set Me before saving a pairing.');
+        alert('Set a first location before saving a setup.');
         return;
-      }
-      if (pairEditId) {
-        const row = S.contexts.find(c => c.id === pairEditId);
-        if (row) {
-          const clash = S.contexts.some(c => c.id !== pairEditId && (c.name || '').toLowerCase() === name.toLowerCase());
-          if (clash) {
-            alert('That name is already used. Choose a different name.');
-            return;
-          }
-          row.name = name;
-          saveSettings();
-          showLocToast('Pairing updated');
-          pairEditId = null;
-          setPairMode(null);
-          return;
-        }
       }
       const clash = S.contexts.some(c => (c.name || '').toLowerCase() === name.toLowerCase());
       if (clash) {
@@ -5564,8 +5352,7 @@ $('locMe').addEventListener('click', () => setView('me'));
       if (S.contexts.length > 12) S.contexts = S.contexts.slice(0, 12);
       if ($('ctxName')) $('ctxName').value = '';
       saveSettings();
-      showLocToast('Pairing saved');
-      setPairMode(null);
+      renderContexts();
     });
   }
   function addPresetGroup(key) {
