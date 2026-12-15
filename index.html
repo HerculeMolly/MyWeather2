@@ -1062,7 +1062,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U40 -->
+        <div class="app-name">MyWeather</div><!-- build U41 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1167,7 +1167,7 @@ canvas { width: 100%; height: 100%; display: block; }
 
     <div class="overlay-mid">
       <input type="checkbox" id="showOverlay">
-      <label for="showOverlay" id="t-overlay">Show other place on graph</label>
+      <label for="showOverlay" id="t-overlay">Show Them on graph</label>
     </div>
 
     <div class="loc-card them-card" id="locCard2">
@@ -1318,7 +1318,7 @@ canvas { width: 100%; height: 100%; display: block; }
 <div class="guide-body">
   <div class="guide-card">
     <h4>MyWeather</h4>
-    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>
+    <p>Hourly forecast graphs for up to 12 places. Planning tool — not medical or safety advice.</p>
   </div>
 
   <div class="guide-card">
@@ -1335,9 +1335,11 @@ canvas { width: 100%; height: 100%; display: block; }
 
   <div class="guide-card">
     <h4>Me &amp; Them</h4>
-    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>
-    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>
-    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>
+    <div class="guide-line" style="flex-wrap:nowrap;gap:12px">
+      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch solid"></span> Me solid</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch dotted"></span> Them dotted</span>
+    </div>
+    <p>Short press = select view (clock &amp; daylight). Long press = choose saved place.</p>
     <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>
   </div>
 
@@ -1360,7 +1362,7 @@ canvas { width: 100%; height: 100%; display: block; }
   <div class="guide-card">
     <h4>📍 Locations — up to 12 saved</h4>
     <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>
-    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>
+    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>
     <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>
     <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>
     <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>
@@ -1593,7 +1595,7 @@ canvas { width: 100%; height: 100%; display: block; }
   const T = {
     en: {
       loc: 'Locations', loc1: 'First location (Me)', loc2: 'Second location (Them)',
-      overlay: 'Show other place on graph', set: 'Settings',
+      overlay: 'Show Them on graph', set: 'Settings',
       lang: 'Language', timefmt: 'Time format', speed: 'Wind speed',
       temp: 'Temperature', order: 'Graph order (top 4 shown)',
       guide: 'Guide', extra: 'Graphs',
@@ -1642,7 +1644,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '<div class="guide-body">\n' +
         '  <div class="guide-card">\n' +
         '    <h4>MyWeather</h4>\n' +
-        '    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>\n' +
+        '    <p>Hourly forecast graphs for up to 12 places. Planning tool — not medical or safety advice.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1659,9 +1661,11 @@ canvas { width: 100%; height: 100%; display: block; }
         '\n' +
         '  <div class="guide-card">\n' +
         '    <h4>Me &amp; Them</h4>\n' +
-        '    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>\n' +
-        '    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>\n' +
-        '    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>\n' +
+        '    <div class="guide-line" style="flex-wrap:nowrap;gap:12px">\n' +
+        '      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch solid"></span> Me solid</span>\n' +
+        '      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch dotted"></span> Them dotted</span>\n' +
+        '    </div>\n' +
+        '    <p>Short press = select view (clock &amp; daylight). Long press = choose saved place.</p>\n' +
         '    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>\n' +
         '  </div>\n' +
         '\n' +
@@ -1684,7 +1688,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '  <div class="guide-card">\n' +
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
-        '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
+        '    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
         '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
         '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
@@ -1761,7 +1765,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '<div class="guide-body">\n' +
         '  <div class="guide-card">\n' +
         '    <h4>MyWeather</h4>\n' +
-        '    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>\n' +
+        '    <p>Hourly forecast graphs for up to 12 places. Planning tool — not medical or safety advice.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1778,9 +1782,11 @@ canvas { width: 100%; height: 100%; display: block; }
         '\n' +
         '  <div class="guide-card">\n' +
         '    <h4>Me &amp; Them</h4>\n' +
-        '    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>\n' +
-        '    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>\n' +
-        '    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>\n' +
+        '    <div class="guide-line" style="flex-wrap:nowrap;gap:12px">\n' +
+        '      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch solid"></span> Me solid</span>\n' +
+        '      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch dotted"></span> Them dotted</span>\n' +
+        '    </div>\n' +
+        '    <p>Short press = select view (clock &amp; daylight). Long press = choose saved place.</p>\n' +
         '    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>\n' +
         '  </div>\n' +
         '\n' +
@@ -1803,7 +1809,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '  <div class="guide-card">\n' +
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
-        '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
+        '    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
         '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
         '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
@@ -1880,7 +1886,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '<div class="guide-body">\n' +
         '  <div class="guide-card">\n' +
         '    <h4>MyWeather</h4>\n' +
-        '    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>\n' +
+        '    <p>Hourly forecast graphs for up to 12 places. Planning tool — not medical or safety advice.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -1897,9 +1903,11 @@ canvas { width: 100%; height: 100%; display: block; }
         '\n' +
         '  <div class="guide-card">\n' +
         '    <h4>Me &amp; Them</h4>\n' +
-        '    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>\n' +
-        '    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>\n' +
-        '    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>\n' +
+        '    <div class="guide-line" style="flex-wrap:nowrap;gap:12px">\n' +
+        '      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch solid"></span> Me solid</span>\n' +
+        '      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch dotted"></span> Them dotted</span>\n' +
+        '    </div>\n' +
+        '    <p>Short press = select view (clock &amp; daylight). Long press = choose saved place.</p>\n' +
         '    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>\n' +
         '  </div>\n' +
         '\n' +
@@ -1922,7 +1930,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '  <div class="guide-card">\n' +
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
-        '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
+        '    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
         '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
         '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
@@ -1999,7 +2007,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '<div class="guide-body">\n' +
         '  <div class="guide-card">\n' +
         '    <h4>MyWeather</h4>\n' +
-        '    <p>Hourly forecast graphs for one or two places. Planning tool — not medical or safety advice.</p>\n' +
+        '    <p>Hourly forecast graphs for up to 12 places. Planning tool — not medical or safety advice.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -2016,9 +2024,11 @@ canvas { width: 100%; height: 100%; display: block; }
         '\n' +
         '  <div class="guide-card">\n' +
         '    <h4>Me &amp; Them</h4>\n' +
-        '    <div class="guide-line"><span class="guide-swatch solid"></span> Me — always solid</div>\n' +
-        '    <div class="guide-line"><span class="guide-swatch dotted"></span> Them — always dotted</div>\n' +
-        '    <p>Tap a name to switch <b>view</b> (clock, daylight, midnight, full pills). Not a location swap.</p>\n' +
+        '    <div class="guide-line" style="flex-wrap:nowrap;gap:12px">\n' +
+        '      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch solid"></span> Me solid</span>\n' +
+        '      <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="guide-swatch dotted"></span> Them dotted</span>\n' +
+        '    </div>\n' +
+        '    <p>Short press = select view (clock &amp; daylight). Long press = choose saved place.</p>\n' +
         '    <p class="guide-muted">Amber zone chip = active view is not your device clock.</p>\n' +
         '  </div>\n' +
         '\n' +
@@ -2041,7 +2051,7 @@ canvas { width: 100%; height: 100%; display: block; }
         '  <div class="guide-card">\n' +
         '    <h4>📍 Locations — up to 12 saved</h4>\n' +
         '    <p>Search: UK postcode · maps link · lat,lon · plus code · place name.</p>\n' +
-        '    <p>Nicknames optional. “Show other place” draws Them on the graphs.</p>\n' +
+        '    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
         '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
         '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
