@@ -403,26 +403,8 @@ html, body {
   cursor: pointer; font-size: 0; line-height: 1; display: flex; align-items: center; justify-content: center;
   position: relative;
 }
-.warn-group-head .sun-tog::before {
-  content: '';
-  width: 10px; height: 10px; border-radius: 50%;
-  border: 2px solid #8a8a92; background: transparent;
-  box-shadow:
-    0 -9px 0 -3px #8a8a92, 0 9px 0 -3px #8a8a92,
-    9px 0 0 -3px #8a8a92, -9px 0 0 -3px #8a8a92,
-    6.5px 6.5px 0 -3px #8a8a92, -6.5px 6.5px 0 -3px #8a8a92,
-    6.5px -6.5px 0 -3px #8a8a92, -6.5px -6.5px 0 -3px #8a8a92;
-}
 .warn-group-head .sun-tog.on {
   border-color: #f5c518; background: #2a2810;
-}
-.warn-group-head .sun-tog.on::before {
-  border-color: #f5c518; background: #f5c518;
-  box-shadow:
-    0 -9px 0 -3px #f5c518, 0 9px 0 -3px #f5c518,
-    9px 0 0 -3px #f5c518, -9px 0 0 -3px #f5c518,
-    6.5px 6.5px 0 -3px #f5c518, -6.5px 6.5px 0 -3px #f5c518,
-    6.5px -6.5px 0 -3px #f5c518, -6.5px -6.5px 0 -3px #f5c518;
 }
 .warn-group-head .del-g {
   width: auto; padding: 6px 10px; margin: 0; font-size: 12px;
@@ -477,27 +459,11 @@ html, body {
   display: flex; align-items: center; justify-content: center;
   position: relative;
 }
-.warn-add .sun-tog-inline::before {
-  content: '';
-  width: 10px; height: 10px; border-radius: 50%;
-  border: 2px solid #8a8a92; background: transparent;
-  box-shadow:
-    0 -9px 0 -3px #8a8a92, 0 9px 0 -3px #8a8a92,
-    9px 0 0 -3px #8a8a92, -9px 0 0 -3px #8a8a92,
-    6.5px 6.5px 0 -3px #8a8a92, -6.5px 6.5px 0 -3px #8a8a92,
-    6.5px -6.5px 0 -3px #8a8a92, -6.5px -6.5px 0 -3px #8a8a92;
-}
+
 .warn-add .sun-tog-inline.on {
   border-color: #f5c518; background: #2a2810;
 }
-.warn-add .sun-tog-inline.on::before {
-  border-color: #f5c518; background: #f5c518;
-  box-shadow:
-    0 -9px 0 -3px #f5c518, 0 9px 0 -3px #f5c518,
-    9px 0 0 -3px #f5c518, -9px 0 0 -3px #f5c518,
-    6.5px 6.5px 0 -3px #f5c518, -6.5px 6.5px 0 -3px #f5c518,
-    6.5px -6.5px 0 -3px #f5c518, -6.5px -6.5px 0 -3px #f5c518;
-}
+
 .warn-sum-row {
   display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
   margin: 0 0 12px; padding: 8px 10px;
@@ -1256,14 +1222,17 @@ canvas { width: 100%; height: 100%; display: block; }
   color: #fff; border-radius: 8px; font-size: 16px;
 }
 #smx,#smb{display:none}#smb{display:block;width:calc(100% - 16px);margin:8px;padding:10px;border:2px solid #ffb300;border-radius:10px;background:none;color:inherit;font-size:15px}
-body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:8px;background:#141418;color:#fff;border-radius:12px;margin:6px}
+body.smode #graphs{display:none!important}body.smode #smx{display:block;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px;background:#141418;color:#fff;border-radius:12px;margin:6px}
 #smx h3{margin:0 0 6px;text-align:center;font-size:17px}#smx h4{margin:8px 0 2px;text-align:center;font-size:12px;color:#aaa;font-weight:600}#smx select{width:100%;padding:8px;font-size:15px}
 .smcols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;text-align:center}.smcols b,.smcols span{display:block}.smcols b{font-size:18px}.smcols span{font-size:12px;color:#bbb}
 .smv{display:block;width:100%;margin-top:4px;padding:6px 4px;border-radius:8px;border:1px solid #777;background:none;color:#fff;font-size:13px;font-weight:700}.smv small{display:block;font-weight:400}.smv.ok{border-color:#3ddc84}.smv.bad{background:#ffb300;color:#111}
-.smband{position:relative;height:152px}.smband i{position:absolute;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;border:1.5px solid;border-radius:9px;padding:0 6px;line-height:17px}.smband .p0{left:25%}.smband .p1{left:75%;border-style:dotted;border-width:2px}
+.smrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.smrow>div{display:flex;flex-direction:column;gap:3px;min-width:0}.smrow p{display:flex;justify-content:center;flex-wrap:wrap;gap:3px}.smrow i{font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;border:1.5px solid;border-radius:9px;padding:0 5px;line-height:17px}.smrow>div+div i{border-style:dotted;border-width:2px}.smsum{display:block;font-size:13px;margin-top:2px}.smedit{display:block;margin:4px auto 0;background:none;border:0;color:#5dade2;font-size:13px;text-decoration:underline}
 #smset{display:flex;flex-direction:column;gap:6px;margin:10px 0}#smset div{display:flex;gap:6px}#smset button,#smset select{flex:1;padding:8px;border:1px solid #888;border-radius:8px;background:none;color:inherit}#smset button.on{background:#ffb300;color:#111}
 .smpick{border:1px solid #888;border-radius:6px;background:none;color:inherit;padding:2px 8px;font-size:14px}
-#smfirst{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:24px}#smfirst>div{background:#fff;color:#111;border:2px solid #ffb300;border-radius:14px;padding:18px;text-align:center;font-size:15px;line-height:1.5;max-width:320px}#smfirst button{width:100%;padding:10px}
+.warn-group-head .rst-g{flex-shrink:0;padding:6px 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:none;color:inherit}
+#introOverlay{z-index:2000}#introOverlay .intro-card{border:2px solid #ffb300}
+.sun-tog,.sun-tog-inline{color:#9a9aa0;display:inline-flex;align-items:center;justify-content:center}.sun-tog.on,.sun-tog-inline.on{color:#f5c518}.sun-tog svg,.sun-tog-inline svg{width:24px;height:24px;flex:none}
+body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:4px 6px}body.smode #smb{margin:4px 8px;padding:8px}#smx h3{margin:0 0 3px;font-size:15px}#smx h4{margin:3px 0 1px}body.smode #smx select{padding:4px}.smcols{margin-top:2px}.smcols b{font-size:16px}.smcols em.smsum{margin:0}.smv{margin-top:2px;padding:2px 4px}.smrow>div{gap:2px}.smrow p{gap:2px}.smrow i{padding:0 4px;line-height:16px}
 </style>
 </head>
 <body>
@@ -1271,7 +1240,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U56 -->
+        <div class="app-name">MyWeather</div><!-- build U58 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1336,7 +1305,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U56</span>
+      <span class="app-ver" title="Build">U58</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -1623,7 +1592,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
       <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>
       <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>
       <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>
-      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>
+      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill" style="color:#f1c40f;border-color:#f1c40f">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>
       <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>
     </div>
   </div>
@@ -1689,13 +1658,13 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
 
   <div class="intro-overlay" id="introOverlay" aria-hidden="true">
     <div class="intro-card" role="dialog" aria-labelledby="introTitle">
-      <h3 id="introTitle">Example: London</h3>
-      <p>Two locations, next 3/6/12/24 hrs, add your rules.</p>
-      <p>London is only a sample. Set your place under 📍, or use your location.</p>
+      <h3 id="introTitle">Simple mode</h3>
+      <p>Set open mode in Settings.</p>
+      <p><b>Open in simple mode:</b><br><b>On</b> = opens simple.<br><b>Off</b> = opens with full information.</p>
       <div class="intro-actions">
         <button type="button" class="primary" id="introGps">Use my location</button>
         <button type="button" id="introChoose">Choose place</button>
-        <button type="button" class="quiet" id="introDismiss">Not now</button>
+        <button type="button" class="quiet" id="introDismiss">OK</button>
       </div>
     </div>
   </div>
@@ -1770,7 +1739,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
 
   const DEFAULT_GRAPH_COLORS = {
     temp: 'red', rain: 'blue', wind: 'grey', vis: 'green',
-    pressure: 'purple', uv: 'orange', aq: 'grey', pollen: 'green'
+    pressure: 'purple', uv: 'yellow', aq: 'grey', pollen: 'green'
   };
   const COLOR_FAMILIES = {
     red:    { main: '#e74c3c', sec: '#e67e22', fill: 'rgba(231,76,60,0.15)', soft: '#c0392b' },
@@ -1816,7 +1785,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
         notifyOn: !!S.notifyOn, notifyPlace: !!S.notifyPlace, notifyPairing: !!S.notifyPairing,
         contexts: S.contexts || [],
         notifiedKeys: S.notifiedKeys || {}, introSeen: !!S.introSeen, guideSeen: !!S.guideSeen,
-        openSimple: S.openSimple !== false, seenSimple: !!S.seenSimple, model: S.model || '', act: S.act || ''
+        openSimple: S.openSimple !== false, seenSimple: !!S.seenSimple, model: S.model || '', act: S.act || '', uvY: true
       }));
     } catch (e) {}
   }
@@ -2204,6 +2173,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
       if (Array.isArray(o.contexts)) S.contexts = o.contexts;
       if (o.notifiedKeys && typeof o.notifiedKeys === 'object') S.notifiedKeys = o.notifiedKeys;
       if (typeof o.introSeen === 'boolean') S.introSeen = o.introSeen;
+      if (!o.uvY && S.graphColors && S.graphColors.uv === 'orange') S.graphColors.uv = 'yellow';
       S.openSimple = o.openSimple !== false; S.seenSimple = !!o.seenSimple; if (MODELS[o.model]) S.model = o.model; S.act = typeof o.act === 'string' ? o.act : '';
       if (typeof o.guideSeen === 'boolean') S.guideSeen = o.guideSeen;
       // migrate old single-trade setting
@@ -2213,6 +2183,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
       }
     } catch (e) {}
   }
+  const IS_NEW = (() => { try { return !localStorage.getItem('mw2'); } catch (_) { return false; } })();
   loadSettings();
   ensureGraphColors();
   ensureWarnings();
@@ -2317,7 +2288,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
         '      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>\n' +
-        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill" style="color:#f1c40f;border-color:#f1c40f">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>\n' +
         '    </div>\n' +
         '  </div>\n' +
@@ -2439,7 +2410,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
         '      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>\n' +
-        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill" style="color:#f1c40f;border-color:#f1c40f">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>\n' +
         '    </div>\n' +
         '  </div>\n' +
@@ -2561,7 +2532,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
         '      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>\n' +
-        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill" style="color:#f1c40f;border-color:#f1c40f">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>\n' +
         '    </div>\n' +
         '  </div>\n' +
@@ -2683,7 +2654,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
         '      <div class="guide-grow"><span class="gi">💨</span><span class="gn">Wind</span><span class="guide-gpill grey">high/low</span><span class="guide-gpill grey">gust</span><span class="guide-muted">↑ direction</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">👁️</span><span class="gn">Vis</span><span class="guide-gpill green">visibility</span><span class="guide-muted">distance ·</span><span class="guide-shade amber">~3 km</span><span class="guide-shade softred">~1 km</span><span class="guide-muted">scale only</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">↓↑</span><span class="gn">Pressure</span><span class="guide-gpill purple">high/low</span><span class="guide-muted">± in 3 h when sharp</span></div>\n' +
-        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill orange">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
+        '      <div class="guide-grow"><span class="gi">☀️</span><span class="gn">UV</span><span class="guide-gpill" style="color:#f1c40f;border-color:#f1c40f">peak</span><span class="guide-muted">0–12 · daytime · &lt;1 as &lt;1</span></div>\n' +
         '      <div class="guide-grow"><span class="gi">🌫️</span><span class="gn">Air</span><span class="guide-gpill grey">AQI</span><span class="guide-muted">European · when available</span></div>\n' +
         '    </div>\n' +
         '  </div>\n' +
@@ -2871,16 +2842,8 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
     if (topSet) topSet.title = tr.set;
     const topGuide = document.querySelector('.top-btn[data-exp="guide"]');
     if (topGuide) topGuide.title = tr.guide;
-    if ($('introTitle') && tr.introTitle) $('introTitle').textContent = tr.introTitle;
-    const introCard = document.querySelector('#introOverlay .intro-card');
-    if (introCard && tr.introBody1) {
-      const ps = introCard.querySelectorAll('p');
-      if (ps[0]) ps[0].textContent = tr.introBody1;
-      if (ps[1] && tr.introBody2) ps[1].textContent = tr.introBody2;
-    }
     if ($('introGps') && tr.introGps) $('introGps').textContent = tr.introGps;
     if ($('introChoose') && tr.introChoose) $('introChoose').textContent = tr.introChoose;
-    if ($('introDismiss') && tr.introDismiss) $('introDismiss').textContent = tr.introDismiss;
     if ($('t-warnMaster') && tr.warnMaster) $('t-warnMaster').textContent = tr.warnMaster;
     const notifyLab = document.querySelector('label[for="notifyOn"]');
     if (notifyLab && tr.notifyLabel) notifyLab.textContent = tr.notifyLabel;
@@ -3180,10 +3143,26 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
     return{id:uid(),name:x[0],enabled:true,preset:k,rules:x.slice(1).map(r=>({id:uid(),enabled:true,severity:'medium',kind:'simple',label:r.label,metric:r.metric,op:r.op,value:r.metric==='temp'&&F?Math.round(r.value*1.8+32):(r.metric==='wind'||r.metric==='gust')&&K?Math.round(r.value*1.609):r.value}))}}
   const ACT=()=>Object.assign({brick:'Bricklaying',sailing:'Sailing',sun:'Sun / skin'},Object.fromEntries(Object.entries(EXTRA).map(([k,v])=>[k,v[0]])));
   function smVerdict(loc,data){
-    let groups;if(S.act)groups=[presetGroup(S.act)];else{ensureWarnings();groups=S.warnings.master?groupsForPlace(loc):[]}
-    if(!groups.some(g=>g&&g.enabled&&(g.rules||[]).some(r=>r.enabled)))return'<button type="button" class="smv" data-warn="1">No warnings set<small>Tap to set</small></button>';
+    let groups;if(S.act)groups=[actGroup(S.act)];else{ensureWarnings();groups=S.warnings.master?groupsForPlace(loc):[]}
+    if(!groups.some(g=>g&&g.enabled&&(g.rules||[]).some(r=>r.enabled)))return'<button type="button" class="smv" data-warn="'+(loc===S.loc2?2:1)+'">No warnings set<small>Tap to set</small></button>';
     const m=S.warnings.master;S.warnings.master=true;const res=evalWarnings(data,groups);S.warnings.master=m;const i=res.items[0];
     return i?'<div class="smv bad">⚠ '+escSm(i.label)+'<small>'+escSm(i.whenLabel||'')+'</small></div>':'<div class="smv ok">✓ Good<small>next '+S.hours+' h</small></div>';
+  }
+  const SUN_SVG=(()=>{const c='stroke="currentColor" stroke-width="1.5" fill="none"';return'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.6" '+c+'/><path '+c+' stroke-linecap="round" d="M8 1.7v1.7M8 12.6v1.7M1.7 8h1.7M12.6 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/></svg>'})();
+  const ACT_GROUPS=[['Fun',['drone','kite','sun']],['Home',['bbq','dog','garden']],['Sport',['cycle','run','sailing','windsurf']],['Work',['brick','paint','roof']]];
+  /* An edited preset in Me's list is used for both columns */
+  function actGroup(k){ensureWarnings();const g=(S.loc1?getOrCreatePlaceWarn(S.loc1).groups:[]).find(x=>x.preset===k);return g?Object.assign({},g,{enabled:true}):presetGroup(k)}
+  function smEdit(who,key){
+    S.view=who===2&&S.loc2?'them':'me';S.warnings.editScope='place';bindWarnEditList();
+    if(key){S.view='me';bindWarnEditList();let g=S.warnings.groups.find(x=>x.preset===key);if(!g){g=presetGroup(key);S.warnings.groups.push(g)}g.enabled=true;g.collapsed=false;saveSettings()}
+    updateLocLabel();updateCustomUI();populateAddExistingSelect();openExp('custom');
+  }
+  function smSummary(d){
+    if(!d)return'';const a=k=>(d[k]||[]).filter(v=>v!=null&&isFinite(v)).map(Number),t=a('temp'),p=a('precip'),w=a('wind'),o=[];
+    if(t.length){const m=Math.max(...t);o.push(m<5?'Cold':m<12?'Cool':m<20?'Mild':m<26?'Warm':'Hot')}
+    if(p.length){const x=p.reduce((n,v)=>n+v,0);o.push(x<.2?'dry':x<2?'light rain':'wet')}
+    if(w.length){const m=Math.max(...w);o.push(m<12?'calm':m<29?'breezy':m<50?'windy':'very windy')}
+    const r=o.join(', ');return r&&r[0].toUpperCase()+r.slice(1);
   }
   const escSm=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
   function smDraw(){
@@ -3191,28 +3170,27 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
     if(!box){box=document.createElement('div');box.id='smx';btn=document.createElement('button');btn.id='smb';btn.type='button';$('graphs').before(box);$('graphs').after(btn);
       btn.onclick=()=>{S.simple=!S.simple;saveSettings();smDraw();if(!S.simple)drawAll()};
       box.onchange=e=>{S.act=e.target.value;saveSettings();smDraw()};
-      box.onclick=e=>{if(e.target.closest('[data-warn]'))$('nnWarn').click()}}
+      box.onclick=e=>{const w=e.target.closest('[data-warn]');if(w){e.stopPropagation();smEdit(+w.dataset.warn,S.act)}else if(e.target.closest('.smedit')){e.stopPropagation();smEdit(1,S.act)}}}
     document.body.classList.toggle('smode',!!S.simple);btn.textContent=S.simple?'Full information':'Simple mode';if(!S.simple)return;
     const P=[[S.loc1,S.data1,'Me'],[S.loc2,S.data2,'Them']],D=P.map(p=>p[1]&&sliceData(p[1],S.hours));
     const nums=(d,k,f=v=>v)=>d&&d[k]?d[k].filter(v=>v!=null&&isFinite(v)).map(v=>f(+v)):[];
     const hi=a=>a.length?Math.max(...a):null,lo=a=>a.length?Math.min(...a):null;
     const T=v=>S.tempUnit==='F'?v*1.8+32:v,W=v=>S.speedUnit==='mph'?v*.621371:v,V=v=>v/1000*(S.speedUnit==='mph'?.621371:1),r=Math.round;
     const vu=S.speedUnit==='mph'?' mi':' km',su=S.speedUnit==='mph'?' mph':' km/h';
-    const band=(title,sets,min,max,fixed)=>'<h4>'+title+'</h4><div class="smband'+(fixed?' fx':'')+'">'+sets.map((s,c)=>{
-      if(!D[c])return'<i class="p'+c+'" style="top:40px">No data</i>';
-      const list=s.filter(x=>x[0]!=null).map(x=>({y:x[3]!=null?x[3]:(fixed?22:0)+(1-(x[0]-min)/((max-min)||1))*(fixed?78:112),t:x[1],col:x[2]})).sort((a,b)=>a.y-b.y);
-      list.forEach((p,i)=>{if(i)p.y=Math.max(p.y,list[i-1].y+22)});
-      for(let i=list.length-1,cap=130;i>=0;i--){list[i].y=Math.min(list[i].y,cap);cap=list[i].y-22}
-      return list.length?list.map(p=>'<i class="p'+c+'" style="top:'+p.y+'px;color:'+p.col+'">'+p.t+'</i>').join(''):'<i class="p'+c+'" style="top:40px">No data</i>'}).join('')+'</div>';
+    const band=(title,sets)=>'<h4>'+title+'</h4><div class="smrow">'+sets.map((rows,c)=>{
+      const h=D[c]?rows.map(row=>row.filter(x=>x[0]!=null).map(x=>'<i style="color:'+x[2]+'">'+x[1]+'</i>').join('')).filter(Boolean).map(x=>'<p>'+x+'</p>').join(''):'';
+      return'<div>'+(h||'<p><i style="color:#aaa">No data</i></p>')+'</div>'}).join('')+'</div>';
     const temps=D.map(d=>nums(d,'temp',T)),feels=D.map(d=>nums(d,'feels',T)),all=[...temps,...feels].flat();
     const wind=D.map(d=>nums(d,'wind',W)),gust=D.map(d=>nums(d,'gust',W)),vis=D.map(d=>nums(d,'vis',V));
     const pair=(v,f)=>v==null?[null]:f(v);
-    box.innerHTML='<h3>Simple mode – dual location</h3><select aria-label="Activity"><option value="">My warnings</option>'+Object.entries(ACT()).map(([k,n])=>'<option value="'+k+'"'+(S.act===k?' selected':'')+'>'+n+'</option>').join('')+'</select>'
-      +'<div class="smcols">'+P.map(([l,d,who])=>'<div><b>'+who+'</b><span>'+(l?escSm(l.nick||l.name):'Not set')+'</span>'+(l&&d?smVerdict(l,d):'')+'</div>').join('')+'</div>'
-      +band('Temperature',D.map((d,c)=>[pair(hi(temps[c]),v=>[v,'High '+r(v)+'°','#ff6b5a']),pair(lo(temps[c]),v=>[v,'Low '+r(v)+'°','#ff6b5a']),pair(lo(feels[c]),v=>[v,'Feels low '+r(v)+'°','#f09a45'])]),lo(all),hi(all))
-      +band('Rain',D.map(d=>{const mm=nums(d,'precip');return[pair(mm.length?mm.reduce((a,b)=>a+b,0):null,v=>[v,'Total '+v.toFixed(1)+' mm','#5aa9ee',0]),pair(hi(nums(d,'rainProb')),v=>[v,'Rain high '+r(v)+'%','#5aa9ee']),pair(hi(nums(d,'humidity')),v=>[v,'Humid high '+r(v)+'%','#55cc99']),pair(hi(mm),v=>[v,'Peak '+v.toFixed(1)+' mm/h','#5aa9ee',130])]}),0,100,1)
-      +band('Wind',D.map((d,c)=>[pair(hi(gust[c]),v=>[v,'Gust high '+r(v)+su,'#aaa']),pair(hi(wind[c]),v=>[v,'Wind high '+r(v)+su,'#fff']),pair(lo(wind[c]),v=>[v,'Wind low '+r(v)+su,'#fff'])]),0,hi([...wind,...gust].flat()))
-      +band('Visibility',D.map((d,c)=>[pair(lo(vis[c]),v=>[v,'Lowest '+(v<10?v.toFixed(1):r(v))+vu,'#3ddc84'])]),0,hi(vis.flat()));
+    const names=ACT(),opts=ACT_GROUPS.map(([g,ks])=>'<optgroup label="'+g+'">'+ks.map(k=>'<option value="'+k+'"'+(S.act===k?' selected':'')+'>'+names[k]+'</option>').join('')+'</optgroup>').join('');
+    box.innerHTML='<h3>Simple mode – dual location</h3><select aria-label="Activity"><option value="">My warnings</option>'+opts+'</select>'
+      +(S.act?'<button type="button" class="smedit">Edit '+names[S.act]+' warnings</button>':'')
+      +'<div class="smcols">'+P.map(([l,d,who],c)=>'<div><b>'+who+'</b><span>'+(l?escSm(l.nick||l.name):'Not set')+'</span><em class="smsum">'+smSummary(D[c])+'</em>'+(l&&d?smVerdict(l,d):'')+'</div>').join('')+'</div>'
+      +band('Temperature',D.map((d,c)=>[[pair(hi(temps[c]),v=>[v,'High '+r(v)+'°','#ff6b5a']),pair(lo(temps[c]),v=>[v,'Low '+r(v)+'°','#ff6b5a'])],[pair(lo(feels[c]),v=>[v,'Feels low '+r(v)+'°','#f09a45'])]]))
+      +band('Rain (mm)',D.map(d=>{const mm=nums(d,'precip');return[[pair(mm.length?mm.reduce((a,b)=>a+b,0):null,v=>[v,'Total '+v.toFixed(1),'#5aa9ee']),pair(hi(mm),v=>[v,'Peak '+v.toFixed(1)+'/h','#5aa9ee'])],[pair(hi(nums(d,'rainProb')),v=>[v,'Rain '+r(v)+'%','#5aa9ee']),pair(hi(nums(d,'humidity')),v=>[v,'Humid '+r(v)+'%','#55cc99'])]]}))
+      +band('Wind ('+su.trim()+')',D.map((d,c)=>[[pair(hi(gust[c]),v=>[v,'Gust '+r(v),'#aaa']),pair(hi(wind[c]),v=>[v,'Wind high '+r(v),'#fff'])],[pair(lo(wind[c]),v=>[v,'Wind low '+r(v),'#fff'])]]))
+      +band('Visibility',D.map((d,c)=>[[pair(lo(vis[c]),v=>[v,'Lowest '+(v<10?v.toFixed(1):r(v))+vu,'#3ddc84'])]]));
   }
   function smSetup(){
     if(S.openSimple===undefined)S.openSimple=true;S.simple=S.openSimple;
@@ -3223,8 +3201,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
     d.onclick=e=>{const b=e.target.closest('[data-om]');if(!b)return;S.openSimple=S.simple=!!+b.dataset.om;saveSettings();show();smDraw();if(!S.simple)drawAll()};
     d.querySelector('select').onchange=e=>{e.stopPropagation();S.model=e.target.value;saveSettings();loadWeather()};
     [['Me',1,'locMe'],['Them',2,'locThem']].forEach(([n,w,id])=>{const b=document.createElement('button');b.type='button';b.className='smpick';b.textContent='▾';b.setAttribute('aria-label','Choose place for '+n);b.onclick=e=>{e.stopPropagation();openQuickLoc(w)};$(id).after(b)});
-    const sel=$('warnPresetSel');Object.entries(EXTRA).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=v[0];sel.append(o)});
-    if(!S.seenSimple){const m=document.createElement('div');m.id='smfirst';m.innerHTML='<div><b>Simple mode</b><p>Set open mode in Settings.</p><p><b>Open in simple mode:</b><br><b>On</b> = opens simple.<br><b>Off</b> = opens with full information.</p><button type="button">OK</button></div>';document.body.append(m);m.querySelector('button').onclick=()=>{S.seenSimple=true;saveSettings();m.remove()}}
+    populateAddExistingSelect();
     smDraw();
   }
 
@@ -4120,7 +4097,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
       const sun = document.createElement('button');
       sun.type = 'button';
       sun.className = 'sun-tog' + (g.daylightOnly ? ' on' : '');
-      sun.textContent = '';
+      sun.innerHTML = SUN_SVG;
       sun.title = g.daylightOnly ? 'Daylight only: on' : 'Daylight only: off';
       sun.setAttribute('aria-pressed', g.daylightOnly ? 'true' : 'false');
       sun.addEventListener('click', () => {
@@ -4133,6 +4110,24 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
       head.appendChild(chev);
       head.appendChild(sun);
       head.appendChild(title);
+      if (g.preset) {
+        const rst = document.createElement('button');
+        rst.type = 'button';
+        rst.className = 'rst-g';
+        rst.textContent = 'Reset';
+        rst.title = 'Reset to default settings';
+        rst.addEventListener('click', () => {
+          const d = presetGroup(g.preset);
+          g.rules = d.rules;
+          g.name = d.name;
+          g.daylightOnly = !!d.daylightOnly;
+          clearRuleForm();
+          saveSettings();
+          renderWarnGroups();
+          updateCustomUI();
+        });
+        head.appendChild(rst);
+      }
       head.appendChild(del);
       box.appendChild(head);
 
@@ -6502,7 +6497,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
         if (dirs[i] == null) continue;
         const sp = document.createElement('span');
         sp.textContent = '↑';
-        sp.style.transform = `rotate(${dirs[i]}deg)`;
+        sp.style.transform = `rotate(${dirs[i] + 180}deg)`;
         sp.style.display = 'inline-block';
         da.appendChild(sp);
       }
@@ -6832,6 +6827,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
   }
   function dismissIntro() {
     S.introSeen = true;
+    S.seenSimple = true;
     saveSettings();
     const el = $('introOverlay');
     if (el) {
@@ -6842,19 +6838,20 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
   }
   function showIntroIfNeeded() {
     updateGuideHint();
-    if (S.introSeen) return;
+    if (S.introSeen && S.seenSimple) return;
     const el = $('introOverlay');
     if (!el) return;
+    if (!IS_NEW) ['introGps', 'introChoose'].forEach(id => { if ($(id)) $(id).style.display = 'none'; });
     el.classList.add('show');
     el.setAttribute('aria-hidden', 'false');
   }
   function seedLondonIfEmpty() {
-    if (S.loc1) return false;
+    if (S.loc1 || S.loc2 || (S.recent1 || []).length || (S.recent2 || []).length) return false;
     const P = (name, lat, lon, timezone) => ({ name, lat, lon, nick: null, timezone });
-    S.loc1 = P('Buckingham Palace (example)', 51.5014, -0.1419, 'Europe/London');
-    S.loc2 = S.loc2 || P('Times Square (example)', 40.758, -73.9855, 'America/New_York');
-    const more = [P('Taj Mahal (example)', 27.1751, 78.0421, 'Asia/Kolkata'), P('Mount Etna (example)', 37.751, 14.9934, 'Europe/Rome')];
-    S.recent1 = [S.loc1, ...more]; S.recent2 = [S.loc2, ...more];
+    S.loc1 = P('Buck Palace (example)', 51.5014, -0.1419, 'Europe/London');
+    S.loc2 = P('Times Square (example)', 40.758, -73.9855, 'America/New_York');
+    S.recent1 = [S.loc1, P('Taj Mahal (example)', 27.1751, 78.0421, 'Asia/Kolkata')];
+    S.recent2 = [S.loc2, P('Mount Etna (example)', 37.751, 14.9934, 'Europe/Rome')];
     S.view = 'me';
     if ($('loc1Input')) $('loc1Input').value = S.loc1.name;
     if ($('loc2Input')) $('loc2Input').value = S.loc2.name;
@@ -6946,6 +6943,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;padding:
     }
   }
   function closeExp() {
+    if (S.simple) setTimeout(smDraw);
     document.querySelectorAll('.expander').forEach(e => e.classList.remove('open'));
     document.querySelectorAll('.top-btn').forEach(b => b.classList.remove('active'));
     if (S.warnOpen) {
@@ -7209,9 +7207,7 @@ $('locMe').addEventListener('click', () => setView('me'));
     ensureWarnings();
     const items = [];
     // Presets first
-    items.push({ type: 'preset', key: 'brick', label: 'Preset · Bricklaying' });
-    items.push({ type: 'preset', key: 'sailing', label: 'Preset · Sailing' });
-    items.push({ type: 'preset', key: 'sun', label: 'Preset · Sun / skin' });
+    ACT_GROUPS.forEach(([g, ks]) => ks.forEach(k => items.push({ type: 'preset', key: k, label: g + ' · ' + ACT()[k] })));
     // All user groups from every place / pairing (and current edit list)
     const seenG = new Set();
     function pushGroup(g, where) {
@@ -7391,7 +7387,7 @@ $('locMe').addEventListener('click', () => setView('me'));
     if (!$('wrDaylightBtn') || !$('wrDaylight')) return;
     const on = !!$('wrDaylight').checked;
     $('wrDaylightBtn').classList.toggle('on', on);
-    $('wrDaylightBtn').textContent = '';
+    $('wrDaylightBtn').innerHTML = SUN_SVG;
     $('wrDaylightBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   function clearRuleForm() {
@@ -7667,7 +7663,7 @@ $('locMe').addEventListener('click', () => setView('me'));
     renderContexts();
     if ($('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
     // First open: London sample + one-time intro
-    if (!S.introSeen) {
+    if (IS_NEW) {
       seedLondonIfEmpty();
       updateLocLabel();
     }
@@ -7679,9 +7675,11 @@ $('locMe').addEventListener('click', () => setView('me'));
           S.loc1 = g;
           if ($('loc1Input')) $('loc1Input').value = g.name || '';
           if ($('nick1')) $('nick1').value = '';
+          S.view = 'me';
           pushRecent(1, g);
           updateLocLabel();
           saveSettings();
+          while (S.loading) await new Promise(r => setTimeout(r, 200));
           loadWeather();
         } catch (e) {
           openExp('loc');
