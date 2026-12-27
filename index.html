@@ -1224,7 +1224,7 @@ canvas { width: 100%; height: 100%; display: block; }
 #smx,#smb{display:none}#smb{display:block;width:calc(100% - 16px);margin:8px;padding:10px;border:2px solid #ffb300;border-radius:10px;background:none;color:inherit;font-size:15px}
 body.smode #graphs{display:none!important}body.smode #smx{display:block;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px;background:#141418;color:#fff;border-radius:12px;margin:6px}
 #smx h3{margin:0 0 6px;text-align:center;font-size:17px}#smx h4{margin:8px 0 2px;text-align:center;font-size:12px;color:#aaa;font-weight:600}#smx select{width:100%;padding:8px;font-size:15px}
-.smcols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;text-align:center}.smcols b,.smcols span{display:block}.smcols b{font-size:18px}.smcols span{font-size:12px;color:#bbb}
+.smcols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;text-align:center}.smcols>div{min-width:0}.smcols b,.smcols span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.smcols b{font-size:18px}.smcols span{font-size:12px;color:#bbb}
 .smv{display:block;width:100%;margin-top:4px;padding:6px 4px;border-radius:8px;border:1px solid #777;background:none;color:#fff;font-size:13px;font-weight:700}.smv small{display:block;font-weight:400}.smv.ok{border-color:#3ddc84}.smv.bad{background:#ffb300;color:#111}
 .smrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.smrow>div{display:flex;flex-direction:column;gap:3px;min-width:0}.smrow p{display:flex;justify-content:center;flex-wrap:wrap;gap:3px}.smrow i{font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;border:1.5px solid;border-radius:9px;padding:0 5px;line-height:17px}.smrow>div+div i{border-style:dotted;border-width:2px}.smsum{display:block;font-size:13px;margin-top:2px}.smedit{display:block;margin:4px auto 0;background:none;border:0;color:#5dade2;font-size:13px;text-decoration:underline}
 #smset{display:flex;flex-direction:column;gap:6px;margin:10px 0}#smset div{display:flex;gap:6px}#smset button,#smset select{flex:1;padding:8px;border:1px solid #888;border-radius:8px;background:none;color:inherit}#smset button.on{background:#ffb300;color:#111}
@@ -1240,7 +1240,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U58 -->
+        <div class="app-name">MyWeather</div><!-- build U59 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1305,7 +1305,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U58</span>
+      <span class="app-ver" title="Build">U59</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -1603,7 +1603,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
     <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>
     <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>
     <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>
-    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>
+    <p class="guide-muted">New users see example places. Forecast is for the selected point/area — a property can differ slightly.</p>
   </div>
 
   <div class="guide-card">
@@ -1659,8 +1659,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="intro-overlay" id="introOverlay" aria-hidden="true">
     <div class="intro-card" role="dialog" aria-labelledby="introTitle">
       <h3 id="introTitle">Simple mode</h3>
-      <p>Set open mode in Settings.</p>
-      <p><b>Open in simple mode:</b><br><b>On</b> = opens simple.<br><b>Off</b> = opens with full information.</p>
+      <p>Opens as you last left it.</p>
       <div class="intro-actions">
         <button type="button" class="primary" id="introGps">Use my location</button>
         <button type="button" id="introChoose">Choose place</button>
@@ -1785,7 +1784,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
         notifyOn: !!S.notifyOn, notifyPlace: !!S.notifyPlace, notifyPairing: !!S.notifyPairing,
         contexts: S.contexts || [],
         notifiedKeys: S.notifiedKeys || {}, introSeen: !!S.introSeen, guideSeen: !!S.guideSeen,
-        openSimple: S.openSimple !== false, seenSimple: !!S.seenSimple, model: S.model || '', act: S.act || '', uvY: true
+        simple: S.simple, seenSimple: !!S.seenSimple, model: S.model || '', act: S.act || '', uvY: true
       }));
     } catch (e) {}
   }
@@ -2174,7 +2173,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
       if (o.notifiedKeys && typeof o.notifiedKeys === 'object') S.notifiedKeys = o.notifiedKeys;
       if (typeof o.introSeen === 'boolean') S.introSeen = o.introSeen;
       if (!o.uvY && S.graphColors && S.graphColors.uv === 'orange') S.graphColors.uv = 'yellow';
-      S.openSimple = o.openSimple !== false; S.seenSimple = !!o.seenSimple; if (MODELS[o.model]) S.model = o.model; S.act = typeof o.act === 'string' ? o.act : '';
+      S.simple = typeof o.simple === 'boolean' ? o.simple : o.openSimple !== false; S.seenSimple = !!o.seenSimple; if (MODELS[o.model]) S.model = o.model; S.act = typeof o.act === 'string' ? o.act : '';
       if (typeof o.guideSeen === 'boolean') S.guideSeen = o.guideSeen;
       // migrate old single-trade setting
       if (!S.warnings && o.trade === 'brick') {
@@ -2207,9 +2206,6 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
       temp: 'Temperature', order: 'Graph order (top 4 shown)',
       guide: 'Guide', extra: 'Graphs',
       orderHint: 'Main screen shows top 4 graphs<br>Selectable colours &amp; order',
-      introTitle: 'Example: London',
-      introBody1: 'Two locations, next 3/6/12/24 hrs, add your rules.',
-      introBody2: 'London is only a sample. Set your place under 📍, or use your location.',
       introGps: 'Use my location',
       introChoose: 'Choose place',
       introDismiss: 'Not now',
@@ -2299,7 +2295,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
         '    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
         '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
-        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
+        '    <p class="guide-muted">New users see example places. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -2331,8 +2327,6 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
       guide: 'Guide', extra: 'Graphiques',
       orderHint: 'L’écran principal affiche les 4 premiers graphiques<br>Couleurs et ordre réglables',
       introTitle: 'Exemple : Londres',
-      introBody1: 'Deux lieux, prochaines 3/6/12/24 h, ajoutez vos règles.',
-      introBody2: 'Londres n’est qu’un exemple. Choisissez votre lieu sous 📍, ou utilisez votre position.',
       introGps: 'Ma position',
       introChoose: 'Choisir un lieu',
       introDismiss: 'Plus tard',
@@ -2421,7 +2415,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
         '    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
         '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
-        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
+        '    <p class="guide-muted">New users see example places. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -2452,9 +2446,6 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
       temp: 'Temperatur', order: 'Grafik-Reihenfolge (obere 4)',
       guide: 'Guide', extra: 'Grafiken',
       orderHint: 'Hauptansicht zeigt die oberen 4 Diagramme<br>Farben und Reihenfolge wählbar',
-      introTitle: 'Beispiel: London',
-      introBody1: 'Zwei Orte, nächste 3/6/12/24 Std., eigene Regeln.',
-      introBody2: 'London ist nur ein Beispiel. Ort unter 📍 setzen oder Standort nutzen.',
       introGps: 'Mein Standort',
       introChoose: 'Ort wählen',
       introDismiss: 'Später',
@@ -2543,7 +2534,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
         '    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
         '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
-        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
+        '    <p class="guide-muted">New users see example places. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -2575,8 +2566,6 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
       guide: 'Guide', extra: 'Gráficos',
       orderHint: 'La pantalla principal muestra los 4 primeros gráficos<br>Colores y orden configurables',
       introTitle: 'Ejemplo: Londres',
-      introBody1: 'Dos ubicaciones, próximas 3/6/12/24 h, añade tus reglas.',
-      introBody2: 'Londres es solo un ejemplo. Elige tu lugar en 📍 o usa tu ubicación.',
       introGps: 'Mi ubicación',
       introChoose: 'Elegir lugar',
       introDismiss: 'Ahora no',
@@ -2665,7 +2654,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
         '    <p>Nicknames optional. “Show Them on graph” draws Them on the graphs.</p>\n' +
         '    <p>Recent list: tap place or nick field. <b>Pin</b> keeps one place. <b>Remove</b> deletes an entry.</p>\n' +
         '    <p>Saved pairings: name each one (unique). Stores places, hours, view, overlay, warning groups.</p>\n' +
-        '    <p class="guide-muted">First open may show London as an example only. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
+        '    <p class="guide-muted">New users see example places. Forecast is for the selected point/area — a property can differ slightly.</p>\n' +
         '  </div>\n' +
         '\n' +
         '  <div class="guide-card">\n' +
@@ -3186,19 +3175,18 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
     const names=ACT(),opts=ACT_GROUPS.map(([g,ks])=>'<optgroup label="'+g+'">'+ks.map(k=>'<option value="'+k+'"'+(S.act===k?' selected':'')+'>'+names[k]+'</option>').join('')+'</optgroup>').join('');
     box.innerHTML='<h3>Simple mode – dual location</h3><select aria-label="Activity"><option value="">My warnings</option>'+opts+'</select>'
       +(S.act?'<button type="button" class="smedit">Edit '+names[S.act]+' warnings</button>':'')
-      +'<div class="smcols">'+P.map(([l,d,who],c)=>'<div><b>'+who+'</b><span>'+(l?escSm(l.nick||l.name):'Not set')+'</span><em class="smsum">'+smSummary(D[c])+'</em>'+(l&&d?smVerdict(l,d):'')+'</div>').join('')+'</div>'
+      +'<div class="smcols">'+P.map(([l,d,who],c)=>'<div><b>'+escSm(l&&l.nick||who)+'</b>'+(P.every(p=>p[0]&&p[0].nick)?'':'<span>'+(l&&l.nick?'&nbsp;':l?escSm(l.name):'Not set')+'</span>')+'<em class="smsum">'+smSummary(D[c])+'</em>'+(l&&d?smVerdict(l,d):'')+'</div>').join('')+'</div>'
       +band('Temperature',D.map((d,c)=>[[pair(hi(temps[c]),v=>[v,'High '+r(v)+'°','#ff6b5a']),pair(lo(temps[c]),v=>[v,'Low '+r(v)+'°','#ff6b5a'])],[pair(lo(feels[c]),v=>[v,'Feels low '+r(v)+'°','#f09a45'])]]))
       +band('Rain (mm)',D.map(d=>{const mm=nums(d,'precip');return[[pair(mm.length?mm.reduce((a,b)=>a+b,0):null,v=>[v,'Total '+v.toFixed(1),'#5aa9ee']),pair(hi(mm),v=>[v,'Peak '+v.toFixed(1)+'/h','#5aa9ee'])],[pair(hi(nums(d,'rainProb')),v=>[v,'Rain '+r(v)+'%','#5aa9ee']),pair(hi(nums(d,'humidity')),v=>[v,'Humid '+r(v)+'%','#55cc99'])]]}))
-      +band('Wind ('+su.trim()+')',D.map((d,c)=>[[pair(hi(gust[c]),v=>[v,'Gust '+r(v),'#aaa']),pair(hi(wind[c]),v=>[v,'Wind high '+r(v),'#fff'])],[pair(lo(wind[c]),v=>[v,'Wind low '+r(v),'#fff'])]]))
-      +band('Visibility',D.map((d,c)=>[[pair(lo(vis[c]),v=>[v,'Lowest '+(v<10?v.toFixed(1):r(v))+vu,'#3ddc84'])]]));
+      +band('Wind ('+su.trim()+')',D.map((d,c)=>[[pair(hi(gust[c]),v=>[v,'Gust '+r(v),'#aaa'])],[pair(hi(wind[c]),v=>[v,'High '+r(v),'#fff']),pair(lo(wind[c]),v=>[v,'Low '+r(v),'#fff'])]]))
+      +band('Visibility',D.map((d,c)=>[[pair(lo(vis[c]),v=>[v,(v<10?v.toFixed(1):r(v))+'+'+vu,'#3ddc84'])]]));
   }
   function smSetup(){
-    if(S.openSimple===undefined)S.openSimple=true;S.simple=S.openSimple;
+    if(typeof S.simple!=='boolean')S.simple=true;
     const d=document.createElement('div');d.id='smset';
-    d.innerHTML='<b>Open in simple mode</b><div><button type="button" data-om="1">On</button><button type="button" data-om="0">Off</button></div><b>Weather source</b><select aria-label="Weather source">'+Object.entries(MODELS).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select><small>Some sources may lack some figures.</small>';
+    d.innerHTML='<b>Weather source</b><select aria-label="Weather source">'+Object.entries(MODELS).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select><small>Some sources may lack some figures.</small>';
     $('speedUnit').parentElement.after(d);
-    const show=()=>d.querySelectorAll('[data-om]').forEach(b=>b.classList.toggle('on',!!+b.dataset.om===S.openSimple));d.querySelector('select').value=S.model||'';show();
-    d.onclick=e=>{const b=e.target.closest('[data-om]');if(!b)return;S.openSimple=S.simple=!!+b.dataset.om;saveSettings();show();smDraw();if(!S.simple)drawAll()};
+    d.querySelector('select').value=S.model||'';
     d.querySelector('select').onchange=e=>{e.stopPropagation();S.model=e.target.value;saveSettings();loadWeather()};
     [['Me',1,'locMe'],['Them',2,'locThem']].forEach(([n,w,id])=>{const b=document.createElement('button');b.type='button';b.className='smpick';b.textContent='▾';b.setAttribute('aria-label','Choose place for '+n);b.onclick=e=>{e.stopPropagation();openQuickLoc(w)};$(id).after(b)});
     populateAddExistingSelect();
@@ -6815,7 +6803,6 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
 
   // ---------- Load flow ----------
 
-  const LONDON = { lat: 51.5074, lon: -0.1278, name: 'London', nick: null, timezone: 'Europe/London' };
 
 
   function updateGuideHint() {
@@ -6845,7 +6832,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
     el.classList.add('show');
     el.setAttribute('aria-hidden', 'false');
   }
-  function seedLondonIfEmpty() {
+  function seedExamplesIfEmpty() {
     if (S.loc1 || S.loc2 || (S.recent1 || []).length || (S.recent2 || []).length) return false;
     const P = (name, lat, lon, timezone) => ({ name, lat, lon, nick: null, timezone });
     S.loc1 = P('Buck Palace (example)', 51.5014, -0.1419, 'Europe/London');
@@ -7662,9 +7649,9 @@ $('locMe').addEventListener('click', () => setView('me'));
     ensureContexts();
     renderContexts();
     if ($('notifyOn')) $('notifyOn').checked = !!S.notifyOn;
-    // First open: London sample + one-time intro
+    // First open: Example places + one-time intro
     if (IS_NEW) {
-      seedLondonIfEmpty();
+      seedExamplesIfEmpty();
       updateLocLabel();
     }
     if ($('introGps')) {
