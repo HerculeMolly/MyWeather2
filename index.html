@@ -1233,6 +1233,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;flex:1;m
 #introOverlay{z-index:2000}#introOverlay .intro-card{border:2px solid #ffb300}
 .sun-tog,.sun-tog-inline{color:#9a9aa0;display:inline-flex;align-items:center;justify-content:center}.sun-tog.on,.sun-tog-inline.on{color:#f5c518}.sun-tog svg,.sun-tog-inline svg{width:24px;height:24px;flex:none}
 body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:4px 6px}body.smode #smb{margin:4px 8px;padding:8px}#smx h3{margin:0 0 3px;font-size:15px}#smx h4{margin:3px 0 1px}body.smode #smx select{padding:4px}.smcols{margin-top:2px}.smcols b{font-size:16px}.smcols em.smsum{margin:0}.smv{margin-top:2px;padding:2px 4px}.smrow>div{gap:2px}.smrow p{gap:2px}.smrow i{padding:0 4px;line-height:16px}
+@media(max-width:389px){#smx .smrow i{font-size:11px;padding:0 2px}.smmid{font-size:11px;min-width:46px}.smgap{font-size:8px}}.smsel{position:relative;display:flex;justify-content:center;align-items:center;gap:8px;background:#fff;color:#111;border-radius:6px;padding:5px;font-size:15px}.smsel svg{width:10px;height:14px}#smx .smsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0}.smv.none,.smv.ok{cursor:default}.smv.none{color:#999;border-color:#666;font-weight:400}.smcols>div+div .smv{border-style:dotted;border-width:2px}#smx .smsec{margin-top:8px}#smx .smrow{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:center;margin-top:3px}#smx .smrow>div{display:block}#smx .smrow>div+div i{border-style:solid;border-width:1.5px}#smx .smrow>div:last-child i{border-style:dotted;border-width:2px}#smx .smrow i{font-weight:400}#smx .smrow i b{font-weight:800}.smgap{visibility:hidden}.smarr{width:11px;height:11px;margin:0 4px;vertical-align:-1px}.smmid{display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;color:#ddd;white-space:nowrap;min-width:52px}.smic{display:inline-flex}.smic svg{width:17px;height:17px}.smmid em{font-style:normal;color:#55cc99}#exp-custom.lite>p:not(#warnEditHint),#exp-custom.lite .warn-sum-label,#exp-custom.lite #warnSumPair,#exp-custom.lite #warnScopeRow,#exp-custom.lite:not(.offhint) .warn-global-box{display:none}
 </style>
 </head>
 <body>
@@ -1240,7 +1241,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U59 -->
+        <div class="app-name">MyWeather</div><!-- build U60 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1305,7 +1306,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U59</span>
+      <span class="app-ver" title="Build">U60</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -3133,7 +3134,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   const ACT=()=>Object.assign({brick:'Bricklaying',sailing:'Sailing',sun:'Sun / skin'},Object.fromEntries(Object.entries(EXTRA).map(([k,v])=>[k,v[0]])));
   function smVerdict(loc,data){
     let groups;if(S.act)groups=[actGroup(S.act)];else{ensureWarnings();groups=S.warnings.master?groupsForPlace(loc):[]}
-    if(!groups.some(g=>g&&g.enabled&&(g.rules||[]).some(r=>r.enabled)))return'<button type="button" class="smv" data-warn="'+(loc===S.loc2?2:1)+'">No warnings set<small>Tap to set</small></button>';
+    if(!groups.some(g=>g&&g.enabled&&(g.rules||[]).some(r=>r.enabled)))return'<div class="smv none">No warnings set</div>';
     const m=S.warnings.master;S.warnings.master=true;const res=evalWarnings(data,groups);S.warnings.master=m;const i=res.items[0];
     return i?'<div class="smv bad">⚠ '+escSm(i.label)+'<small>'+escSm(i.whenLabel||'')+'</small></div>':'<div class="smv ok">✓ Good<small>next '+S.hours+' h</small></div>';
   }
@@ -3145,6 +3146,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
     S.view=who===2&&S.loc2?'them':'me';S.warnings.editScope='place';bindWarnEditList();
     if(key){S.view='me';bindWarnEditList();let g=S.warnings.groups.find(x=>x.preset===key);if(!g){g=presetGroup(key);S.warnings.groups.push(g)}g.enabled=true;g.collapsed=false;saveSettings()}
     updateLocLabel();updateCustomUI();populateAddExistingSelect();openExp('custom');
+    const x=$('exp-custom');x.classList.add('lite');x.classList.toggle('offhint',!S.warnings.master&&!!S.warnings.groups.length);
   }
   function smSummary(d){
     if(!d)return'';const a=k=>(d[k]||[]).filter(v=>v!=null&&isFinite(v)).map(Number),t=a('temp'),p=a('precip'),w=a('wind'),o=[];
@@ -3154,33 +3156,62 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
     const r=o.join(', ');return r&&r[0].toUpperCase()+r.slice(1);
   }
   const escSm=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+  function graphIconSet(stroke, sw) {
+    return {
+      // Vertical thermometer
+      temp: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round" d="M7.1 1.6h1.8c.45 0 .8.35.8.8v6.9a2.3 2.3 0 1 1-3.4 0V2.4c0-.45.35-.8.8-.8z"/><path fill="#e74c3c" d="M7.45 8.3h1.1v3a1.05 1.05 0 1 1-1.1 0v-3z"/><circle cx="8" cy="12.05" r="1.35" fill="#e74c3c"/></svg>',
+      // Plain thin umbrella only (no drops, no ?)
+      rain: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round" d="M2.8 8.1c0-2.9 2.3-5.2 5.2-5.2s5.2 2.3 5.2 5.2"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round" d="M2.8 8.1h10.4"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M8 8.1v5.4"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M8 13.5c-.9 0-1.4-.5-1.4-1.2"/></svg>',
+      // Thin wind swirls (like reference)
+      wind: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M1.6 5.1h7.4c1.35 0 2.4.85 2.4 2 0 1.1-.95 1.95-2.15 1.95"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M1.6 8.05h5.6c1 0 1.75.7 1.75 1.55S8.2 11.15 7.2 11.15"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M1.6 11h3.8"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M11.4 4.4c.55-.55 1.35-.85 2.15-.7.7.15 1.2.7 1.2 1.4 0 .75-.55 1.35-1.3 1.45"/></svg>',
+      // Eye + triangle + rays (matched to reference)
+      vis: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round" d="M1.5 8L7.2 4.4h0c.25-.15.55-.15.8 0L13.6 8 8 12.8c-.25.2-.6.2-.85 0L1.5 8z"/><ellipse cx="8.2" cy="8" rx="2.15" ry="2.4" fill="none" stroke="'+stroke+'" stroke-width="'+sw+'"/><circle cx="8.2" cy="8" r="0.85" fill="'+stroke+'"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M12.7 5.1l1.35-1.1M13.55 8H15M12.7 10.9l1.35 1.1"/></svg>',
+      pressure: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" d="M3.1 5.3c2.1-1.1 7.7-1.1 9.8 0M3.1 8c2.1-1 7.7-1 9.8 0M3.1 10.7c2.1-1 7.7-1 9.8 0"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M8 2.3v2.5M8 11.2v2.5"/><path fill="'+stroke+'" d="M8 2.3l-1.1 1.5h2.2L8 2.3zm0 11.4l1.1-1.5H6.9L8 13.7z"/></svg>',
+      uv: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.15" fill="none" stroke="'+stroke+'" stroke-width="'+sw+'"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M8 1.7v1.7M8 12.6v1.7M1.7 8h1.7M12.6 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/></svg>',
+      aq: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M2.6 10.4c1.15-2.1 2.9-3.15 5.4-3.15s4.25 1.05 5.4 3.15"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M4.1 12.1c.85-1.4 2-2.1 3.9-2.1s3.05.7 3.9 2.1"/><circle cx="6.3" cy="6.3" r="0.85" fill="'+stroke+'"/><circle cx="9.7" cy="5.5" r="0.7" fill="'+stroke+'"/></svg>',
+      pollen: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" d="M8 13.1V7.6"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round" d="M8 8.1c-2.1 0-3.45-1.5-3.45-3.25S6.6 2.1 8 3.45C9.4 2.1 11.45 2.85 11.45 4.85S10.1 8.1 8 8.1z"/><circle cx="5.9" cy="5.25" r="0.6" fill="'+stroke+'"/><circle cx="10.1" cy="5.55" r="0.6" fill="'+stroke+'"/></svg>'
+    };
+  }
   function smDraw(){
     let box=$('smx'),btn=$('smb');
     if(!box){box=document.createElement('div');box.id='smx';btn=document.createElement('button');btn.id='smb';btn.type='button';$('graphs').before(box);$('graphs').after(btn);
       btn.onclick=()=>{S.simple=!S.simple;saveSettings();smDraw();if(!S.simple)drawAll()};
-      box.onchange=e=>{S.act=e.target.value;saveSettings();smDraw()};
-      box.onclick=e=>{const w=e.target.closest('[data-warn]');if(w){e.stopPropagation();smEdit(+w.dataset.warn,S.act)}else if(e.target.closest('.smedit')){e.stopPropagation();smEdit(1,S.act)}}}
+      box.onchange=e=>{const v=e.target.value;S.act=v==='custom'?'':v;saveSettings();smDraw();if(v==='custom')smEdit(1,'')};
+      box.onclick=e=>{if(e.target.closest('.smedit')){e.stopPropagation();smEdit(1,S.act)}}}
     document.body.classList.toggle('smode',!!S.simple);btn.textContent=S.simple?'Full information':'Simple mode';if(!S.simple)return;
     const P=[[S.loc1,S.data1,'Me'],[S.loc2,S.data2,'Them']],D=P.map(p=>p[1]&&sliceData(p[1],S.hours));
     const nums=(d,k,f=v=>v)=>d&&d[k]?d[k].filter(v=>v!=null&&isFinite(v)).map(v=>f(+v)):[];
     const hi=a=>a.length?Math.max(...a):null,lo=a=>a.length?Math.min(...a):null;
     const T=v=>S.tempUnit==='F'?v*1.8+32:v,W=v=>S.speedUnit==='mph'?v*.621371:v,V=v=>v/1000*(S.speedUnit==='mph'?.621371:1),r=Math.round;
     const vu=S.speedUnit==='mph'?' mi':' km',su=S.speedUnit==='mph'?' mph':' km/h';
-    const band=(title,sets)=>'<h4>'+title+'</h4><div class="smrow">'+sets.map((rows,c)=>{
-      const h=D[c]?rows.map(row=>row.filter(x=>x[0]!=null).map(x=>'<i style="color:'+x[2]+'">'+x[1]+'</i>').join('')).filter(Boolean).map(x=>'<p>'+x+'</p>').join(''):'';
-      return'<div>'+(h||'<p><i style="color:#aaa">No data</i></p>')+'</div>'}).join('')+'</div>';
-    const temps=D.map(d=>nums(d,'temp',T)),feels=D.map(d=>nums(d,'feels',T)),all=[...temps,...feels].flat();
-    const wind=D.map(d=>nums(d,'wind',W)),gust=D.map(d=>nums(d,'gust',W)),vis=D.map(d=>nums(d,'vis',V));
-    const pair=(v,f)=>v==null?[null]:f(v);
+    const temps=D.map(d=>nums(d,'temp',T)),wind=D.map(d=>nums(d,'wind',W)),gust=D.map(d=>nums(d,'gust',W)),vis=D.map(d=>nums(d,'vis',V));
     const names=ACT(),opts=ACT_GROUPS.map(([g,ks])=>'<optgroup label="'+g+'">'+ks.map(k=>'<option value="'+k+'"'+(S.act===k?' selected':'')+'>'+names[k]+'</option>').join('')+'</optgroup>').join('');
-    box.innerHTML='<h3>Simple mode – dual location</h3><select aria-label="Activity"><option value="">My warnings</option>'+opts+'</select>'
+    const I=graphIconSet('#c8c8d0','1.15'),ic=k=>'<span class="smic">'+I[k]+'</span>';
+    const drop='<span class="smic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2C6 5.2 4.2 7.4 4.2 9.8a3.8 3.8 0 0 0 7.600 0C11.8 7.400 10 5.2 8 2z" fill="none" stroke="#5aa9ee" stroke-width="1.3"/></svg></span>';
+    const num=v=>'<b>'+v+'</b>';
+    /* High and low in time order, joined by a sloping arrow */
+    const span=(a,u)=>{if(!a.length)return null;const h=Math.max(...a),l=Math.min(...a),ih=a.indexOf(h),il=a.indexOf(l),first=il<=ih?l:h,last=il<=ih?h:l,dir=r(first)===r(last)?0:il<ih?1:-1;
+      const path=dir>0?'M3 13L13 3M6 3h7v7':dir<0?'M3 3l10 10M6 13h7V6':'M2 8h12M10 4l4 4-4 4';
+      return num(r(first))+u+'<svg class="smarr" viewBox="0 0 16 16" role="img" aria-label="'+(dir>0?'rising to':dir<0?'falling to':'steady')+'"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2"/></svg>'+num(r(last))+u};
+    const feelsLike=d=>{let best=null;(d&&d.temp||[]).forEach((t,i)=>{const f=d.feels&&d.feels[i];if(t==null||f==null)return;const x=T(+f)-T(+t);if(best===null||Math.abs(x)>Math.abs(best))best=x});
+      if(best===null)return null;const n=r(Math.abs(best));return'Feels like '+(n?(best>0?'▲':'▼')+' ':'')+num(n)+'°'};
+    const rain=d=>{const mm=nums(d,'precip');if(!mm.length)return null;const f=v=>{const t=v.toFixed(1);return +t?num(t):t};
+      return f(Math.max(...mm))+'mm/h<span class="smgap">mm</span>'+f(mm.reduce((a,b)=>a+b,0))+'mm/'+S.hours+'h'};
+    const pct=(d,k)=>{const a=nums(d,k);return a.length?num(r(Math.max(...a)))+'%':null};
+    const pills=(c,list)=>{const h=D[c]?list.filter(x=>x[0]!=null).map(x=>'<i style="color:'+x[1]+'">'+x[0]+'</i>').join(''):'';return'<p>'+(h||'<i style="color:#aaa">No data</i>')+'</p>'};
+    const row=(mid,f)=>'<div class="smrow"><div>'+pills(0,f(D[0],0))+'</div><span class="smmid">'+mid+'</span><div>'+pills(1,f(D[1],1))+'</div></div>';
+    box.innerHTML='<h3>Simple mode – dual location</h3><label class="smsel"><span>'+(S.act?names[S.act]:'My warnings')+'</span><svg viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><select aria-label="Activity"><option value="">My warnings</option><option value="custom">Custom rule</option>'+opts+'</select></label>'
       +(S.act?'<button type="button" class="smedit">Edit '+names[S.act]+' warnings</button>':'')
       +'<div class="smcols">'+P.map(([l,d,who],c)=>'<div><b>'+escSm(l&&l.nick||who)+'</b>'+(P.every(p=>p[0]&&p[0].nick)?'':'<span>'+(l&&l.nick?'&nbsp;':l?escSm(l.name):'Not set')+'</span>')+'<em class="smsum">'+smSummary(D[c])+'</em>'+(l&&d?smVerdict(l,d):'')+'</div>').join('')+'</div>'
-      +band('Temperature',D.map((d,c)=>[[pair(hi(temps[c]),v=>[v,'High '+r(v)+'°','#ff6b5a']),pair(lo(temps[c]),v=>[v,'Low '+r(v)+'°','#ff6b5a'])],[pair(lo(feels[c]),v=>[v,'Feels low '+r(v)+'°','#f09a45'])]]))
-      +band('Rain (mm)',D.map(d=>{const mm=nums(d,'precip');return[[pair(mm.length?mm.reduce((a,b)=>a+b,0):null,v=>[v,'Total '+v.toFixed(1),'#5aa9ee']),pair(hi(mm),v=>[v,'Peak '+v.toFixed(1)+'/h','#5aa9ee'])],[pair(hi(nums(d,'rainProb')),v=>[v,'Rain '+r(v)+'%','#5aa9ee']),pair(hi(nums(d,'humidity')),v=>[v,'Humid '+r(v)+'%','#55cc99'])]]}))
-      +band('Wind ('+su.trim()+')',D.map((d,c)=>[[pair(hi(gust[c]),v=>[v,'Gust '+r(v),'#aaa'])],[pair(hi(wind[c]),v=>[v,'High '+r(v),'#fff']),pair(lo(wind[c]),v=>[v,'Low '+r(v),'#fff'])]]))
-      +band('Visibility',D.map((d,c)=>[[pair(lo(vis[c]),v=>[v,(v<10?v.toFixed(1):r(v))+'+'+vu,'#3ddc84'])]]));
+      +'<div class="smsec">'+row(ic('temp')+'<b>°'+S.tempUnit+'</b>',(d,c)=>[[span(temps[c],'°'),'#ff6b5a']])
+        +row('',d=>[[feelsLike(d),'#f09a45']])+'</div>'
+      +'<div class="smsec">'+row(ic('rain')+'<b>mm</b>',d=>[[rain(d),'#5aa9ee']])
+        +row(drop+'% <em>Humid</em>',d=>[[pct(d,'rainProb'),'#5aa9ee'],[pct(d,'humidity'),'#55cc99']])+'</div>'
+      +'<div class="smsec">'+row(ic('wind')+'<b>'+S.speedUnit+'</b>',(d,c)=>[[gust[c].length?'gust '+num(r(Math.max(...gust[c]))):null,'#aaa']])
+        +row('',(d,c)=>[[span(wind[c],''),'#fff']])+'</div>'
+      +'<div class="smsec">'+row(ic('vis')+'<b>'+vu.trim()+'</b>',(d,c)=>{const v=vis[c].length?Math.min(...vis[c]):null;return[[v==null?null:num(v<10?v.toFixed(1):r(v))+'+','#3ddc84']]})+'</div>';
   }
+
   function smSetup(){
     if(typeof S.simple!=='boolean')S.simple=true;
     const d=document.createElement('div');d.id='smset';
@@ -6131,20 +6162,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
     const iu = $('iu-' + key);
     const stroke = '#c8c8d0';
     const sw = '1.05'; // thinner strokes read clearer at 16px on phones
-    const graphIcons = {
-      // Vertical thermometer
-      temp: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round" d="M7.1 1.6h1.8c.45 0 .8.35.8.8v6.9a2.3 2.3 0 1 1-3.4 0V2.4c0-.45.35-.8.8-.8z"/><path fill="#e74c3c" d="M7.45 8.3h1.1v3a1.05 1.05 0 1 1-1.1 0v-3z"/><circle cx="8" cy="12.05" r="1.35" fill="#e74c3c"/></svg>',
-      // Plain thin umbrella only (no drops, no ?)
-      rain: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round" d="M2.8 8.1c0-2.9 2.3-5.2 5.2-5.2s5.2 2.3 5.2 5.2"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round" d="M2.8 8.1h10.4"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M8 8.1v5.4"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M8 13.5c-.9 0-1.4-.5-1.4-1.2"/></svg>',
-      // Thin wind swirls (like reference)
-      wind: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M1.6 5.1h7.4c1.35 0 2.4.85 2.4 2 0 1.1-.95 1.95-2.15 1.95"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M1.6 8.05h5.6c1 0 1.75.7 1.75 1.55S8.2 11.15 7.2 11.15"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M1.6 11h3.8"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M11.4 4.4c.55-.55 1.35-.85 2.15-.7.7.15 1.2.7 1.2 1.4 0 .75-.55 1.35-1.3 1.45"/></svg>',
-      // Eye + triangle + rays (matched to reference)
-      vis: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round" d="M1.5 8L7.2 4.4h0c.25-.15.55-.15.8 0L13.6 8 8 12.8c-.25.2-.6.2-.85 0L1.5 8z"/><ellipse cx="8.2" cy="8" rx="2.15" ry="2.4" fill="none" stroke="'+stroke+'" stroke-width="'+sw+'"/><circle cx="8.2" cy="8" r="0.85" fill="'+stroke+'"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M12.7 5.1l1.35-1.1M13.55 8H15M12.7 10.9l1.35 1.1"/></svg>',
-      pressure: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" d="M3.1 5.3c2.1-1.1 7.7-1.1 9.8 0M3.1 8c2.1-1 7.7-1 9.8 0M3.1 10.7c2.1-1 7.7-1 9.8 0"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M8 2.3v2.5M8 11.2v2.5"/><path fill="'+stroke+'" d="M8 2.3l-1.1 1.5h2.2L8 2.3zm0 11.4l1.1-1.5H6.9L8 13.7z"/></svg>',
-      uv: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.15" fill="none" stroke="'+stroke+'" stroke-width="'+sw+'"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M8 1.7v1.7M8 12.6v1.7M1.7 8h1.7M12.6 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/></svg>',
-      aq: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M2.6 10.4c1.15-2.1 2.9-3.15 5.4-3.15s4.25 1.05 5.4 3.15"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linecap="round" d="M4.1 12.1c.85-1.4 2-2.1 3.9-2.1s3.05.7 3.9 2.1"/><circle cx="6.3" cy="6.3" r="0.85" fill="'+stroke+'"/><circle cx="9.7" cy="5.5" r="0.7" fill="'+stroke+'"/></svg>',
-      pollen: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" d="M8 13.1V7.6"/><path fill="none" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round" d="M8 8.1c-2.1 0-3.45-1.5-3.45-3.25S6.6 2.1 8 3.45C9.4 2.1 11.45 2.85 11.45 4.85S10.1 8.1 8 8.1z"/><circle cx="5.9" cy="5.25" r="0.6" fill="'+stroke+'"/><circle cx="10.1" cy="5.55" r="0.6" fill="'+stroke+'"/></svg>'
-    };
+    const graphIcons = graphIconSet(stroke, sw);
     let unit = '';
     if (key === 'temp') unit = S.tempUnit === 'C' ? '°C' : '°F';
     else if (key === 'rain') unit = '%';
@@ -6930,6 +6948,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
     }
   }
   function closeExp() {
+    $('exp-custom').classList.remove('lite', 'offhint');
     if (S.simple) setTimeout(smDraw);
     document.querySelectorAll('.expander').forEach(e => e.classList.remove('open'));
     document.querySelectorAll('.top-btn').forEach(b => b.classList.remove('active'));
