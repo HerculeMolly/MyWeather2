@@ -1234,6 +1234,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;flex:1;m
 .sun-tog,.sun-tog-inline{color:#9a9aa0;display:inline-flex;align-items:center;justify-content:center}.sun-tog.on,.sun-tog-inline.on{color:#f5c518}.sun-tog svg,.sun-tog-inline svg{width:24px;height:24px;flex:none}
 body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:4px 6px}body.smode #smb{margin:4px 8px;padding:8px}#smx h3{margin:0 0 3px;font-size:15px}#smx h4{margin:3px 0 1px}body.smode #smx select{padding:4px}.smcols{margin-top:2px}.smcols b{font-size:16px}.smcols em.smsum{margin:0}.smv{margin-top:2px;padding:2px 4px}.smrow>div{gap:2px}.smrow p{gap:2px}.smrow i{padding:0 4px;line-height:16px}
 @media(max-width:389px){#smx .smrow i{font-size:11px;padding:0 2px}.smmid{font-size:11px;min-width:46px}.smgap{font-size:8px}}.smsel{position:relative;display:flex;justify-content:center;align-items:center;gap:8px;background:#fff;color:#111;border-radius:6px;padding:5px;font-size:15px}.smsel svg{width:10px;height:14px}#smx .smsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0}.smv.none,.smv.ok{cursor:default}.smv.none{color:#999;border-color:#666;font-weight:400}.smcols>div+div .smv{border-style:dotted;border-width:2px}#smx .smsec{margin-top:8px}#smx .smrow{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:center;margin-top:3px}#smx .smrow>div{display:block}#smx .smrow>div+div i{border-style:solid;border-width:1.5px}#smx .smrow>div:last-child i{border-style:dotted;border-width:2px}#smx .smrow i{font-weight:400}#smx .smrow i b{font-weight:800}.smgap{visibility:hidden}.smarr{width:11px;height:11px;margin:0 4px;vertical-align:-1px}.smmid{display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;color:#ddd;white-space:nowrap;min-width:52px}.smic{display:inline-flex}.smic svg{width:17px;height:17px}.smmid em{font-style:normal;color:#55cc99}#exp-custom.lite>p:not(#warnEditHint),#exp-custom.lite .warn-sum-label,#exp-custom.lite #warnSumPair,#exp-custom.lite #warnScopeRow,#exp-custom.lite:not(.offhint) .warn-global-box{display:none}
+#smx .smrow p{flex-wrap:nowrap;gap:5px}#smx .smrow i{display:inline-block;box-sizing:border-box;min-width:58px;padding:0 9px;text-align:center;border-radius:11px}@media(max-width:389px){#smx .smrow p{gap:4px}#smx .smrow i{min-width:52px;padding:0 7px}}
 </style>
 </head>
 <body>
@@ -1241,7 +1242,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U60 -->
+        <div class="app-name">MyWeather</div><!-- build U61 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1306,7 +1307,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U60</span>
+      <span class="app-ver" title="Build">U61</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -3210,8 +3211,16 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
       +'<div class="smsec">'+row(ic('wind')+'<b>'+S.speedUnit+'</b>',(d,c)=>[[gust[c].length?'gust '+num(r(Math.max(...gust[c]))):null,'#aaa']])
         +row('',(d,c)=>[[span(wind[c],''),'#fff']])+'</div>'
       +'<div class="smsec">'+row(ic('vis')+'<b>'+vu.trim()+'</b>',(d,c)=>{const v=vis[c].length?Math.min(...vis[c]):null;return[[v==null?null:num(v<10?v.toFixed(1):r(v))+'+','#3ddc84']]})+'</div>';
+    smFit();
   }
-
+  function smFit(){
+    document.querySelectorAll('#smx .smrow p').forEach(p=>{const pills=[...p.children],room=p.parentElement.clientWidth;
+      let size=parseFloat(pills[0]&&getComputedStyle(pills[0]).fontSize),pad=pills[0]&&parseFloat(getComputedStyle(pills[0]).paddingLeft);
+      pills.forEach(i=>i.style.flex="none");const wide=()=>pills.reduce((n,i)=>n+i.offsetWidth,0)+(pills.length-1)*5>room;
+      while(room&&wide()&&(pad>4||size>9)){if(pad>4)pad--;else size-=.5;pills.forEach(i=>{i.style.padding='0 '+pad+'px';i.style.fontSize=size+'px';i.style.minWidth='0'})}
+    });
+  }
+  window.addEventListener('resize',()=>{if(S.simple)smDraw()});
   function smSetup(){
     if(typeof S.simple!=='boolean')S.simple=true;
     const d=document.createElement('div');d.id='smset';
