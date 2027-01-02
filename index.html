@@ -1237,6 +1237,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
 #smx .smrow p{flex-wrap:nowrap;gap:5px}#smx .smrow i{display:inline-block;box-sizing:border-box;min-width:58px;padding:0 9px;text-align:center;border-radius:11px}@media(max-width:389px){#smx .smrow p{gap:4px}#smx .smrow i{min-width:52px;padding:0 7px}}
 #smx .smrow i{min-width:120px;padding:0 12px}#smx .smrow p i:first-child:not(:only-child),#smx .smrow p i+i{min-width:56px}#smx .smrow i.tall,#smx .smrow>div i.tall{display:inline-flex;flex-direction:column;border:0;padding:0}#smx .smrow i.tall span{display:block;padding:1px 12px;border:1.5px solid;line-height:18px}#smx .smrow i.tall span:first-child{border-bottom:0;border-radius:12px 12px 0 0}#smx .smrow i.tall span:last-child{border-top:0;border-radius:0 0 12px 12px}#smx .smrow i.tall span:only-child{border:1.5px solid;border-radius:12px}#smx .smrow>div:last-child i.tall span{border-style:dotted;border-width:2px}#smx .smrow>div:last-child i.tall span:first-child:not(:only-child){border-bottom:0}#smx .smrow>div:last-child i.tall span:last-child:not(:only-child){border-top:0}.smmid{flex-direction:row}.smmid:has(.smline){flex-direction:column;gap:0}.smline{display:flex;align-items:center;gap:3px;line-height:19px}@media(max-width:389px){#smx .smrow i{min-width:108px;padding:0 8px}#smx .smrow p i:first-child:not(:only-child),#smx .smrow p i+i{min-width:50px}#smx .smrow i.tall,#smx .smrow>div i.tall{padding:0}#smx .smrow i.tall span{padding:1px 8px}}
 #smx h3{font-weight:400}.smv.none{line-height:1.25}#smx .smsel{width:100%;border:0;font-family:inherit;cursor:pointer}#smx{position:relative}.smmenu{position:absolute;left:10px;right:10px;z-index:30;max-height:270px;overflow-y:auto;background:#fff;color:#111;border-radius:8px;box-shadow:0 6px 24px #000a;text-align:left}.smmenu[hidden]{display:none}.smmenu button{display:flex;width:100%;gap:4px;padding:10px 8px;background:none;border:0;border-bottom:1px solid #ddd;color:#111;font:inherit;font-size:15px;text-align:left}.smmenu button i{font-style:normal;width:20px;flex:none}.smmenu button.smfixed{border-bottom:3px solid #555}.smmenu em{display:block;padding:7px 8px 2px;font-size:11px;font-style:normal;color:#666;text-transform:uppercase}#smx .smrow i.rh,#smx .smrow>div:last-child i.rh{display:inline-flex;flex-direction:column;border:0;padding:0;color:#5aa9ee}.rht,.rhb>span{display:block;line-height:18px;padding:1px 10px;border:0 solid}.rht{border-width:1.5px 1.5px 0;border-radius:12px 12px 0 0}.rhb{display:flex}.rhb>span{flex:1}.rhb>span:first-child{border-width:0 0 1.5px 1.5px;border-radius:0 0 0 12px}.rhb>span:last-child{color:#55cc99;border-width:0 1.5px 1.5px 0;border-radius:0 0 12px 0}#smx .smrow>div:last-child .rht,#smx .smrow>div:last-child .rhb>span{border-style:dotted}#smx .smrow>div:last-child .rht{border-width:2px 2px 0}#smx .smrow>div:last-child .rhb>span:first-child{border-width:0 0 2px 2px}#smx .smrow>div:last-child .rhb>span:last-child{border-width:0 2px 2px 0}.sl{margin-left:3px}.locbox{display:flex;align-items:stretch;min-width:0;flex:0 1 auto;border:1.5px solid #5dade2;border-radius:9px;overflow:hidden}.locbox.them{border-style:dashed}.locbox:has(.loc-name.active){background:#1e2a36}.locbox .loc-name,.locbox .loc-name.active,.locbox .loc-name.them-slot{border:0;border-radius:0;box-shadow:none;padding:7px 7px}.locbox .smpick{flex:none;width:34px;min-height:34px;margin:0;padding:0;border:0;border-left:1.5px solid #5dade2;border-radius:0;background:none;color:var(--text);display:flex;align-items:center;justify-content:center}.locbox .smpick svg{width:20px;height:20px}
+.locbox .loc-name,.locbox .loc-name.active,.locbox .loc-name.them-slot{padding-left:5px;padding-right:5px}.locbox .smpick{width:22px;position:relative;font-size:12px;line-height:1}.locbox .smpick::before{content:'';position:absolute;top:0;bottom:0;right:0;width:34px}
 </style>
 </head>
 <body>
@@ -1244,7 +1245,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U63 -->
+        <div class="app-name">MyWeather</div><!-- build U64 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1309,7 +1310,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U63</span>
+      <span class="app-ver" title="Build">U64</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -3236,7 +3237,7 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
     $('speedUnit').parentElement.after(d);
     d.querySelector('select').value=S.model||'';
     d.querySelector('select').onchange=e=>{e.stopPropagation();S.model=e.target.value;saveSettings();loadWeather()};
-    [['Me',1,'locMe'],['Them',2,'locThem']].forEach(([n,w,id])=>{const b=document.createElement('button');b.type='button';b.className='smpick';b.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5L8 11l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';b.setAttribute('aria-label','Choose place for '+n);b.onclick=e=>{e.stopPropagation();openQuickLoc(w)};const wrap=document.createElement('span');wrap.className='locbox'+(w===2?' them':'');$(id).before(wrap);wrap.append($(id),b)});
+    [['Me',1,'locMe'],['Them',2,'locThem']].forEach(([n,w,id])=>{const b=document.createElement('button');b.type='button';b.className='smpick';b.textContent='▼';b.setAttribute('aria-label','Choose place for '+n);b.onclick=e=>{e.stopPropagation();openQuickLoc(w)};const wrap=document.createElement('span');wrap.className='locbox'+(w===2?' them':'');$(id).before(wrap);wrap.append($(id),b)});
     populateAddExistingSelect();
     smDraw();
   }
