@@ -1238,6 +1238,8 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
 #smx .smrow i{min-width:120px;padding:0 12px}#smx .smrow p i:first-child:not(:only-child),#smx .smrow p i+i{min-width:56px}#smx .smrow i.tall,#smx .smrow>div i.tall{display:inline-flex;flex-direction:column;border:0;padding:0}#smx .smrow i.tall span{display:block;padding:1px 12px;border:1.5px solid;line-height:18px}#smx .smrow i.tall span:first-child{border-bottom:0;border-radius:12px 12px 0 0}#smx .smrow i.tall span:last-child{border-top:0;border-radius:0 0 12px 12px}#smx .smrow i.tall span:only-child{border:1.5px solid;border-radius:12px}#smx .smrow>div:last-child i.tall span{border-style:dotted;border-width:2px}#smx .smrow>div:last-child i.tall span:first-child:not(:only-child){border-bottom:0}#smx .smrow>div:last-child i.tall span:last-child:not(:only-child){border-top:0}.smmid{flex-direction:row}.smmid:has(.smline){flex-direction:column;gap:0}.smline{display:flex;align-items:center;gap:3px;line-height:19px}@media(max-width:389px){#smx .smrow i{min-width:108px;padding:0 8px}#smx .smrow p i:first-child:not(:only-child),#smx .smrow p i+i{min-width:50px}#smx .smrow i.tall,#smx .smrow>div i.tall{padding:0}#smx .smrow i.tall span{padding:1px 8px}}
 #smx h3{font-weight:400}.smv.none{line-height:1.25}#smx .smsel{width:100%;border:0;font-family:inherit;cursor:pointer}#smx{position:relative}.smmenu{position:absolute;left:10px;right:10px;z-index:30;max-height:270px;overflow-y:auto;background:#fff;color:#111;border-radius:8px;box-shadow:0 6px 24px #000a;text-align:left}.smmenu[hidden]{display:none}.smmenu button{display:flex;width:100%;gap:4px;padding:10px 8px;background:none;border:0;border-bottom:1px solid #ddd;color:#111;font:inherit;font-size:15px;text-align:left}.smmenu button i{font-style:normal;width:20px;flex:none}.smmenu button.smfixed{border-bottom:3px solid #555}.smmenu em{display:block;padding:7px 8px 2px;font-size:11px;font-style:normal;color:#666;text-transform:uppercase}#smx .smrow i.rh,#smx .smrow>div:last-child i.rh{display:inline-flex;flex-direction:column;border:0;padding:0;color:#5aa9ee}.rht,.rhb>span{display:block;line-height:18px;padding:1px 10px;border:0 solid}.rht{border-width:1.5px 1.5px 0;border-radius:12px 12px 0 0}.rhb{display:flex}.rhb>span{flex:1}.rhb>span:first-child{border-width:0 0 1.5px 1.5px;border-radius:0 0 0 12px}.rhb>span:last-child{color:#55cc99;border-width:0 1.5px 1.5px 0;border-radius:0 0 12px 0}#smx .smrow>div:last-child .rht,#smx .smrow>div:last-child .rhb>span{border-style:dotted}#smx .smrow>div:last-child .rht{border-width:2px 2px 0}#smx .smrow>div:last-child .rhb>span:first-child{border-width:0 0 2px 2px}#smx .smrow>div:last-child .rhb>span:last-child{border-width:0 2px 2px 0}.sl{margin-left:3px}.locbox{display:flex;align-items:stretch;min-width:0;flex:0 1 auto;border:1.5px solid #5dade2;border-radius:9px;overflow:hidden}.locbox.them{border-style:dashed}.locbox:has(.loc-name.active){background:#1e2a36}.locbox .loc-name,.locbox .loc-name.active,.locbox .loc-name.them-slot{border:0;border-radius:0;box-shadow:none;padding:7px 7px}.locbox .smpick{flex:none;width:34px;min-height:34px;margin:0;padding:0;border:0;border-left:1.5px solid #5dade2;border-radius:0;background:none;color:var(--text);display:flex;align-items:center;justify-content:center}.locbox .smpick svg{width:20px;height:20px}
 .locbox .loc-name,.locbox .loc-name.active,.locbox .loc-name.them-slot{padding-left:5px;padding-right:5px}.locbox .smpick{width:22px;position:relative;font-size:12px;line-height:1}.locbox .smpick::before{content:'';position:absolute;top:0;bottom:0;right:0;width:34px}
+.smtop{display:flex;align-items:center;background:#fff;border-radius:6px}.smtop .smsel{flex:1;min-width:0}.smsun{flex:none;width:28px;height:28px;margin:1px 4px;padding:0;border:0;border-radius:50%;background:#222228;color:#9a9aa0;display:flex;align-items:center;justify-content:center;cursor:pointer}.smsun.on{color:#f5c518}.smsun svg{width:22px;height:22px}.smmenu .smitem{display:flex;align-items:center;border-bottom:1px solid #ddd}.smmenu .smitem button[data-act]{flex:1;border:0}.smmenu .smitem button.smsun{display:flex;width:32px;height:32px;padding:0;margin:0 6px;border:0;justify-content:center}
+.smmenu .smitem button.smsun{background:#222228;color:#9a9aa0;border-radius:50%}.smmenu .smitem button.smsun.on{color:#f5c518}.smtop .smsun{width:26px;height:26px;margin:1px 3px}.smsun svg{width:20px;height:20px}#smx .smedit{margin:0 auto;padding:0;line-height:14px;font-size:12px}#smx .smsec{margin-top:6px}
 </style>
 </head>
 <body>
@@ -1245,7 +1247,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U64 -->
+        <div class="app-name">MyWeather</div><!-- build U65 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1310,7 +1312,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U64</span>
+      <span class="app-ver" title="Build">U65</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -1626,7 +1628,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
       <span class="guide-risk medium">medium</span>
       <span class="guide-risk high">high</span>
     </div>
-    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>
+    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only. Simple mode: each activity has a sun, yellow = daylight only, grey = all hours selected.</p>
     <p>Use <b>Add existing…</b> to copy a preset or a group/rule from another place. Optional second condition is AND (e.g. wind high <b>and</b> rain chance low) so one rule fires once.</p>
     <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>
     <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>
@@ -2319,7 +2321,7 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
         '      <span class="guide-risk medium">medium</span>\n' +
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
-        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
+        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only. Simple mode: each activity has a sun, yellow = daylight only, grey = all hours selected.</p>\n' +
         '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
         '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
@@ -2439,7 +2441,7 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
         '      <span class="guide-risk medium">medium</span>\n' +
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
-        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
+        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only. Simple mode: each activity has a sun, yellow = daylight only, grey = all hours selected.</p>\n' +
         '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
         '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
@@ -2558,7 +2560,7 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
         '      <span class="guide-risk medium">medium</span>\n' +
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
-        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
+        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only. Simple mode: each activity has a sun, yellow = daylight only, grey = all hours selected.</p>\n' +
         '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
         '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
@@ -2678,7 +2680,7 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
         '      <span class="guide-risk medium">medium</span>\n' +
         '      <span class="guide-risk high">high</span>\n' +
         '    </div>\n' +
-        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only.</p>\n' +
+        '    <p style="margin-top:6px">Tap ⚠ for the list. Tap a rule label in 🔧 to amend it. Sun icon = daylight only. Simple mode: each activity has a sun, yellow = daylight only, grey = all hours selected.</p>\n' +
         '    <p>Optional notify when a warning starts — uses your phone’s sound &amp; banners. On iPhone/iPad use the Home Screen app; Safari tabs are limited.</p>\n' +
         '    <p class="guide-muted">Evaluated from the updated time → selected hours. First onset per rule; “tom” = after local midnight. Planning only — not official alerts.</p>\n' +
         '  </div>\n' +
@@ -3140,6 +3142,7 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
   function smVerdict(loc,data){
     let groups;if(S.act)groups=[actGroup(S.act)];else{ensureWarnings();groups=S.warnings.master?groupsForPlace(loc):[]}
     if(!groups.some(g=>g&&g.enabled&&(g.rules||[]).some(r=>r.enabled)))return'<div class="smv none">'+(!S.act&&!S.warnings.master&&hasRules(groupsForPlace(loc))?'Warnings<br>switched off':'No warnings set')+'</div>';
+    if(S.act&&groups[0].daylightOnly){const w=sliceData(data,S.hours);if(w&&!(w.isDay||[]).some(Boolean))return'<div class="smv none">No daylight<br>in window</div>'}
     const m=S.warnings.master;S.warnings.master=true;const res=evalWarnings(data,groups);S.warnings.master=m;const i=res.items[0];
     return i?'<div class="smv bad">⚠ '+escSm(i.label)+'<small>'+escSm(i.whenLabel||'')+'</small></div>':'<div class="smv none">Set warnings<br>not triggered</div>';
   }
@@ -3147,6 +3150,14 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
   const ACT_GROUPS=[['Fun',['drone','kite','sun']],['Home',['bbq','dog','garden']],['Sport',['cycle','run','sailing','windsurf']],['Work',['brick','paint','roof']]];
   /* An edited preset in Me's list is used for both columns */
   function actGroup(k){ensureWarnings();const g=(S.loc1?getOrCreatePlaceWarn(S.loc1).groups:[]).find(x=>x.preset===k);return g?Object.assign({},g,{enabled:true}):presetGroup(k)}
+  const dayOnly=k=>!!actGroup(k).daylightOnly;
+  function toggleDay(k){
+    ensureWarnings();if(!S.loc1)return;const list=getOrCreatePlaceWarn(S.loc1).groups;let g=list.find(x=>x.preset===k);
+    if(!g){g=presetGroup(k);g.enabled=false;list.push(g)} /* not added to My warnings */
+    g.daylightOnly=!g.daylightOnly;if(!g.daylightOnly)(g.rules||[]).forEach(r=>{r.daylightOnly=false});
+    saveSettings();updateCustomUI();
+  }
+  const sunBtn=(k,name)=>'<button type="button" class="smsun'+(dayOnly(k)?' on':'')+'" data-sun="'+k+'" aria-pressed="'+dayOnly(k)+'" aria-label="'+name+': daylight hours only">'+SUN_SVG+'</button>';
   function smEdit(who,key){
     S.view=who===2&&S.loc2?'them':'me';S.warnings.editScope='place';bindWarnEditList();
     if(key){S.view='me';bindWarnEditList();let g=S.warnings.groups.find(x=>x.preset===key);if(!g){g=presetGroup(key);S.warnings.groups.push(g)}g.enabled=true;g.collapsed=false;saveSettings()}
@@ -3181,8 +3192,10 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
     let box=$('smx'),btn=$('smb');
     if(!box){box=document.createElement('div');box.id='smx';btn=document.createElement('button');btn.id='smb';btn.type='button';$('graphs').before(box);$('graphs').after(btn);
       btn.onclick=()=>{S.simple=!S.simple;saveSettings();smDraw();if(!S.simple)drawAll()};
-      document.addEventListener('click',e=>{if(box.dataset.open&&!e.target.closest('.smsel,.smmenu')){delete box.dataset.open;smDraw()}});
-      box.onclick=e=>{const it=e.target.closest('[data-act]');if(e.target.closest('.smsel')){e.stopPropagation();if(box.dataset.open)delete box.dataset.open;else box.dataset.open='1';smDraw();return}
+      document.addEventListener('click',e=>{if(box.dataset.open&&!e.target.closest('.smsel,.smmenu,.smsun')){delete box.dataset.open;smDraw()}});
+      box.onclick=e=>{const sun=e.target.closest('[data-sun]');
+        if(sun){e.stopPropagation();const m=box.querySelector('.smmenu'),y=m?m.scrollTop:0;toggleDay(sun.dataset.sun);smDraw();const n=box.querySelector('.smmenu');if(n)n.scrollTop=y;return}
+        const it=e.target.closest('[data-act]');if(e.target.closest('.smsel')){e.stopPropagation();if(box.dataset.open)delete box.dataset.open;else box.dataset.open='1';smDraw();return}
         if(it){e.stopPropagation();const v=it.dataset.act;delete box.dataset.open;S.act=v==='custom'?'':v;saveSettings();smDraw();if(v==='custom')smEdit(1,'');return}
         if(e.target.closest('.smedit')){e.stopPropagation();smEdit(1,S.act)}}}
     document.body.classList.toggle('smode',!!S.simple);btn.textContent=S.simple?'Full information':'Simple mode';if(!S.simple)return;
@@ -3196,7 +3209,7 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
     const menu=names=>{ensureWarnings();const custom=S.warnings.master&&[S.loc1,S.loc2].some(l=>l&&hasRules(groupsForPlace(l)));
       const item=(v,label,on,cls)=>'<button type="button" data-act="'+v+'" class="'+(cls||'')+'" aria-checked="'+!!on+'" role="menuitemcheckbox"><i>'+(on?'✓':'')+'</i>'+label+'</button>';
       return'<div class="smmenu" role="menu"'+(box.dataset.open?'':' hidden')+'>'+item('','My warnings',!S.act)+item('custom','Custom warnings',custom,'smfixed')
-        +ACT_GROUPS.map(([g,ks])=>'<em>'+g+'</em>'+ks.map(k=>item(k,names[k],S.act===k)).join('')).join('')+'</div>'};
+        +ACT_GROUPS.map(([g,ks])=>'<em>'+g+'</em>'+ks.map(k=>'<div class="smitem">'+item(k,names[k],S.act===k)+sunBtn(k,names[k])+'</div>').join('')).join('')+'</div>'};
     const I=graphIconSet('#c8c8d0','1.15'),ic=k=>'<span class="smic">'+I[k]+'</span>';
     const drop='<span class="smic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2C6 5.2 4.2 7.4 4.2 9.8a3.8 3.8 0 0 0 7.600 0C11.8 7.400 10 5.2 8 2z" fill="none" stroke="#5aa9ee" stroke-width="1.3"/></svg></span>';
     const num=v=>'<b>'+v+'</b>';
@@ -3211,7 +3224,7 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
     const pct=(d,k)=>{const a=nums(d,k);return a.length?num(r(Math.max(...a))):null};
     const pills=(c,list)=>{const h=D[c]?list.filter(x=>x[0]!=null&&x[0].length).map(x=>Array.isArray(x[0])?x[1]==='rh'?'<i class="rh"><span class="rht">'+(x[0][0]||'–')+'</span><span class="rhb"><span>'+(x[0][1]||'–')+'</span><span>'+(x[0][2]||'–')+'</span></span></i>':'<i class="tall">'+x[0].map(y=>'<span style="color:'+y[1]+'">'+y[0]+'</span>').join('')+'</i>':'<i style="color:'+x[1]+'">'+x[0]+'</i>').join(''):'';return'<p>'+(h||'<i style="color:#aaa">No data</i>')+'</p>'};
     const row=(mid,f)=>'<div class="smrow"><div>'+pills(0,f(D[0],0))+'</div><span class="smmid">'+mid+'</span><div>'+pills(1,f(D[1],1))+'</div></div>';
-    box.innerHTML='<h3>Simple mode – dual location</h3><button type="button" class="smsel" aria-haspopup="true" aria-expanded="'+!!box.dataset.open+'"><span>'+(S.act?names[S.act]:'My warnings')+'</span><svg viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>'+menu(names)
+    box.innerHTML='<h3>Simple mode – dual location</h3><div class="smtop"><button type="button" class="smsel" aria-haspopup="true" aria-expanded="'+!!box.dataset.open+'"><span>'+(S.act?names[S.act]:'My warnings')+'</span><svg viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>'+(S.act?sunBtn(S.act,names[S.act]):'')+'</div>'+menu(names)
       +(S.act?'<button type="button" class="smedit">Edit '+names[S.act]+' warnings</button>':'')
       +'<div class="smcols">'+P.map(([l,d,who],c)=>'<div><b>'+escSm(l&&l.nick||who)+'</b>'+(P.every(p=>p[0]&&p[0].nick)?'':'<span>'+(l&&l.nick?'&nbsp;':l?escSm(l.name):'Not set')+'</span>')+'<em class="smsum">'+smSummary(D[c])+'</em>'+(l&&d?smVerdict(l,d):'')+'</div>').join('')+'</div>'
       +'<div class="smsec">'+row('<span class="smline">'+ic('temp')+'<b>°'+S.tempUnit+'</b></span><span class="smline" style="color:#f09a45">Feels like</span>',
