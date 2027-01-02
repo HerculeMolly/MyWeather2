@@ -1235,6 +1235,7 @@ body.smode #graphs{display:none!important}body.smode #smx{display:block;flex:1;m
 body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:4px 6px}body.smode #smb{margin:4px 8px;padding:8px}#smx h3{margin:0 0 3px;font-size:15px}#smx h4{margin:3px 0 1px}body.smode #smx select{padding:4px}.smcols{margin-top:2px}.smcols b{font-size:16px}.smcols em.smsum{margin:0}.smv{margin-top:2px;padding:2px 4px}.smrow>div{gap:2px}.smrow p{gap:2px}.smrow i{padding:0 4px;line-height:16px}
 @media(max-width:389px){#smx .smrow i{font-size:11px;padding:0 2px}.smmid{font-size:11px;min-width:46px}.smgap{font-size:8px}}.smsel{position:relative;display:flex;justify-content:center;align-items:center;gap:8px;background:#fff;color:#111;border-radius:6px;padding:5px;font-size:15px}.smsel svg{width:10px;height:14px}#smx .smsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0}.smv.none,.smv.ok{cursor:default}.smv.none{color:#999;border-color:#666;font-weight:400}.smcols>div+div .smv{border-style:dotted;border-width:2px}#smx .smsec{margin-top:8px}#smx .smrow{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px;align-items:center;margin-top:3px}#smx .smrow>div{display:block}#smx .smrow>div+div i{border-style:solid;border-width:1.5px}#smx .smrow>div:last-child i{border-style:dotted;border-width:2px}#smx .smrow i{font-weight:400}#smx .smrow i b{font-weight:800}.smgap{visibility:hidden}.smarr{width:11px;height:11px;margin:0 4px;vertical-align:-1px}.smmid{display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;color:#ddd;white-space:nowrap;min-width:52px}.smic{display:inline-flex}.smic svg{width:17px;height:17px}.smmid em{font-style:normal;color:#55cc99}#exp-custom.lite>p:not(#warnEditHint),#exp-custom.lite .warn-sum-label,#exp-custom.lite #warnSumPair,#exp-custom.lite #warnScopeRow,#exp-custom.lite:not(.offhint) .warn-global-box{display:none}
 #smx .smrow p{flex-wrap:nowrap;gap:5px}#smx .smrow i{display:inline-block;box-sizing:border-box;min-width:58px;padding:0 9px;text-align:center;border-radius:11px}@media(max-width:389px){#smx .smrow p{gap:4px}#smx .smrow i{min-width:52px;padding:0 7px}}
+#smx .smrow i{min-width:120px;padding:0 12px}#smx .smrow p i:first-child:not(:only-child),#smx .smrow p i+i{min-width:56px}#smx .smrow i.tall,#smx .smrow>div i.tall{display:inline-flex;flex-direction:column;border:0;padding:0}#smx .smrow i.tall span{display:block;padding:1px 12px;border:1.5px solid;line-height:18px}#smx .smrow i.tall span:first-child{border-bottom:0;border-radius:12px 12px 0 0}#smx .smrow i.tall span:last-child{border-top:0;border-radius:0 0 12px 12px}#smx .smrow i.tall span:only-child{border:1.5px solid;border-radius:12px}#smx .smrow>div:last-child i.tall span{border-style:dotted;border-width:2px}#smx .smrow>div:last-child i.tall span:first-child:not(:only-child){border-bottom:0}#smx .smrow>div:last-child i.tall span:last-child:not(:only-child){border-top:0}.smmid{flex-direction:row}.smmid:has(.smline){flex-direction:column;gap:0}.smline{display:flex;align-items:center;gap:3px;line-height:19px}@media(max-width:389px){#smx .smrow i{min-width:108px;padding:0 8px}#smx .smrow p i:first-child:not(:only-child),#smx .smrow p i+i{min-width:50px}#smx .smrow i.tall,#smx .smrow>div i.tall{padding:0}#smx .smrow i.tall span{padding:1px 8px}}
 </style>
 </head>
 <body>
@@ -1242,7 +1243,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U61 -->
+        <div class="app-name">MyWeather</div><!-- build U62 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1307,7 +1308,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U61</span>
+      <span class="app-ver" title="Build">U62</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -3195,22 +3196,21 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
       const path=dir>0?'M3 13L13 3M6 3h7v7':dir<0?'M3 3l10 10M6 13h7V6':'M2 8h12M10 4l4 4-4 4';
       return num(r(first))+u+'<svg class="smarr" viewBox="0 0 16 16" role="img" aria-label="'+(dir>0?'rising to':dir<0?'falling to':'steady')+'"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2"/></svg>'+num(r(last))+u};
     const feelsLike=d=>{let best=null;(d&&d.temp||[]).forEach((t,i)=>{const f=d.feels&&d.feels[i];if(t==null||f==null)return;const x=T(+f)-T(+t);if(best===null||Math.abs(x)>Math.abs(best))best=x});
-      if(best===null)return null;const n=r(Math.abs(best));return'Feels like '+(n?(best>0?'▲':'▼')+' ':'')+num(n)+'°'};
+      if(best===null)return null;const n=r(Math.abs(best));return(n?(best>0?'▲':'▼')+' ':'')+num(n)+'°'};
     const rain=d=>{const mm=nums(d,'precip');if(!mm.length)return null;const f=v=>{const t=v.toFixed(1);return +t?num(t):t};
-      return f(Math.max(...mm))+'mm/h<span class="smgap">mm</span>'+f(mm.reduce((a,b)=>a+b,0))+'mm/'+S.hours+'h'};
-    const pct=(d,k)=>{const a=nums(d,k);return a.length?num(r(Math.max(...a)))+'%':null};
-    const pills=(c,list)=>{const h=D[c]?list.filter(x=>x[0]!=null).map(x=>'<i style="color:'+x[1]+'">'+x[0]+'</i>').join(''):'';return'<p>'+(h||'<i style="color:#aaa">No data</i>')+'</p>'};
+      return f(Math.max(...mm))+'/h<span class="smgap">mm</span>'+f(mm.reduce((a,b)=>a+b,0))+'/'+S.hours+'h'};
+    const pct=(d,k)=>{const a=nums(d,k);return a.length?num(r(Math.max(...a))):null};
+    const pills=(c,list)=>{const h=D[c]?list.filter(x=>x[0]!=null&&x[0].length).map(x=>Array.isArray(x[0])?'<i class="tall">'+x[0].map(y=>'<span style="color:'+y[1]+'">'+y[0]+'</span>').join('')+'</i>':'<i style="color:'+x[1]+'">'+x[0]+'</i>').join(''):'';return'<p>'+(h||'<i style="color:#aaa">No data</i>')+'</p>'};
     const row=(mid,f)=>'<div class="smrow"><div>'+pills(0,f(D[0],0))+'</div><span class="smmid">'+mid+'</span><div>'+pills(1,f(D[1],1))+'</div></div>';
     box.innerHTML='<h3>Simple mode – dual location</h3><label class="smsel"><span>'+(S.act?names[S.act]:'My warnings')+'</span><svg viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><select aria-label="Activity"><option value="">My warnings</option><option value="custom">Custom rule</option>'+opts+'</select></label>'
       +(S.act?'<button type="button" class="smedit">Edit '+names[S.act]+' warnings</button>':'')
       +'<div class="smcols">'+P.map(([l,d,who],c)=>'<div><b>'+escSm(l&&l.nick||who)+'</b>'+(P.every(p=>p[0]&&p[0].nick)?'':'<span>'+(l&&l.nick?'&nbsp;':l?escSm(l.name):'Not set')+'</span>')+'<em class="smsum">'+smSummary(D[c])+'</em>'+(l&&d?smVerdict(l,d):'')+'</div>').join('')+'</div>'
-      +'<div class="smsec">'+row(ic('temp')+'<b>°'+S.tempUnit+'</b>',(d,c)=>[[span(temps[c],'°'),'#ff6b5a']])
-        +row('',d=>[[feelsLike(d),'#f09a45']])+'</div>'
+      +'<div class="smsec">'+row('<span class="smline">'+ic('temp')+'<b>°'+S.tempUnit+'</b></span><span class="smline" style="color:#f09a45">Feels like</span>',
+        (d,c)=>[[[[span(temps[c],'°'),'#ff6b5a'],[feelsLike(d),'#f09a45']].filter(y=>y[0]!=null)]])+'</div>'
       +'<div class="smsec">'+row(ic('rain')+'<b>mm</b>',d=>[[rain(d),'#5aa9ee']])
         +row(drop+'% <em>Humid</em>',d=>[[pct(d,'rainProb'),'#5aa9ee'],[pct(d,'humidity'),'#55cc99']])+'</div>'
-      +'<div class="smsec">'+row(ic('wind')+'<b>'+S.speedUnit+'</b>',(d,c)=>[[gust[c].length?'gust '+num(r(Math.max(...gust[c]))):null,'#aaa']])
-        +row('',(d,c)=>[[span(wind[c],''),'#fff']])+'</div>'
-      +'<div class="smsec">'+row(ic('vis')+'<b>'+vu.trim()+'</b>',(d,c)=>{const v=vis[c].length?Math.min(...vis[c]):null;return[[v==null?null:num(v<10?v.toFixed(1):r(v))+'+','#3ddc84']]})+'</div>';
+      +'<div class="smsec">'+row(ic('wind')+'<b>'+S.speedUnit+'</b>',(d,c)=>[[[[gust[c].length?'gust '+num(r(Math.max(...gust[c]))):null,'#aaa'],[span(wind[c],''),'#fff']].filter(y=>y[0]!=null)]])+'</div>'
+      +'<div class="smsec">'+row(ic('vis')+'<b>'+vu.trim()+'</b>',(d,c)=>{const v=vis[c].length?Math.min(...vis[c]):null;return[[v==null?null:v>V(4828)?'<b aria-label="over 3 miles">✓</b>':num(v.toFixed(1)),'#3ddc84']]})+'</div>';
     smFit();
   }
   function smFit(){
