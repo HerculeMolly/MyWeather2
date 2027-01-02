@@ -1240,6 +1240,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
 .locbox .loc-name,.locbox .loc-name.active,.locbox .loc-name.them-slot{padding-left:5px;padding-right:5px}.locbox .smpick{width:22px;position:relative;font-size:12px;line-height:1}.locbox .smpick::before{content:'';position:absolute;top:0;bottom:0;right:0;width:34px}
 .smtop{display:flex;align-items:center;background:#fff;border-radius:6px}.smtop .smsel{flex:1;min-width:0}.smsun{flex:none;width:28px;height:28px;margin:1px 4px;padding:0;border:0;border-radius:50%;background:#222228;color:#9a9aa0;display:flex;align-items:center;justify-content:center;cursor:pointer}.smsun.on{color:#f5c518}.smsun svg{width:22px;height:22px}.smmenu .smitem{display:flex;align-items:center;border-bottom:1px solid #ddd}.smmenu .smitem button[data-act]{flex:1;border:0}.smmenu .smitem button.smsun{display:flex;width:32px;height:32px;padding:0;margin:0 6px;border:0;justify-content:center}
 .smmenu .smitem button.smsun{background:#222228;color:#9a9aa0;border-radius:50%}.smmenu .smitem button.smsun.on{color:#f5c518}.smtop .smsun{width:26px;height:26px;margin:1px 3px}.smsun svg{width:20px;height:20px}#smx .smedit{margin:0 auto;padding:0;line-height:14px;font-size:12px}#smx .smsec{margin-top:6px}
+.smhead{display:flex;position:sticky;top:0;z-index:2;background:#fff;border-bottom:3px solid #555}.smfix{flex:1;min-width:0}.smmenu .smfix button{white-space:nowrap;padding:11px 4px 11px 6px}.smmenu .smfix button.smfixed{border-bottom:0}.smmenu .smfix button i{width:16px}.smkey{flex:none;display:flex;flex-direction:column;justify-content:center;gap:5px;border-left:1px solid #999;padding:4px 0 4px 7px;font-size:13px}.smkey span{display:flex;align-items:center;gap:3px}.smkey u{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#222228;color:#9a9aa0;text-decoration:none}.smkey u.on{color:#f5c518}.smkey u svg{width:17px;height:17px}.smkey u+u,.smkey u:not(:first-child){margin-left:4px}.smkey s{text-decoration:none;font-weight:700;font-size:16px;width:32px;margin:0 6px 0 2px;text-align:center}
 </style>
 </head>
 <body>
@@ -1247,7 +1248,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U65 -->
+        <div class="app-name">MyWeather</div><!-- build U66 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1312,7 +1313,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U65</span>
+      <span class="app-ver" title="Build">U66</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -3208,7 +3209,8 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
     const names=ACT();
     const menu=names=>{ensureWarnings();const custom=S.warnings.master&&[S.loc1,S.loc2].some(l=>l&&hasRules(groupsForPlace(l)));
       const item=(v,label,on,cls)=>'<button type="button" data-act="'+v+'" class="'+(cls||'')+'" aria-checked="'+!!on+'" role="menuitemcheckbox"><i>'+(on?'✓':'')+'</i>'+label+'</button>';
-      return'<div class="smmenu" role="menu"'+(box.dataset.open?'':' hidden')+'>'+item('','My warnings',!S.act)+item('custom','Custom warnings',custom,'smfixed')
+      return'<div class="smmenu" role="menu"'+(box.dataset.open?'':' hidden')+'>'+'<div class="smhead"><div class="smfix">'+item('','My warnings',!S.act)+item('custom','Custom warnings',custom,'smfixed')+'</div>'
+        +'<div class="smkey" aria-label="Sun: yellow means daylight only on, grey means off"><b>Daylight only</b><span><u class="on">'+SUN_SVG+'</u>on<u>'+SUN_SVG+'</u>off<s aria-hidden="true">↓</s></span></div></div>'
         +ACT_GROUPS.map(([g,ks])=>'<em>'+g+'</em>'+ks.map(k=>'<div class="smitem">'+item(k,names[k],S.act===k)+sunBtn(k,names[k])+'</div>').join('')).join('')+'</div>'};
     const I=graphIconSet('#c8c8d0','1.15'),ic=k=>'<span class="smic">'+I[k]+'</span>';
     const drop='<span class="smic"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2C6 5.2 4.2 7.4 4.2 9.8a3.8 3.8 0 0 0 7.600 0C11.8 7.400 10 5.2 8 2z" fill="none" stroke="#5aa9ee" stroke-width="1.3"/></svg></span>';
