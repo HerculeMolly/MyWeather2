@@ -1242,6 +1242,8 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
 .smmenu .smitem button.smsun{background:#222228;color:#9a9aa0;border-radius:50%}.smmenu .smitem button.smsun.on{color:#f5c518}.smtop .smsun{width:26px;height:26px;margin:1px 3px}.smsun svg{width:20px;height:20px}#smx .smedit{margin:0 auto;padding:0;line-height:14px;font-size:12px}#smx .smsec{margin-top:6px}
 .smhead{display:flex;position:sticky;top:0;z-index:2;background:#fff;border-bottom:3px solid #555}.smfix{flex:1;min-width:0}.smmenu .smfix button{white-space:nowrap;padding:11px 4px 11px 6px}.smmenu .smfix button.smfixed{border-bottom:0}.smmenu .smfix button i{width:16px}.smkey{flex:none;display:flex;flex-direction:column;justify-content:center;gap:5px;border-left:1px solid #999;padding:4px 0 4px 7px;font-size:13px}.smkey span{display:flex;align-items:center;gap:3px}.smkey u{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#222228;color:#9a9aa0;text-decoration:none}.smkey u.on{color:#f5c518}.smkey u svg{width:17px;height:17px}.smkey u+u,.smkey u:not(:first-child){margin-left:4px}.smkey s{text-decoration:none;font-weight:700;font-size:16px;width:32px;margin:0 6px 0 2px;text-align:center}
 .warn-sum-card[role=button]{cursor:pointer}.warn-sum-card .ws-head{align-items:center}.warn-sum-card .ws-name{flex:1;min-width:0}.warn-sum-card .ws-go{flex:none;width:30px;height:30px;margin-left:6px;color:var(--text)}
+.smv.bad.high{background:#d93a2f;color:#fff}
+.smcols span.smlab{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2}.smv.bad{line-height:1.2}
 </style>
 </head>
 <body>
@@ -1249,7 +1251,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="header">
     <div class="header-left">
       <div class="header-title-row">
-        <div class="app-name">MyWeather</div><!-- build U67 -->
+        <div class="app-name">MyWeather</div><!-- build U68 -->
         <div class="timestamp" id="ts">—</div>
         <button type="button" class="loc-warn-btn" id="locWarnBtn" title="Warnings">⚠</button>
         <button class="refresh-btn" id="refreshBtn" title="Refresh">↻</button>
@@ -1314,7 +1316,7 @@ body.smode #nowNext{display:none!important}body.smode #smx{margin:2px 0;padding:
   <div class="footer">
     <div class="footer-left">
       <a class="bmc" href="https://buymeacoffee.com/herculemolly" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <span class="app-ver" title="Build">U67</span>
+      <span class="app-ver" title="Build">U68</span>
     </div>
     <a class="hm-link" href="https://www.herculemolly.co.uk" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:6px;">
       <span>
@@ -3142,11 +3144,24 @@ const MODELS={'':'Automatic',ukmo_seamless:'Met Office',ecmwf_ifs:'ECMWF',icon_s
   const ACT=()=>Object.assign({brick:'Bricklaying',sailing:'Sailing',sun:'Sun / skin'},Object.fromEntries(Object.entries(EXTRA).map(([k,v])=>[k,v[0]])));
   const hasRules=gs=>(gs||[]).some(g=>g&&g.enabled&&(g.rules||[]).some(r=>r.enabled));
   function smVerdict(loc,data){
-    let groups;if(S.act)groups=[actGroup(S.act)];else{ensureWarnings();groups=S.warnings.master?groupsForPlace(loc):[]}
-    if(!groups.some(g=>g&&g.enabled&&(g.rules||[]).some(r=>r.enabled)))return'<div class="smv none">'+(!S.act&&!S.warnings.master&&hasRules(groupsForPlace(loc))?'Warnings<br>switched off':'No warnings set')+'</div>';
-    if(S.act&&groups[0].daylightOnly){const w=sliceData(data,S.hours);if(w&&!(w.isDay||[]).some(Boolean))return'<div class="smv none">No daylight<br>in window</div>'}
-    const m=S.warnings.master;S.warnings.master=true;const res=evalWarnings(data,groups);S.warnings.master=m;const i=res.items[0];
-    return i?'<div class="smv bad">⚠ '+escSm(i.label)+'<small>'+escSm(i.whenLabel||'')+'</small></div>':'<div class="smv none">Set warnings<br>not triggered</div>';
+    ensureWarnings();
+    const master=S.warnings.master,rank=x=>x.severity==='high'?0:1;
+    const run=groups=>{S.warnings.master=true;const r=evalWarnings(data,groups);S.warnings.master=master;return r.items.slice().sort((a,b)=>rank(a)-rank(b))};
+    const box=(text,small)=>'<div class="smv '+(text.severity==='high'?'bad high':'bad')+'"><span class="smlab">⚠ '+escSm(text.label.replace('My rules: ',''))+'</span><small>'+escSm(small)+'</small></div>';
+    const grey=t=>'<div class="smv none">'+t+'</div>';
+    /* everything saved for this place: the same rules as the header dot and ⚠ */
+    const saved=master?run(groupsForPlace(loc).concat(S.notifyPairing?groupsForPair(S.loc1,S.loc2):[])):[];
+    const groups=S.act?[actGroup(S.act)]:master?groupsForPlace(loc):[];
+    const set=groups.some(g=>g&&g.enabled&&(g.rules||[]).some(r=>r.enabled));
+    const mine=set?run(groups):[];
+    const other=S.act?saved.filter(x=>!mine.some(m=>m.label===x.label)):[];
+    const when=x=>x.whenLabel||'';
+    if(mine.length)return box({label:mine[0].label,severity:mine.concat(other).some(x=>x.severity==='high')?'high':mine[0].severity},when(mine[0])+(other.length?' · +'+other.length+' other':''));
+    if(other.length)return box(Object.assign({},other[0],{label:'Other: '+other[0].label}),when(other[0])+(other.length>1?' · +'+(other.length-1)+' more':''));
+    if(!set&&!S.act&&saved.length)return box(saved[0],when(saved[0])); /* pairing rules only */
+    if(!set)return grey(!S.act&&!master&&hasRules(groupsForPlace(loc))?'Warnings<br>switched off':'No warnings set');
+    if(S.act&&groups[0].daylightOnly){const w=sliceData(data,S.hours);if(w&&!(w.isDay||[]).some(Boolean))return grey('No daylight<br>in window')}
+    return grey('Set warnings<br>not triggered');
   }
   const SUN_SVG=(()=>{const c='stroke="currentColor" stroke-width="1.5" fill="none"';return'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.6" '+c+'/><path '+c+' stroke-linecap="round" d="M8 1.7v1.7M8 12.6v1.7M1.7 8h1.7M12.6 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/></svg>'})();
   const ACT_GROUPS=[['Fun',['drone','kite','sun']],['Home',['bbq','dog','garden']],['Sport',['cycle','run','sailing','windsurf']],['Work',['brick','paint','roof']]];
